@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lien du Sang &lt;LDS&gt; · Guilde Horde · WoW Forever</title>
+<meta name="description" content="Lien du Sang, guilde Horde PvP sauvage et PvE sur WoW Forever. Classements, sorties et recrutement.">
+<link rel="icon" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=New+Rocker&family=Space+Mono:wght@400;700&family=Inter:wght@400;600;700&display=swap">
+<style>
+  :root{--papier:#ECEAE6;--sang:#C8102E;--sombre:#7A0010;--encre:#121212;--nuit:#0E0203;--gris:#5A5753}
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--papier);color:var(--encre);font-family:Inter,system-ui,sans-serif;overflow-x:hidden}
+  a{color:var(--sang)}a:hover{color:var(--sombre)}
+  .paper{background:var(--papier) url(assets/papier-fumee.jpg) center/cover}
+  .mono{font-family:'Space Mono',monospace;text-transform:uppercase;letter-spacing:.08em}
+  .disp{font-family:'New Rocker',serif;font-weight:400;line-height:.88;margin:0}
+  .wrap{max-width:1240px;margin:0 auto}
+  section{padding:96px clamp(20px,5vw,72px)}
+  .btn{display:inline-flex;align-items:center;min-height:48px;padding:0 28px;text-decoration:none;font-family:'Space Mono',monospace;text-transform:uppercase;letter-spacing:.08em;font-size:14px;font-weight:700;border:2px solid var(--sang)}
+  .btn-red{background:var(--sang);color:#fff}.btn-red:hover{background:var(--sombre);border-color:var(--sombre);color:#fff}
+  .btn-line{border-color:var(--encre);color:var(--encre)}.btn-line:hover{background:var(--encre);color:var(--papier)}
+  /* nav */
+  header{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:14px clamp(20px,5vw,72px);background:rgba(236,234,230,.94);backdrop-filter:blur(6px);border-bottom:2px solid var(--encre)}
+  header .brand{display:flex;align-items:center;gap:10px;text-decoration:none}
+  header .brand img{width:44px;height:44px;object-fit:contain}
+  header nav{display:flex;flex-wrap:wrap;gap:24px;font-size:13px}
+  header nav a{color:var(--encre);text-decoration:none}header nav a:hover{color:var(--sang)}
+  /* hero */
+  .hero{position:relative;text-align:center;padding-top:clamp(48px,7vw,90px);overflow:hidden}
+  .hero .ln{position:absolute;height:2px;background:var(--sang)}
+  .hero h1{font-size:clamp(70px,13vw,200px);color:var(--sang)}
+  .hero .emb{position:relative;max-width:560px;margin:26px auto 0}
+  .hero .emb::before{content:"";position:absolute;inset:8% 14%;border-radius:50%;background:radial-gradient(circle,rgba(200,16,46,.55),rgba(200,16,46,0) 68%)}
+  .hero .emb img{position:relative;width:100%;display:block}
+  .hero .emb .band{position:absolute;left:-8%;right:-8%;top:46%;height:20px;background:var(--sang);mix-blend-mode:multiply}
+  .stats{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:30px}
+  .stat{border:2px solid var(--encre);padding:10px 18px;background:rgba(236,234,230,.8);min-width:150px}
+  .stat b{display:block;font-family:'New Rocker';font-weight:400;font-size:38px;color:var(--sang);line-height:1}
+  .stat span{font-size:11px}
+  /* classement */
+  #classement{background:var(--nuit);color:var(--papier)}
+  .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:28px 0 20px}
+  .tabs button,.period button{font-family:'Space Mono',monospace;text-transform:uppercase;letter-spacing:.06em;font-size:13px;min-height:44px;padding:0 18px;background:transparent;color:var(--papier);border:2px solid #5a1018;cursor:pointer}
+  .tabs button[aria-pressed=true]{background:var(--sang);border-color:var(--sang);color:#fff}
+  .period{display:flex;gap:0}
+  .period button[aria-pressed=true]{background:var(--papier);color:var(--encre);border-color:var(--papier)}
+  .podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:end;margin:30px 0}
+  .pod{border:2px solid #5a1018;padding:20px;text-align:center;background:linear-gradient(180deg,rgba(200,16,46,.18),transparent)}
+  .pod.p1{order:2;padding-top:36px;border-color:var(--sang)}.pod.p2{order:1}.pod.p3{order:3}
+  .pod .rk{font-family:'New Rocker';font-size:44px;color:var(--sang);line-height:1}
+  .pod .nm{font-family:'New Rocker';font-size:30px;margin:6px 0 2px;overflow-wrap:anywhere}
+  .pod .tt{font-size:11px;color:#b9a8a6}
+  .pod .vl{font-family:'New Rocker';font-size:34px;color:#fff;margin-top:10px}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:12px 10px;border-bottom:1px solid #3a0a12;text-align:left}
+  th{font-size:11px;color:#a99}
+  td.v{text-align:right;font-family:'New Rocker';font-size:22px}
+  td.r{font-family:'New Rocker';font-size:22px;color:var(--sang);width:60px}
+  .tt-badge{display:inline-block;font-size:10px;border:1px solid var(--sang);color:#f3b6bf;padding:2px 8px}
+  .empty{border:2px dashed #5a1018;padding:40px;text-align:center;color:#b9a8a6}
+  .legend{font-size:11px;color:#8f8580;margin-top:22px;line-height:1.7}
+  /* exploits & sorties */
+  .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:40px}
+  .feed li{list-style:none;border-top:2px solid var(--encre);padding:14px 0;display:flex;gap:14px;align-items:baseline}
+  .feed{padding:0;margin:0}
+  .feed .who{font-family:'New Rocker';font-size:22px;color:var(--sang)}
+  .tag{background:var(--sang);color:#fff;font-size:11px;padding:3px 8px;font-family:'Space Mono',monospace}
+  /* divers */
+  .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:36px}
+  .val{border-top:3px solid var(--sang);padding-top:16px}
+  .val h3{font-size:52px}
+  .rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+  .rules div{border:2px solid var(--encre);padding:22px}
+  .rules div:last-child{border-color:var(--sang)}
+  footer{background:var(--nuit);color:#8f8580;border-top:1px solid #3a0a12;padding:24px clamp(20px,5vw,72px);display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;font-size:12px}
+  @media (max-width:640px){.podium{grid-template-columns:1fr}.pod.p1,.pod.p2,.pod.p3{order:0}header nav{display:none}}
+</style>
+</head>
+<body>
+
+<header>
+  <a class="brand" href="#top"><img src="assets/embleme-rouge.png" alt=""><span class="disp" style="font-size:28px;color:var(--sang)">LDS</span></a>
+  <nav class="mono" aria-label="Navigation">
+    <a href="#classement">Classement</a><a href="#activite">Activité</a><a href="#esprit">L'esprit</a><a href="#charte">Charte</a>
+  </nav>
+  <a class="btn btn-red" href="https://discord.gg/GhUZHfQtsp">Rejoindre</a>
+</header>
+
+<section id="top" class="hero paper">
+  <div class="ln" aria-hidden="true" style="left:-60px;top:140px;width:70%;transform:rotate(14deg);transform-origin:left"></div>
+  <div class="ln" aria-hidden="true" style="right:-40px;top:90px;width:45%;transform:rotate(-18deg);transform-origin:right"></div>
+  <div class="wrap" style="position:relative">
+    <p class="mono" style="margin:0 0 10px;font-size:17px">la <span style="color:var(--sang)">Horde</span> a besoin de sang neuf</p>
+    <h1 class="disp">Lien du Sang</h1>
+    <div class="emb"><img src="assets/embleme-noir.png" alt="Emblème de Lien du Sang : crâne encapuchonné et deux dagues"><div class="band" aria-hidden="true"></div></div>
+    <div class="stats mono" aria-live="polite">
+      <div class="stat"><b id="s-membres">–</b><span>frères</span></div>
+      <div class="stat"><b id="s-classes">–</b><span>classés cette semaine</span></div>
+      <div class="stat"><b id="s-sorties">–</b><span>sorties prévues</span></div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:28px">
+      <a class="btn btn-red" href="https://discord.gg/GhUZHfQtsp">Rejoindre le Discord</a>
+      <a class="btn btn-line" href="#classement">Voir le classement</a>
+    </div>
+  </div>
+</section>
+
+<section style="background:var(--sang);color:var(--papier);padding:34px clamp(20px,5vw,72px);text-align:center">
+  <p class="disp" style="font-size:clamp(32px,5vw,68px);line-height:1">« Le sang versé ensemble crée des liens »</p>
+</section>
+
+<!-- CLASSEMENT -->
+<section id="classement">
+  <div class="wrap">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:20px">
+      <div>
+        <p class="mono" style="margin:0;font-size:14px;color:var(--sang)" id="c-semaine">classement de la semaine</p>
+        <h2 class="disp" style="font-size:clamp(64px,9vw,130px);color:var(--sang);margin-top:6px">Classement</h2>
+      </div>
+      <div class="period" role="group" aria-label="Période">
+        <button type="button" data-period="semaine" aria-pressed="true">Semaine</button>
+        <button type="button" data-period="total" aria-pressed="false">Total</button>
+      </div>
+    </div>
+    <div class="tabs" role="group" aria-label="Catégorie">
+      <button type="button" data-key="pts" aria-pressed="true">Points de Sang</button>
+      <button type="button" data-key="lvl" aria-pressed="false">Montée</button>
+      <button type="button" data-key="hk" aria-pressed="false">Chasseur</button>
+      <button type="button" data-key="sec" aria-pressed="false">Fidèle</button>
+      <button type="button" data-key="deaths" aria-pressed="false">Lanterne rouge</button>
+    </div>
+    <p id="c-desc" style="color:#cfc4c2;max-width:720px;margin:0"></p>
+    <div id="c-body"></div>
+    <p class="legend mono">Points de Sang : niveau gagné 20 · victoire honorable 1 · heure de jeu 5 · renfort 10 · sortie organisée 15 · inscription 5<br>
+      Titres : Recrue de sang → Lame (100) → Croc (400) → Écorcheur (1 000) → Champion du Sang (2 500)<br>
+      <span id="c-maj">Données envoyées par l'addon LDS.</span></p>
+  </div>
+</section>
+
+<!-- ACTIVITE -->
+<section id="activite" class="paper">
+  <div class="wrap cols">
+    <div>
+      <p class="mono" style="margin:0;font-size:14px">ils ont fait couler le</p>
+      <h2 class="disp" style="font-size:clamp(56px,7vw,100px);color:var(--sang);margin:6px 0 24px">Exploits</h2>
+      <ul class="feed" id="exploits"></ul>
+    </div>
+    <div>
+      <p class="mono" style="margin:0;font-size:14px">rendez-vous de guilde</p>
+      <h2 class="disp" style="font-size:clamp(56px,7vw,100px);color:var(--sang);margin:6px 0 24px">Sorties</h2>
+      <ul class="feed" id="sorties"></ul>
+    </div>
+  </div>
+</section>
+
+<!-- ESPRIT -->
+<section id="esprit" style="background:var(--encre);color:var(--papier)">
+  <div class="wrap" style="display:flex;flex-wrap:wrap;gap:56px;align-items:center">
+    <div style="flex:1 1 380px;position:relative">
+      <img src="assets/pvp.jpg" alt="Loup noir aux yeux rouges" style="width:100%;display:block">
+    </div>
+    <div style="flex:1 1 420px">
+      <p class="mono" style="margin:0;font-size:14px;color:var(--sang)">tout est en noir et blanc, sauf</p>
+      <h2 class="disp" style="font-size:clamp(60px,8vw,120px);color:var(--sang);margin:6px 0 28px">le Sang.</h2>
+      <div class="grid3" style="grid-template-columns:1fr;gap:22px">
+        <div class="val"><h3 class="disp">Solidaire</h3><p style="color:#cfc4c2;margin:8px 0 0">Un frère se fait attaquer ? On rapplique : un clic sur « J'arrive » dans l'addon.</p></div>
+        <div class="val"><h3 class="disp">Libre</h3><p style="color:#cfc4c2;margin:8px 0 0">Aucune contrainte d'horaire. On joue quand on peut.</p></div>
+        <div class="val"><h3 class="disp">Ouverte</h3><p style="color:#cfc4c2;margin:8px 0 0">Toutes les classes, tous les niveaux. On recrute tout le monde.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CHARTE -->
+<section id="charte" style="border-top:2px solid var(--encre)">
+  <div class="wrap">
+    <p class="mono" style="margin:0;font-size:14px">les règles du</p>
+    <h2 class="disp" style="font-size:clamp(64px,9vw,130px);color:var(--sang);margin:6px 0 40px">Sang</h2>
+    <div class="rules">
+      <div><p class="mono" style="margin:0 0 10px;font-size:13px;color:var(--sang)">01 · Comportement</p><p style="margin:0;line-height:1.6">Respect envers tous. Pas d'insultes, de racisme, de sexisme ni d'homophobie. Le tag &lt;LDS&gt; engage la guilde.</p></div>
+      <div><p class="mono" style="margin:0 0 10px;font-size:13px;color:var(--sang)">02 · PvP sauvage</p><p style="margin:0;line-height:1.6">Un appel à l'aide ? Ceux qui peuvent répondent. On annonce les gros groupes alliance et on suit le meneur.</p></div>
+      <div><p class="mono" style="margin:0 0 10px;font-size:13px;color:var(--sang)">03 · Loot</p><p style="margin:0;line-height:1.6">Besoin pour sa spé principale, Cupidité sinon. En cas de doute on demande. Pas de ninja-loot.</p></div>
+      <div><p class="mono" style="margin:0 0 10px;font-size:13px;color:var(--sang)">04 · Présence</p><p style="margin:0;line-height:1.6">Aucune obligation. Sanctions : rappel, avertissement, puis exclusion.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- REJOINDRE -->
+<section style="background:var(--nuit);color:var(--papier);text-align:center">
+  <img src="assets/embleme-rouge.png" alt="" style="width:min(320px,70%);filter:drop-shadow(0 0 40px rgba(200,16,46,.55))">
+  <h2 class="disp" style="font-size:clamp(56px,8vw,116px);color:var(--sang);margin:30px 0 14px">Rejoins le Sang</h2>
+  <p style="color:#cfc4c2;max-width:520px;margin:0 auto 34px;line-height:1.55">Rejoins le Discord, présente-toi, reçois ton invitation en jeu et installe l'addon LDS pour entrer au classement.</p>
+  <a class="btn btn-red" href="https://discord.gg/GhUZHfQtsp" style="min-height:56px;padding:0 36px">discord.gg/GhUZHfQtsp</a>
+</section>
+
+<footer class="mono"><span>Lien du Sang · &lt;LDS&gt; · Horde · WoW Forever</span><span style="color:var(--sang)">Pour la Horde. Pour le Sang.</span><span>Site de fan, sans lien avec Blizzard</span></footer>
+
+<script>
+const CLASSES = {
+  WARRIOR:["Guerrier","#C69B6D"], PALADIN:["Paladin","#F48CBA"], HUNTER:["Chasseur","#AAD372"], ROGUE:["Voleur","#FFF468"],
+  PRIEST:["Prêtre","#FFFFFF"], SHAMAN:["Chaman","#0070DD"], MAGE:["Mage","#3FC7EB"], WARLOCK:["Démoniste","#8788EE"],
+  DRUID:["Druide","#FF7C0A"], DEATHKNIGHT:["Chevalier de la mort","#C41E3A"], MONK:["Moine","#00FF98"],
+  DEMONHUNTER:["Chasseur de démons","#A330C9"], EVOKER:["Évocateur","#33937F"]
+};
+const DESC = {
+  pts:"Le score général : niveaux, victoires honorables, temps de jeu, renforts et sorties.",
+  lvl:"Niveaux gagnés cette semaine (en total : niveau actuel).",
+  hk:"Victoires honorables : les ennemis tombés sous nos lames.",
+  sec:"Temps passé connecté avec la guilde (hors AFK).",
+  deaths:"Le plus de morts. On t'aime quand même."
+};
+const UNIT = {pts:"pts", lvl:"niv.", hk:"VH", sec:"", deaths:"morts"};
+let DATA = null, key = "pts", period = "semaine";
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const val = (k, v) => k === "sec" ? `${((v||0)/3600).toFixed(1)} h` : `${v||0} ${UNIT[k]}`;
+const cls = c => CLASSES[c] || ["", "#ECEAE6"];
+const fmtDate = iso => { try { return new Date(iso).toLocaleString("fr-FR",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}); } catch { return iso; } };
+
+function renderBoard(){
+  document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.key === key));
+  document.querySelectorAll(".period button").forEach(b => b.setAttribute("aria-pressed", b.dataset.period === period));
+  document.getElementById("c-desc").textContent = DESC[key];
+  const body = document.getElementById("c-body");
+  const list = (DATA?.classements?.[key]?.[period] || []).filter(r => period === "total" || r.valeur);
+  if (!list.length) {
+    body.innerHTML = `<div class="empty mono">${DATA?.mis_a_jour ? "Personne au classement pour l'instant. À vos lames !" : "Le classement apparaîtra dès que le pont LDS aura envoyé ses premières données."}</div>`;
+    return;
+  }
+  const pod = list.slice(0,3).map((r,i) => `<div class="pod p${i+1}"><div class="rk">${["1er","2e","3e"][i]}</div>
+      <div class="nm" style="color:${cls(r.classe)[1]}">${esc(r.nom)}</div><div class="tt mono">${esc(r.titre)} · ${esc(cls(r.classe)[0])} ${esc(r.niveau)}</div>
+      <div class="vl">${val(key, r.valeur)}</div></div>`).join("");
+  const rows = list.map((r,i) => `<tr><td class="r">${i+1}</td><td><span style="color:${cls(r.classe)[1]};font-weight:700">${esc(r.nom)}</span>
+      <span class="mono" style="font-size:11px;color:#a99"> · ${esc(cls(r.classe)[0])} ${esc(r.niveau)}</span></td>
+      <td><span class="tt-badge mono">${esc(r.titre)}</span></td><td class="v">${val(key, r.valeur)}</td></tr>`).join("");
+  body.innerHTML = `<div class="podium">${pod}</div><div style="overflow-x:auto"><table><thead><tr class="mono"><th>#</th><th>Frère</th><th>Titre</th><th style="text-align:right">${period === "semaine" ? "Cette semaine" : "Total"}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+function renderRest(){
+  const d = DATA || {};
+  document.getElementById("s-membres").textContent = d.membres || "–";
+  document.getElementById("s-classes").textContent = d.joueurs_classes ?? "–";
+  document.getElementById("s-sorties").textContent = (d.sorties || []).length;
+  if (d.semaine?.debut) document.getElementById("c-semaine").textContent =
+    `semaine du ${new Date(d.semaine.debut).toLocaleDateString("fr-FR",{day:"numeric",month:"long"})} au ${new Date(d.semaine.fin).toLocaleDateString("fr-FR",{day:"numeric",month:"long"})}`;
+  if (d.mis_a_jour) document.getElementById("c-maj").textContent = "Mis à jour le " + fmtDate(d.mis_a_jour) + " par l'addon LDS.";
+  const ex = d.exploits || [];
+  document.getElementById("exploits").innerHTML = ex.length ? ex.map(e =>
+    `<li><span class="who">${esc(e.joueur)}</span><span>${esc(e.texte)}</span><span class="mono" style="margin-left:auto;font-size:11px;color:var(--gris)">${fmtDate(e.date)}</span></li>`).join("")
+    : `<li class="mono" style="font-size:13px">Aucun exploit pour l'instant.</li>`;
+  const so = d.sorties || [];
+  document.getElementById("sorties").innerHTML = so.length ? so.map(s =>
+    `<li><span class="tag">${esc(s.type || "PvP")}</span><span><b>${esc(s.titre)}</b><br><span class="mono" style="font-size:11px;color:var(--gris)">${fmtDate(s.date)} · ${esc(s.lieu || "lieu à préciser")} · ${s.inscrits} inscrit(s) · par ${esc(s.organisateur)}</span></span></li>`).join("")
+    : `<li class="mono" style="font-size:13px">Aucune sortie prévue. Lance-en une en jeu : /lds → Sorties.</li>`;
+}
+
+document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => { key = b.dataset.key; renderBoard(); }));
+document.querySelectorAll(".period button").forEach(b => b.addEventListener("click", () => { period = b.dataset.period; renderBoard(); }));
+
+async function load(){
+  try {
+    const r = await fetch("data/classement.json?t=" + Date.now(), {cache:"no-store"});
+    DATA = await r.json();
+  } catch (e) { DATA = null; }
+  renderBoard(); renderRest();
+}
+load();
+setInterval(load, 5 * 60 * 1000);
+</script>
+</body>
+</html>
