@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aide · Addon Lien du Sang</title>
+<meta name="description" content="Installer l'addon de la guilde Lien du Sang, régler les problèmes courants, commandes, classements et alertes.">
+<meta property="og:title" content="Aide · Addon Lien du Sang">
+<meta property="og:description" content="Installation, problèmes courants, commandes, classements et alertes de l'addon de guilde.">
+<meta property="og:image" content="https://panzakk.github.io/LDS/assets/embleme-rouge.png">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=New+Rocker&family=Space+Mono:wght@700&family=Inter:wght@400;600;700&display=swap">
+<style>
+  :root{--papier:#ECEAE6;--sang:#C8102E;--sombre:#8A0A1F;--encre:#121212;--gris:#5E5A55}
+  *{box-sizing:border-box;min-width:0}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{margin:0;background:var(--papier) url(../assets/papier-fumee.jpg) center/cover fixed;color:var(--encre);font:16px/1.6 Inter,system-ui,sans-serif}
+  a{color:var(--sang)}
+  .wrap{max-width:880px;margin:0 auto;padding:clamp(28px,6vw,64px) clamp(18px,5vw,40px)}
+  header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:34px}
+  .brand{display:flex;align-items:center;gap:12px;font:400 26px/1 'New Rocker',serif;color:var(--sang);text-decoration:none}
+  .brand img{width:46px;height:46px}
+  header nav{display:flex;gap:18px;font:700 12px/1 'Space Mono',monospace;letter-spacing:.06em;text-transform:uppercase}
+  header nav a{color:var(--encre);text-decoration:none;padding:8px 0;border-bottom:2px solid transparent}
+  header nav a:hover,header nav a[aria-current]{border-color:var(--sang);color:var(--sang)}
+  .k{font:700 12px/1.4 'Space Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--gris);margin:0 0 10px}
+  h1{font:400 clamp(52px,9vw,96px)/.95 'New Rocker',serif;color:var(--sang);margin:0 0 18px}
+  .lead{font-size:18px;max-width:60ch;margin:0 0 26px}
+  .toc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 48px;padding:0;list-style:none}
+  .toc a{display:inline-block;padding:8px 14px;border:1.5px solid var(--encre);color:var(--encre);text-decoration:none;font:600 14px/1.2 Inter,sans-serif;background:rgba(255,255,255,.45)}
+  .toc a:hover{background:var(--encre);color:var(--papier)}
+  section{margin:0 0 56px;scroll-margin-top:20px}
+  h2{font:400 clamp(32px,5vw,44px)/1 'New Rocker',serif;color:var(--sang);margin:0 0 6px}
+  .sub{color:var(--gris);margin:0 0 20px}
+  h3{font:700 17px/1.3 Inter,sans-serif;margin:0 0 6px}
+  .card{background:rgba(255,255,255,.55);border:1.5px solid var(--encre);padding:20px 22px}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  ol,ul{margin:0;padding-left:20px}
+  li{margin:6px 0}
+  code,kbd{font:700 13px 'Space Mono',monospace;background:rgba(18,18,18,.08);padding:1px 6px;overflow-wrap:anywhere}
+  .warn{border-left:4px solid var(--sang);background:rgba(200,16,46,.07);padding:14px 18px;margin:18px 0 0}
+  details{background:rgba(255,255,255,.55);border:1.5px solid var(--encre);margin:0 0 10px}
+  summary{cursor:pointer;list-style:none;padding:15px 48px 15px 20px;font-weight:700;position:relative}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"+";position:absolute;right:18px;top:50%;transform:translateY(-50%);font:700 22px/1 'Space Mono',monospace;color:var(--sang)}
+  details[open] summary::after{content:"–"}
+  summary:focus-visible,.toc a:focus-visible,.btn:focus-visible,header a:focus-visible{outline:3px solid var(--sang);outline-offset:2px}
+  details>div{padding:0 20px 16px}
+  details p{margin:0 0 8px}
+  .cmds{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);border:1.5px solid var(--encre);background:rgba(255,255,255,.55)}
+  .cmds>*{padding:11px 16px;border-top:1px solid rgba(18,18,18,.15);margin:0}
+  .cmds>:nth-child(-n+2){border-top:0}
+  .cmds dt{white-space:nowrap}
+  .cmds dt code{background:none;padding:0;color:var(--sang)}
+  table{width:100%;border-collapse:collapse;background:rgba(255,255,255,.55);border:1.5px solid var(--encre)}
+  th,td{text-align:left;padding:10px 16px;border-top:1px solid rgba(18,18,18,.15);vertical-align:middle}
+  thead th{font:700 12px/1.4 'Space Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--gris);border-top:0}
+  td.n{font:700 15px 'Space Mono',monospace;color:var(--sang);white-space:nowrap;text-align:right}
+  .btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 22px;font:700 15px/1 Inter,sans-serif;text-decoration:none;border:2px solid var(--sang)}
+  .red{background:var(--sang);color:#fff}.red:hover{background:var(--sombre);border-color:var(--sombre);color:#fff}
+  .ghost{border-color:var(--encre);color:var(--encre)}.ghost:hover{background:var(--encre);color:var(--papier)}
+  .btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
+  .end{background:var(--encre);color:var(--papier);padding:28px clamp(20px,4vw,34px)}
+  .end h2{color:#fff}
+  .end p{margin:0;max-width:60ch}
+  .end .ghost{border-color:var(--papier);color:var(--papier)}.end .ghost:hover{background:var(--papier);color:var(--encre)}
+  @media (max-width:640px){
+    .grid{grid-template-columns:minmax(0,1fr)}
+    .cmds{grid-template-columns:minmax(0,1fr)}
+    .cmds dd{border-top:0;padding-top:0}
+    .cmds dt{white-space:normal}
+    .cmds>:nth-child(2){border-top:0}
+    th,td{padding:9px 12px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="../"><img src="../assets/embleme-rouge.png" alt="">Lien du Sang</a>
+    <nav aria-label="Pages">
+      <a href="../">Site</a><a href="../telecharger/">Télécharger</a><a href="./" aria-current="page">Aide</a>
+    </nav>
+  </header>
+
+  <p class="k">Addon de guilde · WoW Forever</p>
+  <h1>Aide</h1>
+  <p class="lead">Installer l'addon, régler les problèmes les plus courants, et tout ce qu'il faut savoir sur les classements, les alertes et les sorties.</p>
+
+  <ul class="toc" aria-label="Sommaire">
+    <li><a href="#installer">Installer</a></li>
+    <li><a href="#problemes">Ça ne marche pas</a></li>
+    <li><a href="#commandes">Commandes</a></li>
+    <li><a href="#onglets">La fenêtre</a></li>
+    <li><a href="#classements">Classements</a></li>
+    <li><a href="#alertes">Alertes</a></li>
+    <li><a href="#sorties">Sorties</a></li>
+    <li><a href="#maj">Mises à jour</a></li>
+  </ul>
+
+  <section id="installer">
+    <h2>Installer l'addon</h2>
+    <p class="sub">Deux minutes, une seule fois. Ensuite, tu relances l'installateur pour chaque mise à jour.</p>
+    <div class="grid">
+      <div class="card">
+        <h3>Avec l'installateur (Windows)</h3>
+        <ol>
+          <li>Sur la page <a href="../telecharger/">Télécharger</a>, clique sur le bouton rouge <b>Installer automatiquement</b>.</li>
+          <li>Ouvre tes téléchargements et double-clique sur <code>INSTALLER-LDS.bat</code>.</li>
+          <li>Il trouve ton jeu, installe la dernière version et te dit quand c'est fini.</li>
+          <li>En jeu, tape <code>/reload</code> si le jeu était ouvert, puis <code>/lds</code>.</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h3>À la main</h3>
+        <ol>
+          <li>Télécharge <code>LienDuSang.zip</code> sur la page <a href="../telecharger/">Télécharger</a>.</li>
+          <li>Ouvre le zip et copie le dossier <code>LienDuSang</code> dans <code>World of Warcraft\_forever_\Interface\AddOns</code>.</li>
+          <li>À l'écran des personnages, ouvre <b>AddOns</b> et vérifie que « Lien du Sang » est coché.</li>
+          <li>En jeu, tape <code>/lds</code>.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="problemes">
+    <h2>Ça ne marche pas</h2>
+    <p class="sub">Les problèmes qu'on voit le plus souvent, et quoi faire.</p>
+
+    <details>
+      <summary>Le bouton de l'installateur ouvre une page pleine de texte</summary>
+      <div><p>Ton navigateur affiche une ancienne version de la page. Recharge-la avec <kbd>Ctrl</kbd> + <kbd>F5</kbd>, puis clique de nouveau sur le bouton rouge : le fichier se télécharge au lieu de s'afficher.</p></div>
+    </details>
+    <details>
+      <summary>Le navigateur dit que le fichier « peut être dangereux »</summary>
+      <div><p>C'est normal pour un fichier <code>.bat</code>. Dans la liste des téléchargements, choisis <b>Conserver</b>. L'installateur ne fait que télécharger l'addon depuis GitHub et le copier dans le dossier du jeu.</p></div>
+    </details>
+    <details>
+      <summary>Windows affiche « Windows a protégé votre ordinateur »</summary>
+      <div><p>Clique sur <b>Informations complémentaires</b>, puis sur <b>Exécuter quand même</b>.</p></div>
+    </details>
+    <details>
+      <summary>L'installateur ne trouve pas mon jeu</summary>
+      <div><p>Il te demande alors le chemin du dossier. Colle celui du dossier <b>World of Warcraft</b> (celui qui contient <code>_forever_</code>), ou directement celui de <code>_forever_</code>. Par exemple : <code>C:\Program Files (x86)\World of Warcraft</code>.</p>
+      <p>Pour le trouver : appli Battle.net, roue dentée à côté de <b>Jouer</b>, puis <b>Afficher dans l'explorateur</b>.</p></div>
+    </details>
+    <details>
+      <summary>Message rouge : « Certains fichiers n'ont pas pu être remplacés »</summary>
+      <div><p>Le jeu utilise encore ces fichiers. Ferme World of Warcraft, puis relance l'installateur.</p></div>
+    </details>
+    <details>
+      <summary>L'addon n'apparaît pas en jeu</summary>
+      <div><p>À l'écran des personnages, ouvre <b>AddOns</b> en bas à gauche. Coche « Lien du Sang » et, si besoin, <b>Charger les addons obsolètes</b>. Vérifie aussi que le dossier est bien <code>_forever_\Interface\AddOns\LienDuSang</code>, et pas un dossier <code>LienDuSang</code> dans un autre <code>LienDuSang</code>.</p></div>
+    </details>
+    <details>
+      <summary>L'addon affiche « Réservé aux membres »</summary>
+      <div><p>L'addon ne fonctionne que pour les membres de la guilde Lien du Sang. Si tu viens d'entrer dans la guilde, ou si le jeu a mis du temps à charger, tape <code>/reload</code>. Pas encore membre ? Rejoins-nous sur le <a href="https://discord.gg/GhUZHfQtsp">Discord</a>.</p></div>
+    </details>
+    <details>
+      <summary>Mon nom apparaît deux fois dans le classement</summary>
+      <div><p>C'est corrigé depuis la version 1.4.3. Mets l'addon à jour : le doublon disparaît une dizaine de secondes après ta connexion, et ton nom complet s'affiche (prénom et nom de famille).</p></div>
+    </details>
+    <details>
+      <summary>Je ne vois pas les autres membres dans le classement</summary>
+      <div><p>Chaque membre apparaît quand il se connecte avec l'addon installé : ses chiffres sont partagés par la guilde, sans serveur. Si un ami manque, vérifie qu'il a bien l'addon. À la semaine, seuls ceux qui ont marqué des points depuis lundi apparaissent.</p></div>
+    </details>
+    <details>
+      <summary>Où trouver le détail d'une erreur ?</summary>
+      <div><p>Installateur : le détail est écrit dans le fichier <code>LDS-installation.log</code>. Tape <code>%TEMP%</code> dans la barre d'adresse de l'explorateur Windows pour l'ouvrir.</p>
+      <p>En jeu : <code>/lds debug</code> affiche ta guilde, ton statut de membre et le nom sous lequel la guilde te voit. Envoie une capture sur le Discord.</p></div>
+    </details>
+  </section>
+
+  <section id="commandes">
+    <h2>Commandes</h2>
+    <p class="sub">À taper dans le chat du jeu. <code>/liendusang</code> marche aussi à la place de <code>/lds</code>.</p>
+    <dl class="cmds">
+      <dt><code>/lds</code></dt><dd>Ouvre ou ferme la fenêtre de l'addon.</dd>
+      <dt><code>/lds aide [note]</code></dt><dd>Appelle la guilde à l'aide là où tu es. La note est facultative.</dd>
+      <dt><code>/lds msg [texte]</code></dt><dd>Envoie un message dans le chat de guilde, transmis aussi au Discord.</dd>
+      <dt><code>/lds classement</code></dt><dd>Ouvre directement le classement.</dd>
+      <dt><code>/lds alertes on</code> · <code>off</code></dt><dd>Active ou coupe les alertes de la guilde.</dd>
+      <dt><code>/lds son</code></dt><dd>Active ou coupe le son des alertes.</dd>
+      <dt><code>/lds transparent</code></dt><dd>Active ou coupe le mode transparent de la fenêtre.</dd>
+      <dt><code>/lds options</code></dt><dd>Ouvre les réglages d'apparence.</dd>
+      <dt><code>/lds discord</code> · <code>site</code></dt><dd>Affiche le lien à copier.</dd>
+      <dt><code>/lds sync</code></dt><dd>Redemande la liste des sorties aux membres connectés.</dd>
+      <dt><code>/lds debug</code></dt><dd>Affiche des infos de diagnostic.</dd>
+      <dt><code>/lds ?</code></dt><dd>Rappelle la liste des commandes dans le chat.</dd>
+    </dl>
+    <p class="warn"><b>Attention :</b> <code>/lds aide</code> n'ouvre pas cette page. Il envoie un appel aux armes à toute la guilde connectée.</p>
+    <p style="margin:14px 0 0">Bouton sur la minicarte : <b>clic gauche</b> pour ouvrir la fenêtre, <b>clic droit</b> pour prévenir la guilde.</p>
+  </section>
+
+  <section id="onglets">
+    <h2>La fenêtre</h2>
+    <p class="sub">Six onglets en haut de la fenêtre.</p>
+    <div class="grid">
+      <div class="card"><h3>Accueil</h3><p style="margin:0">Le nombre de membres, ta place de la semaine, les liens du Discord et du site, et un champ pour écrire à la guilde.</p></div>
+      <div class="card"><h3>Classement</h3><p style="margin:0">Les cinq classements, à la semaine ou au total. Molette pour voir la suite.</p></div>
+      <div class="card"><h3>Sorties</h3><p style="margin:0">Publier une sortie PvP ou PvE et s'y inscrire.</p></div>
+      <div class="card"><h3>Alertes</h3><p style="margin:0">Le grand bouton « Prévenir la guilde », tes réglages d'alertes et les dernières alertes reçues.</p></div>
+      <div class="card"><h3>Membres</h3><p style="margin:0">Qui est connecté en ce moment, avec le niveau, la classe et la zone.</p></div>
+      <div class="card"><h3>Apparence</h3><p style="margin:0">Thème papier ou nuit, rouge d'accent, police des titres, taille, mode transparent et son opacité. « Réglages par défaut » remet tout comme au début.</p></div>
+    </div>
+  </section>
+
+  <section id="classements">
+    <h2>Classements</h2>
+    <p class="sub">La semaine commence le lundi à 1 h du matin (2 h en été, heure de Paris). L'onglet « Total » compte depuis l'installation de l'addon.</p>
+    <div class="grid" style="margin-bottom:18px">
+      <div class="card"><h3>Points de Sang</h3><p style="margin:0">Le score général, détaillé ci-dessous.</p></div>
+      <div class="card"><h3>Montée</h3><p style="margin:0">Les niveaux gagnés dans la semaine. En total : le niveau actuel.</p></div>
+      <div class="card"><h3>Chasseur</h3><p style="margin:0">Les victoires honorables (joueurs ennemis tués en PvP).</p></div>
+      <div class="card"><h3>Fidèle</h3><p style="margin:0">Le temps de jeu, sans compter le temps passé AFK.</p></div>
+      <div class="card"><h3>Lanterne rouge</h3><p style="margin:0">Le nombre de morts. Pour rire, pas pour se vanter.</p></div>
+    </div>
+    <table>
+      <caption class="k" style="text-align:left;caption-side:top;padding:0 0 8px">Comment on gagne des Points de Sang</caption>
+      <thead><tr><th scope="col">Action</th><th scope="col" style="text-align:right">Points</th></tr></thead>
+      <tbody>
+        <tr><td>Gagner un niveau</td><td class="n">20</td></tr>
+        <tr><td>Sortie organisée</td><td class="n">15</td></tr>
+        <tr><td>Répondre « J'arrive » à une alerte</td><td class="n">10</td></tr>
+        <tr><td>Heure de jeu (hors AFK)</td><td class="n">5</td></tr>
+        <tr><td>Inscription à une sortie</td><td class="n">5</td></tr>
+        <tr><td>Victoire honorable</td><td class="n">1</td></tr>
+      </tbody>
+    </table>
+    <table style="margin-top:18px">
+      <caption class="k" style="text-align:left;caption-side:top;padding:0 0 8px">Titres de Sang (points au total)</caption>
+      <thead><tr><th scope="col">Titre</th><th scope="col" style="text-align:right">À partir de</th></tr></thead>
+      <tbody>
+        <tr><td>Recrue de sang</td><td class="n">0</td></tr>
+        <tr><td>Lame</td><td class="n">100</td></tr>
+        <tr><td>Croc</td><td class="n">400</td></tr>
+        <tr><td>Écorcheur</td><td class="n">1 000</td></tr>
+        <tr><td>Champion du Sang</td><td class="n">2 500</td></tr>
+      </tbody>
+    </table>
+    <p style="margin:16px 0 0">Les exploits sont annoncés à la guilde : un nouveau titre, et chaque palier de 10 niveaux jusqu'au niveau maximum.</p>
+  </section>
+
+  <section id="alertes">
+    <h2>Alertes</h2>
+    <p class="sub">Tu te fais attaquer ? La guilde connectée le sait tout de suite, avec le lieu exact.</p>
+    <div class="grid">
+      <div class="card">
+        <h3>Prévenir la guilde</h3>
+        <ul>
+          <li>Onglet <b>Alertes</b>, bouton <b>Prévenir la guilde</b>, avec une note si tu veux (« 3 voleurs »…).</li>
+          <li>Ou <code>/lds aide [note]</code> dans le chat.</li>
+          <li>Ou clic droit sur le bouton de la minicarte.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Recevoir une alerte</h3>
+        <ul>
+          <li>Une fenêtre affiche le nom, le lieu exact, la zone, les coordonnées et la note.</li>
+          <li><b>J'arrive</b> prévient l'autre joueur (et rapporte 10 points), <b>Voir la carte</b> place un repère, <b>Pas dispo</b> ferme.</li>
+          <li>La fenêtre se ferme seule après 45 secondes.</li>
+        </ul>
+      </div>
+    </div>
+    <p style="margin:16px 0 0">Dans l'onglet <b>Alertes</b>, chacun règle ce qu'il reçoit : fenêtre, son, message au centre de l'écran, ligne dans le chat, silence en combat et silence en instance (activé par défaut). Tu peux aussi tout couper avec <code>/lds alertes off</code>.</p>
+  </section>
+
+  <section id="sorties">
+    <h2>Sorties</h2>
+    <p class="sub">Pour organiser un raid sauvage ou un donjon sans passer par un calendrier.</p>
+    <div class="card">
+      <ol>
+        <li>Onglet <b>Sorties</b> : un titre, un lieu, le jour et l'heure. Le bouton <b>PvP</b> passe en <b>PvE</b> d'un clic.</li>
+        <li><b>Publier</b> : les membres connectés la reçoivent, et tu es inscrit d'office.</li>
+        <li>Les autres cliquent sur <b>Je viens</b>. L'auteur et les officiers peuvent la supprimer avec <b>×</b>.</li>
+      </ol>
+    </div>
+    <p style="margin:14px 0 0">Une sortie publiée pendant ton absence arrive à ta connexion si son auteur est en ligne. Sinon, <code>/lds sync</code> la redemande plus tard.</p>
+  </section>
+
+  <section id="maj">
+    <h2>Mises à jour</h2>
+    <p class="sub">La version installée s'affiche dans le chat à chaque connexion.</p>
+    <ul>
+      <li><b>Installateur :</b> relance <code>INSTALLER-LDS.bat</code>, il installe toujours la dernière version. Le jeu peut rester ouvert, tape ensuite <code>/reload</code>.</li>
+      <li><b>Appli CurseForge :</b> si tu y as installé l'addon, elle le met à jour toute seule.</li>
+      <li><b>À la main :</b> retélécharge le zip et remplace le dossier <code>LienDuSang</code>.</li>
+    </ul>
+  </section>
+
+  <section class="end" style="margin-bottom:0">
+    <h2>Toujours bloqué ?</h2>
+    <p>Pose ta question sur le Discord avec une capture d'écran du problème. Quelqu'un de la guilde t'aidera.</p>
+    <div class="btns">
+      <a class="btn red" href="https://discord.gg/GhUZHfQtsp">Rejoindre le Discord</a>
+      <a class="btn ghost" href="../telecharger/">Télécharger l'addon</a>
+    </div>
+  </section>
+</div>
+</body>
+</html>
