@@ -4,6 +4,7 @@
 ## Author: Lien du Sang
 ## Version: 1.3.0
 ## SavedVariables: LDS_DB
+## X-Curse-Project-ID: 1847075
 ## X-Website: https://discord.gg/GhUZHfQtsp
 ## X-License: All Rights Reserved
 ## IconTexture: Interface\AddOns\LienDuSang\Media\icone

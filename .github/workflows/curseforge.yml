@@ -36,8 +36,8 @@ jobs:
       - name: Envoyer sur CurseForge
         env:
           CF_API_KEY: ${{ secrets.CF_API_KEY }}
-          CF_PROJECT_ID: ${{ vars.CF_PROJECT_ID }}
-          CF_GAME_VERSIONS: ${{ vars.CF_GAME_VERSIONS }}
+          CF_PROJECT_ID: ${{ vars.CF_PROJECT_ID || '1847075' }}
+          CF_GAME_VERSIONS: ${{ vars.CF_GAME_VERSIONS || '1.60.1' }}
           VERSION: ${{ steps.v.outputs.version }}
           ZIP: LienDuSang-${{ steps.v.outputs.version }}.zip
           CHANGELOG: addon/CHANGELOG.md
