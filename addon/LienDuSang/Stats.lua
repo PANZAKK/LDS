@@ -53,7 +53,7 @@ local function blank()
 end
 
 function LDS:Char()
-    local me = LDS:Me()
+    local me = LDS:Key(LDS:Me())
     LDS_DB.chars = LDS_DB.chars or {}
     local c = LDS_DB.chars[me]
     if not c then c = blank(); LDS_DB.chars[me] = c end
@@ -121,9 +121,11 @@ end
 
 function LDS:StoreBoard(full, s)
     LDS_DB.board = LDS_DB.board or {}
+    if LDS:IsMe(full) then full = LDS:Me() end
+    s.full = full
     s.name = LDS.Short(full)
     s.title = LDS:TitleFor(tonumber(s.ptsT) or 0)
-    LDS_DB.board[full] = s
+    LDS_DB.board[LDS:Key(full)] = s
 end
 
 function LDS:OnStats(sender, class, level, week, lvlW, hkW, hkT, secW, secT, dW, dT, ptsW, ptsT)
@@ -142,11 +144,25 @@ function LDS:Ranking(key, period)
     LDS:StoreBoard(LDS:Me(), LDS:CurrentStats())   -- sa propre ligne toujours à jour
     local wk = LDS:WeekId()
     local field = (key == "lvl" and period == "T") and "level" or (key .. period)
+    -- Une seule ligne par joueur, même si d'anciennes données avaient un doublon.
+    local byKey = {}
+    for k, s in pairs(LDS_DB.board or {}) do
+        if type(s) == "table" then
+            local full = s.full or k
+            if LDS:IsMe(full) then full = LDS:Me() end
+            local key = LDS:Key(full)
+            local cur = byKey[key]
+            if not cur or LDS:IsMe(full) and s == LDS_DB.board[LDS:Key(LDS:Me())] or (tonumber(s.t) or 0) > (tonumber(cur.s.t) or 0) then
+                byKey[key] = { s = s, full = full }
+            end
+        end
+    end
     local list = {}
-    for full, s in pairs(LDS_DB.board or {}) do
+    for _, item in pairs(byKey) do
+        local s, full = item.s, item.full
         local v = tonumber(s[field]) or 0
         if period == "W" and s.week ~= wk then v = 0 end
-        table.insert(list, { full = full, name = s.name or LDS.Short(full), class = s.class, value = v, title = s.title, level = s.level })
+        table.insert(list, { full = full, name = LDS.Short(full), class = s.class, value = v, title = s.title, level = s.level })
     end
     table.sort(list, function(a, b) if a.value == b.value then return a.name < b.name end return a.value > b.value end)
     return list
@@ -164,7 +180,7 @@ function LDS:Exploit(kind, value, text)
 end
 
 function LDS:OnExploit(sender, kind, value, text)
-    if sender == LDS:Me() then return end
+    if LDS:IsMe(sender) then return end
     LDS:Log("exploit", { id = "exp-" .. sender .. "-" .. (kind or "") .. "-" .. (value or ""), from = sender, ex = kind, value = value, text = text })
     if LDS_DB.settings.alerts.exploits then LDS:Print("|cffffd200Exploit :|r " .. LDS.Short(sender) .. " " .. (text or "")) end
 end
@@ -182,7 +198,7 @@ function LDS:SendGuildMessage(text, toGuild, toDiscord)
 end
 
 function LDS:OnMessage(sender, text)
-    if sender == LDS:Me() or not text then return end
+    if LDS:IsMe(sender) or not text then return end
     LDS:Log("msg", { id = "msg-" .. sender .. "-" .. now(), from = sender, text = text })
 end
 

@@ -4,7 +4,7 @@
 local ADDON, LDS = ...
 _G.LDS = LDS
 
-LDS.VERSION  = "1.4.0"
+LDS.VERSION  = "1.4.1"
 LDS.PREFIX   = "LDS"
 LDS.DISCORD  = "https://discord.gg/GhUZHfQtsp"
 LDS.SITE     = "https://panzakk.github.io/LDS/"
@@ -54,6 +54,61 @@ function LDS:Me()
     n = n or UnitName("player") or "?"
     r = r or (GetNormalizedRealmName and GetNormalizedRealmName()) or ""
     return n .. (r ~= "" and ("-" .. r) or "")
+end
+
+-- Identité unique d'un joueur : « nom-royaume » en minuscules, royaume ajouté s'il manque.
+-- Évite les doublons « Nom » / « Nom-Royaume » (royaume pas encore connu à la connexion,
+-- ou nom renvoyé par la guilde sous une autre forme).
+local function myRealm()
+    local r = (GetNormalizedRealmName and GetNormalizedRealmName()) or select(2, UnitFullName("player")) or ""
+    return r
+end
+function LDS:Key(full)
+    full = tostring(full or "")
+    local name, realm = full:match("^([^%-]+)%-(.+)$")
+    name = name or full
+    if not realm or realm == "" then realm = myRealm() end
+    realm = realm:gsub("[%s'%-]", "")
+    return (name .. "-" .. realm):lower()
+end
+function LDS:IsMe(full)
+    if not full then return false end
+    if LDS:Key(full) == LDS:Key(LDS:Me()) then return true end
+    -- Forme sans royaume enregistrée avant que le royaume soit connu.
+    local myName = (UnitName("player") or ""):lower()
+    local n, r = tostring(full):match("^([^%-]+)%-?(.*)$")
+    return n ~= nil and n:lower() == myName and (r == nil or r == "")
+end
+
+-- Fusionne les doublons déjà enregistrés (classement et fiches de personnage).
+function LDS:MergeDuplicates()
+    local board = LDS_DB.board
+    if board then
+        local merged = {}
+        for k, s in pairs(board) do
+            if type(s) == "table" then
+                local full = (LDS:IsMe(s.full or k) and LDS:Me()) or s.full or k
+                local key = LDS:Key(full)
+                local cur = merged[key]
+                if not cur or (tonumber(s.t) or 0) > (tonumber(cur.t) or 0) then
+                    s.full = full; s.name = short(full); merged[key] = s
+                end
+            end
+        end
+        LDS_DB.board = merged
+    end
+    local chars = LDS_DB.chars
+    if chars then
+        local merged = {}
+        for k, c in pairs(chars) do
+            if type(c) == "table" then
+                local key = LDS:IsMe(k) and LDS:Key(LDS:Me()) or LDS:Key(k)
+                local cur = merged[key]
+                if not cur or (tonumber(c.secT) or 0) > (tonumber(cur.secT) or 0) then merged[key] = c end
+            end
+        end
+        LDS_DB.chars = merged
+    end
 end
 
 -- Peut retirer des membres / supprimer les sorties des autres (officiers).
@@ -351,7 +406,7 @@ end
 function LDS:DeleteEvent(id)
     local e = LDS_DB.events[id]
     if not e then return end
-    if e.author ~= LDS:Me() and not LDS:CanModerate() then
+    if not LDS:IsMe(e.author) and not LDS:CanModerate() then
         return LDS:Print("Seul l'auteur ou un officier peut supprimer cette sortie.")
     end
     LDS_DB.events[id] = nil
@@ -384,12 +439,12 @@ end
 local handlers = {}
 
 handlers.ALERT = function(sender, zone, sub, x, y, mapID, note, exact)
-    if sender == LDS:Me() then return end
+    if LDS:IsMe(sender) then return end
     onAlert(sender, zone or "?", sub or "", x or "", y or "", mapID or "", note or "", exact or "")
 end
 
 handlers.OMW = function(sender, target)
-    if target == LDS:Me() then
+    if LDS:IsMe(target) then
         LDS:Print("|cff40ff40" .. short(sender) .. " arrive en renfort !|r")
         if LDS_DB.settings.alerts.sound then PlaySound(SOUNDKIT.READY_CHECK, "Master") end
     end
@@ -401,7 +456,7 @@ handlers.EVT = function(sender, id, t, etype, title, place, author)
     if not e then
         LDS_DB.events[id] = { id = id, time = tonumber(t) or 0, type = etype, title = title, place = place, author = author, signups = {} }
         LDS:Log("event", { id = "evt-" .. id, title = title, place = place, type = etype, when = tonumber(t) or 0, author = author })
-        if sender ~= LDS:Me() and LDS_DB.settings.alerts.events then LDS:Print("Nouvelle sortie : |c" .. LDS.HEX .. title .. "|r (" .. (place or "") .. ")") end
+        if not LDS:IsMe(sender) and LDS_DB.settings.alerts.events then LDS:Print("Nouvelle sortie : |c" .. LDS.HEX .. title .. "|r (" .. (place or "") .. ")") end
     end
     if LDS.Refresh then LDS:Refresh() end
 end
@@ -416,11 +471,11 @@ handlers.SIGN = function(sender, id, who, on)
 end
 
 handlers.SYNC = function(sender)
-    if sender == LDS:Me() then return end
+    if LDS:IsMe(sender) then return end
     -- Chacun renvoie uniquement ses propres sorties pour limiter le trafic.
     C_Timer.After(math.random(1, 6), function()
         for _, e in pairs(LDS_DB.events) do
-            if e.author == LDS:Me() then
+            if LDS:IsMe(e.author) then
                 LDS:BroadcastEvent(e)
                 for who in pairs(e.signups) do LDS:Send("SIGN", e.id, who, "1") end
             end
@@ -429,11 +484,11 @@ handlers.SYNC = function(sender)
 end
 
 handlers.ST = function(sender, ...)
-    if sender ~= LDS:Me() then LDS:OnStats(sender, ...) end
+    if not LDS:IsMe(sender) then LDS:OnStats(sender, ...) end
 end
 
 handlers.STREQ = function(sender)
-    if sender == LDS:Me() then return end
+    if LDS:IsMe(sender) then return end
     C_Timer.After(math.random(2, 12), function() LDS:ShareStats() end)
 end
 
@@ -488,6 +543,7 @@ f:SetScript("OnEvent", function(_, event, ...)
         if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(LDS.PREFIX) end
 
     elseif event == "PLAYER_LOGIN" then
+        LDS:MergeDuplicates()
         LDS:PruneEvents()
         requestRoster()
         -- Laisse au jeu le temps de charger la guilde avant de décider quoi que ce soit.

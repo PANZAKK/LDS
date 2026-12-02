@@ -1,5 +1,8 @@
 # Lien du Sang <LDS>
 
+## 1.4.1
+- Correction : un joueur pouvait apparaître deux fois dans le classement (nom avec et sans royaume). Chaque joueur a maintenant une identité unique, et les doublons déjà enregistrés sont fusionnés automatiquement à la connexion.
+
 ## 1.4.0
 - Alerte reçue redessinée : nom sur une ligne (taille ajustée), lieu exact (ex. Rog'mar), puis sous-zone, zone et continent, coordonnées et message, sans chevauchement.
 - Nouveau bouton « Voir la carte » : place un point et ouvre la carte sur le lieu de l'alerte.

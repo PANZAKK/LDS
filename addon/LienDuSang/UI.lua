@@ -789,7 +789,7 @@ function LDS:Refresh()
     elseif current == "home" then
         local list = LDS:Ranking("pts", "W")
         local ranked, pos = 0, nil
-        for i, e in ipairs(list) do if e.value > 0 then ranked = ranked + 1 end; if e.full == me then pos = i end end
+        for i, e in ipairs(list) do if e.value > 0 then ranked = ranked + 1 end; if LDS:IsMe(e.full) then pos = i end end
         local p = pages.home
         p.stats[1]:SetText(r.total or "–")
         p.stats[2]:SetText(ranked)
@@ -818,7 +818,7 @@ function LDS:Refresh()
         end
         p.offset = math.min(p.offset, math.max(0, #list - RANK_ROWS))
         local myPos
-        for i, e in ipairs(list) do if e.full == me then myPos = i end end
+        for i, e in ipairs(list) do if LDS:IsMe(e.full) then myPos = i end end
         for i, row in ipairs(p.rows) do
             local idx = i + p.offset
             local e = list[idx]
@@ -862,10 +862,10 @@ function LDS:Refresh()
                 row.tt:SetText(e.title)
                 row.meta:SetText(date("%Hh%M", tonumber(e.time) or 0) .. ((e.place or "") ~= "" and (" · " .. e.place) or "") .. " · " .. n .. " inscrit" .. (n > 1 and "s" or "")
                     .. (#names > 0 and (" : " .. table.concat(names, ", ")) or "") .. " · par " .. LDS.Short(e.author))
-                local on = e.signups[me]
+                local on = e.signups[me] or e.signups[LDS:Key(me)]
                 row.join.style = on and "ghost" or "accent"; row.join.text:SetText(on and "Inscrit" or "Je viens"); row.join:Paint()
                 row.join:SetScript("OnClick", function() LDS:ToggleSignup(e.id) end)
-                row.del:SetShown(e.author == me or LDS:CanModerate())
+                row.del:SetShown(LDS:IsMe(e.author) or LDS:CanModerate())
                 row.del:SetScript("OnClick", function() LDS:DeleteEvent(e.id) end)
             end
         end
