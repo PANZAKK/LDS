@@ -1,5 +1,8 @@
 # Lien du Sang <LDS>
 
+## 1.3.2
+- Reconnaissance du nom de guilde plus tolérante (majuscules, accents, espaces, « LDS »).
+
 ## 1.3.1
 - Première mise à jour publiée automatiquement sur CurseForge.
 - Lien du projet CurseForge ajouté à l'addon.

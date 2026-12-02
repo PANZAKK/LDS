@@ -4,7 +4,7 @@
 local ADDON, LDS = ...
 _G.LDS = LDS
 
-LDS.VERSION  = "1.3.1"
+LDS.VERSION  = "1.3.2"
 LDS.PREFIX   = "LDS"
 LDS.DISCORD  = "https://discord.gg/GhUZHfQtsp"
 LDS.SITE     = "https://panzakk.github.io/LDS/"
@@ -58,7 +58,14 @@ end
 ------------------------------------------------------------------------
 -- Appartenance à la guilde
 ------------------------------------------------------------------------
-local function norm(s) return strtrim(tostring(s or "")):lower() end
+-- Comparaison tolérante : sans majuscules, accents, espaces ni ponctuation.
+local ACCENTS = { ["à"]="a",["â"]="a",["ä"]="a",["é"]="e",["è"]="e",["ê"]="e",["ë"]="e",["î"]="i",["ï"]="i",
+    ["ô"]="o",["ö"]="o",["ù"]="u",["û"]="u",["ü"]="u",["ç"]="c",["À"]="a",["Â"]="a",["É"]="e",["È"]="e",["Ê"]="e",["Î"]="i",["Ô"]="o",["Û"]="u",["Ç"]="c" }
+local function norm(s)
+    s = tostring(s or "")
+    for k, v in pairs(ACCENTS) do s = s:gsub(k, v) end
+    return (s:lower():gsub("[^%w]", ""))
+end
 
 -- true si le personnage est dans la guilde LDS. Juste après la connexion, le jeu
 -- peut ne pas encore connaître le nom de la guilde : on ne bloque pas dans ce cas.
@@ -66,8 +73,10 @@ function LDS:IsMember()
     if not IsInGuild() then return false end
     local name = GetGuildInfo("player")
     if not name then return true end
+    local n = norm(name)
+    if n == "lds" or n:find("liendusang", 1, true) then return true end
     for _, g in ipairs(LDS.GUILD_NAMES) do
-        if norm(name) == norm(g) then return true end
+        if n == norm(g) then return true end
     end
     return false
 end
