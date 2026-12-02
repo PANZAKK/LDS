@@ -1,0 +1,52 @@
+name: Publier l'addon sur CurseForge
+
+# Se lance quand une étiquette de version est poussée (ex. v1.2.0),
+# ou à la main depuis l'onglet Actions.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version à publier (ex. 1.2.0)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version
+        id: v
+        run: |
+          if [ -n "${{ github.event.inputs.version }}" ]; then V="${{ github.event.inputs.version }}"; else V="${GITHUB_REF_NAME#v}"; fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+
+      - name: Préparer le zip
+        run: |
+          V="${{ steps.v.outputs.version }}"
+          sed -i "s/^## Version:.*/## Version: $V/" addon/LienDuSang/LienDuSang.toc
+          sed -i "s/^LDS.VERSION  = \".*\"/LDS.VERSION  = \"$V\"/" addon/LienDuSang/Core.lua
+          cd addon && zip -rq "../LienDuSang-$V.zip" LienDuSang
+
+      - name: Envoyer sur CurseForge
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          CF_PROJECT_ID: ${{ vars.CF_PROJECT_ID }}
+          CF_GAME_VERSIONS: ${{ vars.CF_GAME_VERSIONS }}
+          VERSION: ${{ steps.v.outputs.version }}
+          ZIP: LienDuSang-${{ steps.v.outputs.version }}.zip
+          CHANGELOG: addon/CHANGELOG.md
+        run: python3 scripts/cf_upload.py
+
+      - name: Publier aussi sur GitHub (lien de téléchargement direct)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${{ steps.v.outputs.version }}"
+          gh release create "v$V" "LienDuSang-$V.zip" --title "Lien du Sang $V" --notes-file addon/CHANGELOG.md || \
+          gh release upload "v$V" "LienDuSang-$V.zip" --clobber
