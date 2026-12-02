@@ -4,7 +4,7 @@
 local ADDON, LDS = ...
 _G.LDS = LDS
 
-LDS.VERSION  = "1.3.0"
+LDS.VERSION  = "1.3.1"
 LDS.PREFIX   = "LDS"
 LDS.DISCORD  = "https://discord.gg/GhUZHfQtsp"
 LDS.SITE     = "https://panzakk.github.io/LDS/"

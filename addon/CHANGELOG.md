@@ -1,5 +1,9 @@
 # Lien du Sang <LDS>
 
+## 1.3.1
+- Première mise à jour publiée automatiquement sur CurseForge.
+- Lien du projet CurseForge ajouté à l'addon.
+
 ## 1.3.0
 - **Mode transparent** (onglet Apparence ou `/lds transparent`) : le jeu reste visible derrière la fenêtre, avec une opacité réglable de 0 à 80 %. Le texte passe en clair avec une ombre pour rester lisible.
 - Thème **Nuit** revu : noir profond et rouge, sans tons bruns ni jaunes.
