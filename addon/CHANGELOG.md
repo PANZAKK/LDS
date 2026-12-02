@@ -1,5 +1,14 @@
 # Lien du Sang <LDS>
 
+## 1.4.0
+- Alerte reçue redessinée : nom sur une ligne (taille ajustée), lieu exact (ex. Rog'mar), puis sous-zone, zone et continent, coordonnées et message, sans chevauchement.
+- Nouveau bouton « Voir la carte » : place un point et ouvre la carte sur le lieu de l'alerte.
+- Le lieu exact est aussi dans le message du chat et au centre de l'écran.
+- Apparence par défaut : mode transparent, thème Papier, rouge Sang, titres gothiques, fenêtre à 95 %, fond à 80 %.
+- Correction : l'addon pouvait rester bloqué sur « Réservé aux membres » quand la guilde n'était pas encore chargée à la connexion.
+- Robustesse : compatibilité avec les fonctions absentes ou protégées du client, messages de guilde via l'API moderne, polices et accents vérifiés, position de la fenêtre mémorisée.
+- Nouvelle commande `/lds debug` pour le diagnostic.
+
 ## 1.3.2
 - Reconnaissance du nom de guilde plus tolérante (majuscules, accents, espaces, « LDS »).
 

@@ -69,7 +69,7 @@ end
 function LDS:CurrentStats()
     local c = LDS:Char()
     local hkT = lifetimeHK()
-    local level = UnitLevel("player")
+    local level = UnitLevel("player") or 0
     local hkW = math.max(0, hkT - (c.hkStart or hkT))
     local lvlW = math.max(0, level - (c.lvlStart or level))
     local ptsW = LDS:WeekPoints(c, hkW, lvlW)
@@ -156,6 +156,7 @@ end
 -- Exploits et messages
 ------------------------------------------------------------------------
 function LDS:Exploit(kind, value, text)
+    if not (IsInGuild() and LDS:IsMember()) then return end
     local me = LDS:Me()
     LDS:Send("EXP", kind, value, text)
     LDS:Log("exploit", { id = "exp-" .. me .. "-" .. kind .. "-" .. tostring(value), from = me, ex = kind, value = tostring(value), text = text })
@@ -172,7 +173,7 @@ function LDS:SendGuildMessage(text, toGuild, toDiscord)
     text = strtrim(text or "")
     if text == "" then return LDS:Print("Écris un message d'abord.") end
     if #text > 200 then text = text:sub(1, 200) end
-    if toGuild then SendChatMessage(text, "GUILD") end
+    if toGuild then LDS:GuildChat(text) end
     if toDiscord then
         LDS:Send("MSG", text)
         LDS:Log("msg", { from = LDS:Me(), text = text })
@@ -189,10 +190,7 @@ end
 -- Événements de jeu
 ------------------------------------------------------------------------
 local f = CreateFrame("Frame")
-f:RegisterEvent("PLAYER_LOGIN")
-f:RegisterEvent("PLAYER_LEVEL_UP")
-f:RegisterEvent("PLAYER_DEAD")
-f:RegisterEvent("PLAYER_PVP_KILLS_CHANGED")
+LDS.SafeRegister(f, "PLAYER_LOGIN", "PLAYER_LEVEL_UP", "PLAYER_DEAD", "PLAYER_PVP_KILLS_CHANGED")
 f:SetScript("OnEvent", function(_, event, arg1)
     if event == "PLAYER_LOGIN" then
         LDS:CheckWeek()
@@ -206,17 +204,18 @@ f:SetScript("OnEvent", function(_, event, arg1)
             end
         end)
         -- Partage régulier avec la guilde.
-        C_Timer.After(12, function() if LDS:IsMember() then LDS:ShareStats(); LDS:Send("STREQ") end end)
-        C_Timer.NewTicker(600, function() if LDS:IsMember() then LDS:ShareStats() end end)
+        C_Timer.After(25, function() if IsInGuild() and LDS:IsMember() then LDS:ShareStats(); LDS:Send("STREQ") end end)
+        C_Timer.NewTicker(600, function() if IsInGuild() and LDS:IsMember() then LDS:ShareStats() end end)
 
     elseif event == "PLAYER_LEVEL_UP" then
-        local lvl = tonumber(arg1) or UnitLevel("player")
+        local lvl = tonumber(arg1) or UnitLevel("player") or 0
         local c = LDS:Char(); c.levelsT = (c.levelsT or 0) + 1
-        local maxLvl = (GetMaxLevelForPlayerExpansion and GetMaxLevelForPlayerExpansion()) or 60
+        local okMax, maxLvl = pcall(function() return GetMaxLevelForPlayerExpansion and GetMaxLevelForPlayerExpansion() end)
+        maxLvl = (okMax and tonumber(maxLvl)) or 60
         if lvl % MAX_LEVEL_STEP == 0 or lvl == maxLvl then
             LDS:Exploit("level", lvl, lvl == maxLvl and ("atteint le niveau maximum (" .. lvl .. ") !") or ("atteint le niveau " .. lvl .. " !"))
         end
-        C_Timer.After(2, function() LDS:ShareStats() end)
+        C_Timer.After(2, function() if IsInGuild() and LDS:IsMember() then LDS:ShareStats() end end)
 
     elseif event == "PLAYER_DEAD" then
         LDS:Count("deaths")

@@ -4,7 +4,7 @@
 local ADDON, LDS = ...
 _G.LDS = LDS
 
-LDS.VERSION  = "1.3.2"
+LDS.VERSION  = "1.4.0"
 LDS.PREFIX   = "LDS"
 LDS.DISCORD  = "https://discord.gg/GhUZHfQtsp"
 LDS.SITE     = "https://panzakk.github.io/LDS/"
@@ -41,10 +41,42 @@ LDS.Short = short
 
 local function now() return GetServerTime and GetServerTime() or time() end
 
+-- Enregistre un événement sans erreur s'il n'existe pas dans ce client.
+function LDS.SafeRegister(frame, ...)
+    for i = 1, select("#", ...) do pcall(frame.RegisterEvent, frame, (select(i, ...))) end
+end
+
+-- Valeurs « secrètes » de l'API moderne (combat, instances) : on ne les touche pas.
+local function isSecret(v) return issecretvalue and issecretvalue(v) or false end
+
 function LDS:Me()
     local n, r = UnitFullName("player")
-    r = r or GetNormalizedRealmName() or ""
+    n = n or UnitName("player") or "?"
+    r = r or (GetNormalizedRealmName and GetNormalizedRealmName()) or ""
     return n .. (r ~= "" and ("-" .. r) or "")
+end
+
+-- Peut retirer des membres / supprimer les sorties des autres (officiers).
+function LDS:CanModerate()
+    if C_GuildInfo and C_GuildInfo.CanGuildRemove then
+        local ok, v = pcall(C_GuildInfo.CanGuildRemove); if ok and v ~= nil then return v and true or false end
+    end
+    if CanGuildRemove then local ok, v = pcall(CanGuildRemove); if ok then return v and true or false end end
+    return false
+end
+
+-- Message dans le canal de guilde (API moderne en priorité).
+function LDS:GuildChat(text)
+    local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
+    if not send then return false end
+    local ok = pcall(send, text, "GUILD")
+    if not ok then LDS:Print("Le jeu a refusé d'envoyer le message dans le canal de guilde ici.") end
+    return ok
+end
+
+local function requestRoster()
+    if C_GuildInfo and C_GuildInfo.GuildRoster then pcall(C_GuildInfo.GuildRoster)
+    elseif GuildRoster then pcall(GuildRoster) end
 end
 
 function LDS:Log(kind, data)
@@ -67,10 +99,11 @@ local function norm(s)
     return (s:lower():gsub("[^%w]", ""))
 end
 
--- true si le personnage est dans la guilde LDS. Juste après la connexion, le jeu
--- peut ne pas encore connaître le nom de la guilde : on ne bloque pas dans ce cas.
+-- true si le personnage est dans la guilde LDS.
+-- Juste après la connexion, le jeu peut ne pas encore connaître la guilde :
+-- tant que ses infos ne sont pas chargées (LDS.guildReady), on ne bloque personne.
 function LDS:IsMember()
-    if not IsInGuild() then return false end
+    if not IsInGuild() then return not LDS.guildReady end
     local name = GetGuildInfo("player")
     if not name then return true end
     local n = norm(name)
@@ -82,6 +115,8 @@ function LDS:IsMember()
 end
 
 function LDS:CheckMembership()
+    LDS.guildReady = true
+    if LDS.Refresh then LDS:Refresh() end
     if LDS:IsMember() then return end
     local me = LDS:Me()
     local today = date("%Y-%m-%d")
@@ -118,15 +153,18 @@ local DEFAULTS = {
             theme = "papier",    -- "papier" ou "nuit"
             accent = "sang",     -- "sang", "ecarlate" ou "bordeaux"
             displayFont = true,  -- titres en police gothique (New Rocker)
-            scale = 1,
-            transparent = false, -- voir le jeu derrière la fenêtre
-            transAlpha = .35,    -- opacité du fond en mode transparent
+            scale = .95,         -- taille de la fenêtre
+            transparent = true,  -- voir le jeu derrière la fenêtre
+            transAlpha = .80,    -- opacité du fond en mode transparent
             minimapButton = true,
             lock = false,
             anim = true,
         },
     },
 }
+
+LDS.DEFAULTS = DEFAULTS
+LDS.LOOK_VERSION = 2   -- à augmenter pour réappliquer l'apparence par défaut à tout le monde
 
 local function applyDefaults(db, def)
     for k, v in pairs(def) do
@@ -147,6 +185,7 @@ function LDS:Send(...)
     for i = 1, #parts do parts[i] = clean(parts[i]) end
     local msg = table.concat(parts, LDS.SEP)
     if #msg > 250 then msg = msg:sub(1, 250) end
+    if not (C_ChatInfo and C_ChatInfo.SendAddonMessage) then return false end
     local ok, res = pcall(C_ChatInfo.SendAddonMessage, LDS.PREFIX, msg, "GUILD")
     -- Les communications d'addon peuvent être bloquées dans certaines instances.
     if not ok or res == false or (type(res) == "number" and res ~= 0) then
@@ -161,30 +200,61 @@ end
 local lastAlert = 0
 
 function LDS:Position()
-    local zone, sub = GetZoneText() or "?", GetSubZoneText() or ""
+    local zone = (GetZoneText and GetZoneText()) or (GetRealZoneText and GetRealZoneText()) or "?"
+    local sub = (GetSubZoneText and GetSubZoneText()) or ""
+    local exact = (GetMinimapZoneText and GetMinimapZoneText()) or ""
     local x, y = "", ""
-    local mapID = C_Map.GetBestMapForUnit("player")
-    if mapID then
+    local mapID = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+    if mapID and C_Map.GetPlayerMapPosition then
         local ok, pos = pcall(C_Map.GetPlayerMapPosition, mapID, "player")
         if ok and pos then
-            local px, py = pos:GetXY()
+            local okXY, px, py = pcall(pos.GetXY, pos)
+            if not okXY then px, py = nil, nil end
             if px and py then x, y = string.format("%.1f", px * 100), string.format("%.1f", py * 100) end
         end
     end
-    return zone, sub, x, y, mapID
+    return zone, sub, x, y, mapID, exact
+end
+
+-- Mise en forme lisible d'un lieu d'alerte :
+--   lieu exact (ex. « Rog'mar »), puis « sous-zone · zone · continent », puis les coordonnées.
+local function mapName(id)
+    if not (id and C_Map and C_Map.GetMapInfo) then return nil end
+    local ok, info = pcall(C_Map.GetMapInfo, id)
+    return ok and info or nil
+end
+
+function LDS:Place(a)
+    local zone, sub, exact = a.zone or "", a.sub or "", a.exact or ""
+    local main = (exact ~= "" and exact) or (sub ~= "" and sub) or (zone ~= "" and zone) or "Lieu inconnu"
+    local parts, seen = {}, { [main] = true }
+    local function add(v) if v and v ~= "" and not seen[v] then seen[v] = true; table.insert(parts, v) end end
+    add(sub); add(zone)
+    local info = mapName(tonumber(a.mapID))
+    if info then
+        add(info.name)
+        local parent = info.parentMapID and mapName(info.parentMapID)
+        if parent and parent.name then add(parent.name) end
+    end
+    local coords = ""
+    local x, y = tonumber(a.x), tonumber(a.y)
+    if x and y then coords = (string.format("%.1f · %.1f", x, y):gsub("%.(%d)", ",%1")) end
+    return main, table.concat(parts, " · "), coords
 end
 
 function LDS:SendAlert(note)
-    if not IsInGuild() then return LDS:Print("Tu dois être dans une guilde.") end
+    if not IsInGuild() or not LDS:IsMember() then return LDS:Print("Réservé aux membres de la guilde Lien du Sang.") end
     local t = GetTime()
     if t - lastAlert < ALERT_COOLDOWN then
         return LDS:Print(string.format("Attends encore %d s avant une nouvelle alerte.", ALERT_COOLDOWN - (t - lastAlert)))
     end
-    local zone, sub, x, y, mapID = LDS:Position()
-    if LDS:Send("ALERT", zone, sub, x, y, mapID or "", note or "") then
+    local zone, sub, x, y, mapID, exact = LDS:Position()
+    note = strtrim(note or "")
+    if LDS:Send("ALERT", zone, sub, x, y, mapID or "", note, exact) then
         lastAlert = t
-        LDS:Print("|cffff4040Alerte envoyée à la guilde :|r " .. zone .. (sub ~= "" and (" · " .. sub) or ""))
-        LDS:Log("alert", { from = LDS:Me(), zone = zone, sub = sub, x = x, y = y, note = note or "" })
+        local main, area = LDS:Place({ zone = zone, sub = sub, exact = exact, mapID = mapID })
+        LDS:Print("|cffff4040Alerte envoyée à la guilde :|r " .. main .. (area ~= "" and (" (" .. area .. ")") or ""))
+        LDS:Log("alert", { from = LDS:Me(), zone = zone, sub = sub, exact = exact, x = x, y = y, note = note })
     else
         LDS:Print("Impossible d'envoyer l'alerte ici (communications d'addon bloquées).")
     end
@@ -201,18 +271,19 @@ function LDS:AlertsQuiet()
     return false
 end
 
-local function onAlert(sender, zone, sub, x, y, mapID, note)
-    local a = { from = sender, zone = zone, sub = sub, x = x, y = y, mapID = tonumber(mapID), note = note, t = now() }
+local function onAlert(sender, zone, sub, x, y, mapID, note, exact)
+    local a = { from = sender, zone = zone, sub = sub, exact = exact or "", x = x, y = y, mapID = tonumber(mapID), note = note, t = now() }
     -- Toujours enregistré (historique + pont Discord), même si l'utilisateur coupe les alertes.
     table.insert(LDS_DB.alerts, 1, a)
-    LDS:Log("alert", { from = sender, zone = zone, sub = sub, x = x, y = y, note = note })
+    LDS:Log("alert", { from = sender, zone = zone, sub = sub, exact = exact or "", x = x, y = y, note = note })
     while #LDS_DB.alerts > 20 do table.remove(LDS_DB.alerts) end
     if LDS.Refresh then LDS:Refresh() end
 
     local A = LDS_DB.settings.alerts
     if not A.enabled then return end
-    local where = zone .. (sub ~= "" and (" · " .. sub) or "") .. (x ~= "" and (" (" .. x .. ", " .. y .. ")") or "")
-    local text = short(sender) .. " est attaqué : " .. where
+    local main, area, coords = LDS:Place(a)
+    local where = main .. (area ~= "" and (" (" .. area .. ")") or "") .. (coords ~= "" and (" " .. coords) or "")
+    local text = short(sender) .. " est attaqué à " .. where
     if A.chat then LDS:Print("|cffff4040" .. text .. "|r" .. (note ~= "" and (" — " .. note) or "")) end
     if LDS:AlertsQuiet() then return end
     if A.center and RaidNotice_AddMessage and RaidWarningFrame then
@@ -228,11 +299,32 @@ function LDS:OnMyWay(alert)
         LDS:Print("Tu as prévenu " .. short(alert.from) .. " que tu arrives.")
     end
     -- Place un point sur la carte si possible.
-    if alert.mapID and alert.x ~= "" and C_Map.CanSetUserWaypointOnMap and C_Map.CanSetUserWaypointOnMap(alert.mapID) then
-        local p = UiMapPoint.CreateFromCoordinates(alert.mapID, tonumber(alert.x) / 100, tonumber(alert.y) / 100)
-        pcall(C_Map.SetUserWaypoint, p)
-        if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, true) end
+    local x, y = tonumber(alert.x), tonumber(alert.y)
+    if alert.mapID and x and y and C_Map and C_Map.CanSetUserWaypointOnMap and C_Map.SetUserWaypoint
+        and UiMapPoint and UiMapPoint.CreateFromCoordinates then
+        local okCan, can = pcall(C_Map.CanSetUserWaypointOnMap, alert.mapID)
+        if okCan and can then
+            local okP, point = pcall(UiMapPoint.CreateFromCoordinates, alert.mapID, x / 100, y / 100)
+            if okP and point then
+                pcall(C_Map.SetUserWaypoint, point)
+                if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, true) end
+            end
+        end
     end
+end
+
+function LDS:ShowOnMap(alert)
+    local x, y, id = tonumber(alert.x), tonumber(alert.y), tonumber(alert.mapID)
+    if id and x and y and C_Map and C_Map.SetUserWaypoint and UiMapPoint and UiMapPoint.CreateFromCoordinates then
+        local okP, point = pcall(UiMapPoint.CreateFromCoordinates, id, x / 100, y / 100)
+        if okP and point then pcall(C_Map.SetUserWaypoint, point) end
+    end
+    if InCombatLockdown and InCombatLockdown() then
+        return LDS:Print("Carte indisponible en combat : le point a été placé, ouvre la carte après le combat.")
+    end
+    if OpenWorldMap and id then
+        if not pcall(OpenWorldMap, id) then pcall(ToggleWorldMap) end
+    elseif ToggleWorldMap then pcall(ToggleWorldMap) end
 end
 
 ------------------------------------------------------------------------
@@ -259,7 +351,7 @@ end
 function LDS:DeleteEvent(id)
     local e = LDS_DB.events[id]
     if not e then return end
-    if e.author ~= LDS:Me() and not CanGuildRemove() then
+    if e.author ~= LDS:Me() and not LDS:CanModerate() then
         return LDS:Print("Seul l'auteur ou un officier peut supprimer cette sortie.")
     end
     LDS_DB.events[id] = nil
@@ -291,9 +383,9 @@ end
 ------------------------------------------------------------------------
 local handlers = {}
 
-handlers.ALERT = function(sender, zone, sub, x, y, mapID, note)
+handlers.ALERT = function(sender, zone, sub, x, y, mapID, note, exact)
     if sender == LDS:Me() then return end
-    onAlert(sender, zone or "?", sub or "", x or "", y or "", mapID or "", note or "")
+    onAlert(sender, zone or "?", sub or "", x or "", y or "", mapID or "", note or "", exact or "")
 end
 
 handlers.OMW = function(sender, target)
@@ -373,12 +465,7 @@ end
 -- Événements
 ------------------------------------------------------------------------
 local f = CreateFrame("Frame")
-f:RegisterEvent("ADDON_LOADED")
-f:RegisterEvent("PLAYER_LOGIN")
-f:RegisterEvent("CHAT_MSG_ADDON")
-f:RegisterEvent("GUILD_ROSTER_UPDATE")
-f:RegisterEvent("PLAYER_LOGOUT")
-f:RegisterEvent("PLAYER_GUILD_UPDATE")
+LDS.SafeRegister(f, "ADDON_LOADED", "PLAYER_LOGIN", "CHAT_MSG_ADDON", "GUILD_ROSTER_UPDATE", "PLAYER_LOGOUT", "PLAYER_GUILD_UPDATE")
 
 f:SetScript("OnEvent", function(_, event, ...)
     if event == "ADDON_LOADED" and ... == ADDON then
@@ -388,42 +475,60 @@ f:SetScript("OnEvent", function(_, event, ...)
         local st = LDS_DB.settings
         if st.sound ~= nil then st.alerts.sound = st.sound; st.sound = nil end
         if st.popup ~= nil then st.alerts.popup = st.popup; st.popup = nil end
+        -- Nouvelle apparence par défaut (1.4.0) : appliquée une fois à tous.
+        if (LDS_DB.lookVersion or 0) < LDS.LOOK_VERSION then
+            local keepMinimap = st.look and st.look.minimapButton
+            st.look = CopyTable(DEFAULTS.settings.look)
+            if keepMinimap == false then st.look.minimapButton = false end
+            LDS_DB.lookVersion = LDS.LOOK_VERSION
+        end
         local lk = st.look
         if lk.accent ~= "sang" and lk.accent ~= "ecarlate" and lk.accent ~= "bordeaux" then lk.accent = "sang" end
         lk.alpha = nil
-        C_ChatInfo.RegisterAddonMessagePrefix(LDS.PREFIX)
+        if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(LDS.PREFIX) end
 
     elseif event == "PLAYER_LOGIN" then
         LDS:PruneEvents()
-        if LDS.BuildUI then LDS:BuildUI() end
-        C_Timer.After(10, function() LDS:CheckMembership() end)
+        requestRoster()
+        -- Laisse au jeu le temps de charger la guilde avant de décider quoi que ce soit.
+        C_Timer.After(20, function() LDS:CheckMembership() end)
         C_Timer.After(8, function()
-            if LDS:IsMember() then
-                C_GuildInfo.GuildRoster()
+            if IsInGuild() and LDS:IsMember() then
+                requestRoster()
                 LDS:Send("HELLO", LDS.VERSION)
                 LDS:Send("SYNC")
             end
         end)
+        if LDS.BuildUI then
+            local ok, err = pcall(LDS.BuildUI, LDS)
+            if not ok then LDS:Print("Erreur à la création de la fenêtre : " .. tostring(err)) end
+        end
         LDS:Print("v" .. LDS.VERSION .. " chargé. |cffffffff/lds|r pour ouvrir, |cffffffff/lds ?|r pour les commandes.")
 
     elseif event == "CHAT_MSG_ADDON" then
         local prefix, text, channel, sender = ...
-        if prefix ~= LDS.PREFIX or channel ~= "GUILD" or not LDS:IsMember() then return end
+        if isSecret(prefix) or isSecret(text) or isSecret(channel) or isSecret(sender) then return end
+        if prefix ~= LDS.PREFIX or channel ~= "GUILD" or type(text) ~= "string" or not LDS:IsMember() then return end
         local parts = { strsplit(LDS.SEP, text) }
         local cmd = table.remove(parts, 1)
         local h = handlers[cmd]
-        if h then h(sender, unpack(parts)) end
+        if h then
+            local ok, err = pcall(h, sender, unpack(parts))
+            if not ok and LDS.debug then LDS:Print("Message " .. tostring(cmd) .. " ignoré : " .. tostring(err)) end
+        end
 
     elseif event == "PLAYER_GUILD_UPDATE" then
+        if IsInGuild() and GetGuildInfo("player") then LDS.guildReady = true end
         if LDS.Refresh then LDS:Refresh() end
 
     elseif event == "GUILD_ROSTER_UPDATE" then
-        if not LDS:IsMember() then return end
+        if IsInGuild() and GetGuildInfo("player") then LDS.guildReady = true end
+        if not IsInGuild() or not LDS:IsMember() then return end
         LDS:SnapshotRoster()
         if LDS.Refresh then LDS:Refresh() end
 
     elseif event == "PLAYER_LOGOUT" then
-        LDS:SnapshotRoster()
+        if IsInGuild() and LDS:IsMember() then LDS:SnapshotRoster() end
         LDS:PruneEvents()
     end
 end)
@@ -449,7 +554,7 @@ SlashCmdList.LDS = function(input)
     elseif cmd == "msg" or cmd == "message" then
         LDS:SendGuildMessage(rest, true, true)
     elseif cmd == "classement" or cmd == "top" then
-        if LDS.Toggle then LDS:Toggle(); LDS:OpenTab("rank") end
+        if LDS.OpenTab then LDS:OpenTab("rank") end
     elseif cmd == "son" then
         local A = LDS_DB.settings.alerts
         A.sound = not A.sound
@@ -467,6 +572,9 @@ SlashCmdList.LDS = function(input)
         if LDS.Repaint then LDS:Repaint() end
     elseif cmd == "options" or cmd == "apparence" then
         if LDS.OpenTab then LDS:OpenTab("look") end
+    elseif cmd == "debug" then
+        LDS.debug = not LDS.debug
+        LDS:Print("Mode diagnostic : " .. (LDS.debug and "activé" or "désactivé") .. " · guilde : " .. tostring(GetGuildInfo("player")) .. " · membre : " .. tostring(LDS:IsMember()))
     elseif cmd == "sync" then
         LDS:Send("SYNC"); LDS:Print("Synchronisation des sorties demandée.")
     elseif cmd == "?" or cmd == "commandes" then

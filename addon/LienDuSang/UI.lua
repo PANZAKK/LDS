@@ -29,7 +29,8 @@ local function Alerts() return LDS_DB.settings.alerts end
 -- En mode transparent, le texte passe en clair (avec ombre) pour rester lisible sur le jeu.
 local function Pal(dark)
     local L = Look()
-    local p = (dark or L.theme == "nuit" or L.transparent) and PALETTES.nuit or PALETTES.papier
+    local light = L.transparent and (L.transAlpha or 1) < .6
+    local p = (dark or L.theme == "nuit" or light) and PALETTES.nuit or PALETTES.papier
     p.accent = ACCENTS[L.accent] or ACCENTS.sang
     return p
 end
@@ -68,11 +69,24 @@ local FONTS = {
     body = MEDIA .. "Inter-Regular.ttf",
     bold = MEDIA .. "Inter-SemiBold.ttf",
 }
+local function ApplyFont(obj, path, size)
+    local ok, res = pcall(obj.SetFont, obj, path, size, "")
+    if not ok or res == false or not obj:GetFont() then obj:SetFont(STANDARD_TEXT_FONT, size, "") end
+end
 local function SetFont(fs, kind, size)
     local path = FONTS[kind] or FONTS.body
     if kind == "disp" and not Look().displayFont then path = FONTS.bold; size = math.floor(size * .82) end
-    if not fs:SetFont(path, size, "") then fs:SetFont(STANDARD_TEXT_FONT, size, "") end
+    ApplyFont(fs, path, size)
 end
+
+-- string.upper ne gère pas les accents UTF-8 : « réglages » → « RÉGLAGES ».
+local UP = { ["à"]="À",["â"]="Â",["ä"]="Ä",["ç"]="Ç",["é"]="É",["è"]="È",["ê"]="Ê",["ë"]="Ë",["î"]="Î",["ï"]="Ï",["ô"]="Ô",["ö"]="Ö",["ù"]="Ù",["û"]="Û",["ü"]="Ü",["œ"]="Œ" }
+local function Upper(s)
+    s = tostring(s or ""):upper()
+    for k, v in pairs(UP) do s = s:gsub(k, v) end
+    return s
+end
+LDS.Upper = Upper
 
 -- role : "ink", "muted", "accent", "white"
 local function color(p, role)
@@ -90,7 +104,7 @@ local function Text(parent, kind, size, role, dark, justify)
         SetFont(fs, fs.kind, fs.size)
         local c = color(Pal(dark), fs.role)
         fs:SetTextColor(c[1], c[2], c[3])
-        if Look().transparent then fs:SetShadowColor(0, 0, 0, .95); fs:SetShadowOffset(1, -1)
+        if Look().transparent and Pal(dark) == PALETTES.nuit then fs:SetShadowColor(0, 0, 0, .95); fs:SetShadowOffset(1, -1)
         else fs:SetShadowOffset(0, 0) end
     end)
     return fs
@@ -160,6 +174,7 @@ end
 local function Button(parent, label, w, h, style, dark)
     local b = CreateFrame("Button", nil, parent)
     b:SetSize(w or 150, h or 32)
+    b:EnableMouse(true); b:RegisterForClicks("LeftButtonUp")
     b.style, b.dark = style or "accent", dark
     b.bg = Fill(b, "BACKGROUND", "accent", dark)
     b.bg:SetAllPoints()
@@ -173,7 +188,7 @@ local function Button(parent, label, w, h, style, dark)
 
     function b:Paint()
         local p = Pal(self.dark)
-        local hover, on = self:IsMouseOver(), self.active
+        local hover, on = self.hover, self.active
         local bgc, bga, tc, brd, showB = p.accent, 1, { 1, 1, 1 }, "accent", true
         if self.style == "ghost" then
             bga = hover and 1 or 0; bgc = p.ink; tc = hover and p.bg or p.ink; brd = "ink"
@@ -193,8 +208,10 @@ local function Button(parent, label, w, h, style, dark)
         self.under:SetVertexColor(p.accent[1], p.accent[2], p.accent[3], on and 1 or .45)
         self.under:SetShown(self.style == "link" and (on or hover) and true or false)
     end
-    b:SetScript("OnEnter", function(self) self:Paint() end)
-    b:SetScript("OnLeave", function(self) self:Paint() end)
+    b:SetScript("OnEnter", function(self) self.hover = true; self:Paint() end)
+    b:SetScript("OnLeave", function(self) self.hover = false; self:Paint() end)
+    b:SetScript("OnHide", function(self) self.hover = false end)
+    function b:SetLabelSize(n) self.text.size = n; SetFont(self.text, self.text.kind, n) end
     Skin(function() b:Paint() end)
     return b
 end
@@ -202,13 +219,14 @@ end
 local function Input(parent, w, label, dark)
     local e = CreateFrame("EditBox", nil, parent)
     e:SetSize(w, 28)
+    e:EnableMouse(true)
     e:SetAutoFocus(false)
     e:SetTextInsets(8, 8, 0, 0)
     local bg = Fill(e, "BACKGROUND", "input", dark); bg:SetAllPoints()
     Border(e, "line", dark)
     Skin(function()
         local p = Pal(dark)
-        if not e:SetFont(FONTS.body, 12, "") then e:SetFont(STANDARD_TEXT_FONT, 12, "") end
+        ApplyFont(e, FONTS.body, 12)
         e:SetTextColor(p.ink[1], p.ink[2], p.ink[3])
     end)
     e:SetScript("OnEditFocusGained", function() e.borderRole = "accent"; SetBorderRole(e, "accent", dark) end)
@@ -218,7 +236,7 @@ local function Input(parent, w, label, dark)
     if label then
         e.label = Text(parent, "mono", 9, "muted", dark)
         e.label:SetPoint("BOTTOMLEFT", e, "TOPLEFT", 0, 4)
-        e.label:SetText(label:upper())
+        e.label:SetText(Upper(label))
     end
     return e
 end
@@ -227,6 +245,7 @@ end
 local function Switch(parent, label, desc, get, set, dark)
     local row = CreateFrame("Button", nil, parent)
     row:SetSize(330, desc and 38 or 26)
+    row:EnableMouse(true); row:RegisterForClicks("LeftButtonUp")
     local rail = row:CreateTexture(nil, "ARTWORK"); rail:SetTexture("Interface\\Buttons\\WHITE8X8")
     rail:SetSize(34, 18); rail:SetPoint("TOPRIGHT", 0, -2)
     local knob = row:CreateTexture(nil, "OVERLAY"); knob:SetTexture("Interface\\Buttons\\WHITE8X8")
@@ -255,7 +274,7 @@ end
 local function Choice(parent, label, options, get, set, dark)
     local f = CreateFrame("Frame", nil, parent)
     f:SetSize(330, 52)
-    local t = Text(f, "mono", 9, "muted", dark); t:SetPoint("TOPLEFT"); t:SetText(label:upper())
+    local t = Text(f, "mono", 9, "muted", dark); t:SetPoint("TOPLEFT"); t:SetText(Upper(label))
     local prev
     f.btns = {}
     for _, o in ipairs(options) do
@@ -273,11 +292,13 @@ end
 local function Slider(parent, label, min, max, step, get, set, dark)
     local f = CreateFrame("Frame", nil, parent)
     f:SetSize(330, 46)
-    local t = Text(f, "mono", 9, "muted", dark); t:SetPoint("TOPLEFT"); t:SetText(label:upper())
+    local t = Text(f, "mono", 9, "muted", dark); t:SetPoint("TOPLEFT"); t:SetText(Upper(label))
     local v = Text(f, "mono", 10, "ink", dark, "RIGHT"); v:SetPoint("TOPRIGHT")
     local s = CreateFrame("Slider", nil, f)
     s:SetOrientation("HORIZONTAL"); s:SetSize(330, 16); s:SetPoint("TOPLEFT", 0, -20)
-    s:SetMinMaxValues(min, max); s:SetValueStep(step); s:SetObeyStepOnDrag(true)
+    s:EnableMouse(true)
+    s:SetMinMaxValues(min, max); s:SetValueStep(step)
+    if s.SetObeyStepOnDrag then s:SetObeyStepOnDrag(true) end
     local track = Fill(s, "BACKGROUND", "line", dark); track:SetPoint("LEFT"); track:SetPoint("RIGHT"); track:SetHeight(3)
     s:SetThumbTexture("Interface\\Buttons\\WHITE8X8")
     local thumb = s:GetThumbTexture(); thumb:SetSize(10, 16)
@@ -322,30 +343,70 @@ end
 -- Pop-up d'alerte reçue
 ------------------------------------------------------------------------
 local popup
+local PW = 420
 function LDS:ShowAlertPopup(a)
     if not popup then
         popup = CreateFrame("Frame", "LDSAlertPopup", UIParent)
-        popup:SetSize(380, 176); popup:SetPoint("TOP", 0, -130); popup:SetFrameStrata("DIALOG")
-        popup:SetMovable(true); popup:EnableMouse(true); popup:RegisterForDrag("LeftButton")
-        popup:SetScript("OnDragStart", popup.StartMoving); popup:SetScript("OnDragStop", popup.StopMovingOrSizing)
+        popup:SetSize(PW, 220); popup:SetPoint("TOP", 0, -120); popup:SetFrameStrata("DIALOG")
+        popup:SetMovable(true); popup:EnableMouse(true); popup:RegisterForDrag("LeftButton"); popup:SetClampedToScreen(true)
+        popup:SetScript("OnDragStart", popup.StartMoving)
+        popup:SetScript("OnDragStop", function(self) self:StopMovingOrSizing(); if self.SetUserPlaced then self:SetUserPlaced(false) end end)
         Background(popup); Border(popup, "ink")
         local bar = Fill(popup, "ARTWORK", "accent"); bar:SetPoint("TOPLEFT"); bar:SetPoint("TOPRIGHT"); bar:SetHeight(5)
-        local emb = popup:CreateTexture(nil, "ARTWORK"); emb:SetTexture(MEDIA .. "embleme-blanc"); emb:SetSize(70, 70); emb:SetPoint("TOPRIGHT", -14, -18)
+        local emb = popup:CreateTexture(nil, "ARTWORK"); emb:SetTexture(MEDIA .. "embleme-blanc"); emb:SetSize(64, 64); emb:SetPoint("TOPRIGHT", -16, -18)
         Skin(function() local p = Pal(); emb:SetVertexColor(p.accent[1], p.accent[2], p.accent[3], .9) end)
-        popup.kicker = Text(popup, "mono", 9, "muted"); popup.kicker:SetPoint("TOPLEFT", 18, -20); popup.kicker:SetText("APPEL AUX ARMES")
-        popup.title = Text(popup, "disp", 28, "accent"); popup.title:SetPoint("TOPLEFT", 18, -34); popup.title:SetWidth(270)
-        popup.body = Text(popup, "body", 12, "ink"); popup.body:SetPoint("TOPLEFT", 18, -72); popup.body:SetWidth(270)
-        popup.go = Button(popup, "J'arrive", 170, 34, "accent"); popup.go:SetPoint("BOTTOMLEFT", 18, 16)
-        popup.no = Button(popup, "Pas dispo", 170, 34, "ghost"); popup.no:SetPoint("BOTTOMRIGHT", -18, 16)
+
+        popup.kicker = Text(popup, "mono", 9, "muted"); popup.kicker:SetPoint("TOPLEFT", 20, -20)
+        popup.name = Text(popup, "disp", 30, "accent"); popup.name:SetPoint("TOPLEFT", 20, -34)
+        popup.name:SetWordWrap(false); popup.name:SetWidth(PW - 120)
+        popup.verb = Text(popup, "body", 11, "muted"); popup.verb:SetPoint("TOPLEFT", popup.name, "BOTTOMLEFT", 1, -4)
+        popup.verb:SetText("est attaqué")
+
+        popup.place = Text(popup, "bold", 15, "ink"); popup.place:SetPoint("TOPLEFT", popup.verb, "BOTTOMLEFT", 0, -12)
+        popup.place:SetWidth(PW - 40); popup.place:SetWordWrap(false)
+        popup.area = Text(popup, "body", 11, "muted"); popup.area:SetPoint("TOPLEFT", popup.place, "BOTTOMLEFT", 0, -3)
+        popup.area:SetWidth(PW - 40); popup.area:SetWordWrap(false)
+        popup.coords = Text(popup, "mono", 9, "muted"); popup.coords:SetPoint("TOPLEFT", popup.area, "BOTTOMLEFT", 0, -4)
+        popup.note = Text(popup, "body", 12, "ink"); popup.note:SetPoint("TOPLEFT", popup.coords, "BOTTOMLEFT", 0, -10)
+        popup.note:SetWidth(PW - 40)
+        if popup.note.SetMaxLines then popup.note:SetMaxLines(3) end
+
+        popup.go = Button(popup, "J'arrive", 150, 34, "accent"); popup.go:SetPoint("BOTTOMLEFT", 20, 18)
+        popup.map = Button(popup, "Voir la carte", 120, 34, "ghost"); popup.map:SetPoint("LEFT", popup.go, "RIGHT", 8, 0)
+        popup.no = Button(popup, "Pas dispo", 94, 34, "ghost"); popup.no:SetPoint("LEFT", popup.map, "RIGHT", 8, 0)
         popup.no:SetScript("OnClick", function() popup:Hide() end)
     end
     popup.alert = a
-    popup.title:SetText(LDS.Short(a.from) .. " est attaqué")
-    local where = a.zone .. (a.sub ~= "" and (" · " .. a.sub) or "") .. (a.x ~= "" and ("\nPosition " .. a.x .. ", " .. a.y) or "")
-    popup.body:SetText(where .. (a.note ~= "" and ("\n« " .. a.note .. " »") or ""))
+    popup:Show()
+
+    -- Nom : une seule ligne, police réduite si le nom est long.
+    local size = 30
+    popup.name:SetText(LDS.Short(a.from))
+    SetFont(popup.name, "disp", size)
+    while size > 16 and (popup.name:GetStringWidth() or 0) > PW - 120 do
+        size = size - 2; SetFont(popup.name, "disp", size)
+    end
+    popup.name.size = size
+
+    local main, area, coords = LDS:Place(a)
+    popup.kicker:SetText("APPEL AUX ARMES · " .. date("%Hh%M", a.t or time()))
+    popup.place:SetText(main)
+    popup.area:SetText(area ~= "" and area or " ")
+    popup.coords:SetText(coords ~= "" and ("COORDONNÉES " .. coords) or "POSITION EXACTE INDISPONIBLE ICI")
+    local note = a.note and strtrim(a.note) or ""
+    popup.note:SetText(note ~= "" and ("« " .. note .. " »") or "")
+    popup.note:SetShown(note ~= "")
+
+    -- Hauteur ajustée au contenu : rien ne se chevauche.
+    local h = 20 + 14 + (popup.name:GetStringHeight() or 30) + 4 + 14 + 12 + 18 + 3 + 14 + 4 + 12
+    if note ~= "" then h = h + 10 + (popup.note:GetStringHeight() or 16) end
+    popup:SetHeight(math.max(200, h + 18 + 34 + 20))
+
     popup.go:SetScript("OnClick", function() LDS:OnMyWay(a); popup:Hide() end)
-    if Look().anim and UIFrameFadeIn then UIFrameFadeIn(popup, .2, 0, 1) else popup:Show() end
-    C_Timer.After(30, function() if popup.alert == a then popup:Hide() end end)
+    popup.map:SetScript("OnClick", function() LDS:ShowOnMap(a) end)
+    popup.map:SetShown(tonumber(a.mapID) ~= nil and tonumber(a.x) ~= nil)
+    if Look().anim and UIFrameFadeIn then UIFrameFadeIn(popup, .2, 0, 1) end
+    C_Timer.After(45, function() if popup.alert == a then popup:Hide() end end)
 end
 
 ------------------------------------------------------------------------
@@ -365,7 +426,9 @@ local TABS = {
 }
 
 local function ShowTab(key)
-    if not LDS:IsMember() then key = "gate" end
+    if not LDS:IsMember() then key = "gate"
+    elseif key == "gate" or not pages[key] then key = LDS.lastTab or "home" end
+    if key ~= "gate" then LDS.lastTab = key end
     current = key
     for k, p in pairs(pages) do p:SetShown(k == key) end
     for k, b in pairs(nav) do b.active = (k == key); b:SetShown(key ~= "gate"); b:Paint() end
@@ -390,7 +453,7 @@ local function NewPage(key, dark)
 end
 
 local function Header(p, kicker, title, y)
-    local k = Text(p, "mono", 10, "muted", p.dark); k:SetPoint("TOPLEFT", 36, y or -28); k:SetText(kicker:upper())
+    local k = Text(p, "mono", 10, "muted", p.dark); k:SetPoint("TOPLEFT", 36, y or -28); k:SetText(Upper(kicker))
     local t = Text(p, "disp", 46, "accent", p.dark); t:SetPoint("TOPLEFT", 34, (y or -28) - 16); t:SetText(title)
     return k, t
 end
@@ -434,7 +497,7 @@ local function BuildGate(p)
     d:SetScript("OnClick", function() LDS:ShowCopy("Discord de Lien du Sang", LDS.DISCORD) end)
     local s = Button(p, "Voir le site", 130, 38, "ghost"); s:SetPoint("LEFT", d, "RIGHT", 10, 0)
     s:SetScript("OnClick", function() LDS:ShowCopy("Site de Lien du Sang", LDS.SITE) end)
-    local url = Text(p, "mono", 10, "muted"); url:SetPoint("TOPLEFT", 36, -352); url:SetText(LDS.DISCORD:gsub("https://", ""):upper())
+    local url = Text(p, "mono", 10, "muted"); url:SetPoint("TOPLEFT", 36, -352); url:SetText(Upper((LDS.DISCORD:gsub("https://", ""))))
     Emblem(p, 594, -210, 270)
 end
 
@@ -511,7 +574,7 @@ local function BuildRank(p)
 
     local help = Button(p, "?", 26, 22, "ghost", true); help:SetPoint("TOPRIGHT", -36, -100)
     help:SetScript("OnEnter", function(self)
-        self:Paint()
+        self.hover = true; self:Paint()
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:AddLine("Points de Sang")
         local P = LDS.POINTS
@@ -521,7 +584,7 @@ local function BuildRank(p)
         GameTooltip:AddLine("Remise à zéro chaque lundi.", .8, .8, .8)
         GameTooltip:Show()
     end)
-    help:SetScript("OnLeave", function(self) self:Paint(); GameTooltip:Hide() end)
+    help:SetScript("OnLeave", function(self) self.hover = false; self:Paint(); GameTooltip:Hide() end)
 
     -- Podium (le 1er au centre)
     p.pods = {}
@@ -614,7 +677,7 @@ local function BuildAlerts(p)
     lead:SetText("Les membres connectés reçoivent ta zone et ta position, avec un bouton « J'arrive ».")
     local note = Input(p, 320, "Note (facultatif)"); note:SetPoint("TOPLEFT", 36, -164); note:SetMaxLetters(60)
     local big = Button(p, "Prévenir la guilde", 320, 44, "accent"); big:SetPoint("TOPLEFT", 36, -202)
-    big.text.size = 14; big:Paint()
+    big:SetLabelSize(14)
     big:SetScript("OnClick", function() LDS:SendAlert(note:GetText()); note:SetText("") end)
     local tip = Text(p, "body", 10, "muted"); tip:SetPoint("TOPLEFT", 36, -254); tip:SetWidth(320)
     tip:SetText("Raccourcis : /lds aide [note] ou clic droit sur le bouton de la minicarte.")
@@ -686,7 +749,7 @@ local function BuildLook(p)
     Choice(left, "Police des titres", { { true, "Gothique", 110 }, { false, "Classique", 110 } }, function() return L().displayFont end, function(v) L().displayFont = v end):SetPoint("TOPLEFT", 0, -124)
     p.scale = Slider(left, "Taille de la fenêtre", .7, 1.3, .05, function() return L().scale end, function(v) L().scale = v end)
     p.scale:SetPoint("TOPLEFT", 0, -190)
-    p.alpha = Slider(left, "Opacité en mode transparent", 0, .8, .05, function() return L().transAlpha end, function(v) L().transAlpha = v end)
+    p.alpha = Slider(left, "Opacité en mode transparent", 0, 1, .05, function() return L().transAlpha end, function(v) L().transAlpha = v end)
     p.alpha:SetPoint("TOPLEFT", 0, -246)
 
     Switch(right, "Mode transparent", "Le jeu reste visible derrière la fenêtre.",
@@ -700,10 +763,9 @@ local function BuildLook(p)
 
     local reset = Button(right, "Réglages par défaut", 180, 32, "ghost"); reset:SetPoint("TOPLEFT", 0, -208)
     reset:SetScript("OnClick", function()
+        LDS_DB.settings.look = CopyTable(LDS.DEFAULTS.settings.look)
         local l = L()
-        l.theme, l.accent, l.displayFont, l.scale, l.minimapButton, l.lock, l.anim = "papier", "sang", true, 1, true, false, true
-        l.transparent, l.transAlpha = false, .35
-        p.scale.slider:SetValue(1); p.alpha.slider:SetValue(.35)
+        p.scale.slider:SetValue(l.scale); p.alpha.slider:SetValue(l.transAlpha)
         LDS:Repaint()
     end)
     local where = Text(right, "body", 10, "muted"); where:SetPoint("TOPLEFT", 0, -254); where:SetWidth(320)
@@ -716,6 +778,7 @@ end
 function LDS:Refresh()
     if not main or not main:IsShown() then return end
     if current ~= "gate" and not LDS:IsMember() then return ShowTab("gate") end
+    if current == "gate" and LDS:IsMember() then return ShowTab(LDS.lastTab or "home") end
     local db, me = LDS_DB, LDS:Me()
     local r = db.roster or {}
 
@@ -764,7 +827,7 @@ function LDS:Refresh()
                 row.rk:SetText(string.format("%02d", idx))
                 row.nm:SetText(colored(e.name, e.class))
                 row.meta:SetText(className(e.class) .. " niv. " .. (e.level or "?"))
-                row.ttl:SetText((e.title or ""):upper())
+                row.ttl:SetText(Upper(e.title))
                 row.bar:SetWidth(math.max(4, 200 * e.value / max))
                 row.vl:SetText(fmtValue(p.key, e.value))
             end
@@ -772,7 +835,7 @@ function LDS:Refresh()
         p.empty:SetShown(#list == 0)
         p.empty:SetText("Personne n'est classé ici pour l'instant. Les stats arrivent quand les membres se connectent avec l'addon.")
         local mine = myPos and list[myPos]
-        p.me:SetText(mine and string.format("TOI : %s SUR %d · %s", myPos == 1 and "1ER" or (myPos .. "E"), #list, fmtValue(p.key, mine.value):upper()) or "TOI : PAS ENCORE CLASSÉ")
+        p.me:SetText(mine and string.format("TOI : %s SUR %d · %s", myPos == 1 and "1ER" or (myPos .. "E"), #list, Upper(fmtValue(p.key, mine.value))) or "TOI : PAS ENCORE CLASSÉ")
         p.more:SetText(#list > RANK_ROWS and "MOLETTE POUR VOIR LA SUITE" or "")
 
     elseif current == "events" then
@@ -802,7 +865,7 @@ function LDS:Refresh()
                 local on = e.signups[me]
                 row.join.style = on and "ghost" or "accent"; row.join.text:SetText(on and "Inscrit" or "Je viens"); row.join:Paint()
                 row.join:SetScript("OnClick", function() LDS:ToggleSignup(e.id) end)
-                row.del:SetShown(e.author == me or CanGuildRemove())
+                row.del:SetShown(e.author == me or LDS:CanModerate())
                 row.del:SetScript("OnClick", function() LDS:DeleteEvent(e.id) end)
             end
         end
@@ -814,7 +877,8 @@ function LDS:Refresh()
         local acc = LDS:AccentHex()
         for i, l in ipairs(pages.alerts.lines) do
             local a = db.alerts[i]
-            l:SetText(a and string.format("|c%s%s|r  %s · %s%s", acc, date("%d/%m %Hh%M", a.t), LDS.Short(a.from), a.zone, a.sub ~= "" and (" · " .. a.sub) or "")
+            local placeMain = a and (LDS:Place(a)) or ""
+            l:SetText(a and string.format("|c%s%s|r  %s · %s", acc, date("%d/%m %Hh%M", a.t), LDS.Short(a.from), placeMain)
                 or (i == 1 and "Aucune alerte pour l'instant." or ""))
         end
 
@@ -854,10 +918,17 @@ end
 function LDS:BuildUI()
     if main then return end
     main = CreateFrame("Frame", "LDSMainFrame", UIParent)
-    main:SetSize(W, H); main:SetPoint("CENTER"); main:SetFrameStrata("HIGH"); main:SetToplevel(true)
+    main:SetSize(W, H); main:SetFrameStrata("HIGH"); main:SetToplevel(true)
+    local pos = LDS_DB.settings.pos
+    if pos and pos.point then main:SetPoint(pos.point, UIParent, pos.rel or pos.point, pos.x or 0, pos.y or 0) else main:SetPoint("CENTER") end
     main:SetMovable(true); main:EnableMouse(true); main:RegisterForDrag("LeftButton"); main:SetClampedToScreen(true)
     main:SetScript("OnDragStart", function(self) if not Look().lock then self:StartMoving() end end)
-    main:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
+    main:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        if self.SetUserPlaced then self:SetUserPlaced(false) end
+        local point, _, rel, x, y = self:GetPoint(1)
+        LDS_DB.settings.pos = { point = point, rel = rel, x = x, y = y }
+    end)
     main:Hide()
     tinsert(UISpecialFrames, "LDSMainFrame")
 
@@ -883,7 +954,7 @@ function LDS:BuildUI()
         nav[t[1]], prev = b, b
     end
     local close = Button(head, "×", 30, 30, "ghost"); close:SetPoint("RIGHT", -16, 0)
-    close.text.size = 16; close:Paint()
+    close:SetLabelSize(16)
     close:SetScript("OnClick", function() LDS:Toggle() end)
 
     local frameBorder = CreateFrame("Frame", nil, main); frameBorder:SetAllPoints(); frameBorder:SetFrameLevel(main:GetFrameLevel() + 20)
