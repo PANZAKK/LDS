@@ -64,5 +64,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           V="${{ steps.v.outputs.version }}"
-          gh release create "v$V" "LienDuSang-$V.zip" --title "Lien du Sang $V" --notes-file addon/CHANGELOG.md || \
-          gh release upload "v$V" "LienDuSang-$V.zip" --clobber
+          cp "LienDuSang-$V.zip" LienDuSang.zip
+          gh release create "v$V" "LienDuSang-$V.zip" LienDuSang.zip --title "Lien du Sang $V" --notes-file addon/CHANGELOG.md || \
+          gh release upload "v$V" "LienDuSang-$V.zip" LienDuSang.zip --clobber

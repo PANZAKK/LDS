@@ -1,5 +1,10 @@
 # Lien du Sang <LDS>
 
+## 1.4.2
+**EN** — Permanent direct download link for the latest version: https://panzakk.github.io/LDS/telecharger/
+
+**FR** — Lien de téléchargement direct et permanent de la dernière version : https://panzakk.github.io/LDS/telecharger/
+
 ## 1.4.1
 **EN** — Fix: a player could appear twice in the leaderboard (name with and without realm). Each player now has a single identity; existing duplicates are merged automatically at login.
 

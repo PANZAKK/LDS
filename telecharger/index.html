@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Télécharger l'addon Lien du Sang</title>
+<meta name="description" content="Téléchargement de l'addon de la guilde Lien du Sang pour WoW Forever.">
+<meta property="og:title" content="Télécharger l'addon Lien du Sang">
+<meta property="og:description" content="Classements, appels aux armes PvP, sorties et messages Discord. Réservé aux membres de la guilde.">
+<meta property="og:image" content="https://panzakk.github.io/LDS/assets/embleme-rouge.png">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=New+Rocker&family=Space+Mono:wght@700&family=Inter:wght@400;600;700&display=swap">
+<style>
+  :root{--papier:#ECEAE6;--sang:#C8102E;--sombre:#8A0A1F;--encre:#121212;--gris:#5E5A55}
+  *{box-sizing:border-box;min-width:0}
+  body{margin:0;background:var(--papier) url(../assets/papier-fumee.jpg) center/cover fixed;color:var(--encre);font:16px/1.6 Inter,system-ui,sans-serif}
+  a{color:var(--sang)}
+  .wrap{max-width:880px;margin:0 auto;padding:clamp(28px,6vw,64px) clamp(18px,5vw,40px)}
+  header{display:flex;align-items:center;gap:12px;margin-bottom:34px}
+  header img{width:46px;height:46px}
+  header a{font:400 26px/1 'New Rocker',serif;color:var(--sang);text-decoration:none}
+  .k{font:700 12px/1.4 'Space Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--gris);margin:0 0 10px}
+  h1{font:400 clamp(44px,8vw,84px)/.95 'New Rocker',serif;color:var(--sang);margin:0 0 18px}
+  .lead{font-size:18px;max-width:58ch;margin:0 0 28px}
+  .status{display:flex;align-items:center;gap:12px;background:var(--encre);color:var(--papier);padding:16px 18px;margin-bottom:22px;font-size:15px}
+  .dot{width:12px;height:12px;border-radius:50%;background:var(--sang);flex:none;animation:p 1.2s ease-in-out infinite}
+  @keyframes p{50%{opacity:.3}}
+  @media (prefers-reduced-motion:reduce){.dot{animation:none}}
+  .btns{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:40px}
+  .btn{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 24px;font:700 16px/1 Inter,sans-serif;text-decoration:none;border:2px solid var(--sang)}
+  .btn svg{width:20px;height:20px}
+  .red{background:var(--sang);color:#fff}.red:hover{background:var(--sombre);border-color:var(--sombre);color:#fff}
+  .ghost{border-color:var(--encre);color:var(--encre)}.ghost:hover{background:var(--encre);color:var(--papier)}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+  .card{background:rgba(255,255,255,.55);border:1.5px solid var(--encre);padding:22px}
+  .card h2{font:400 30px/1 'New Rocker',serif;color:var(--sang);margin:0 0 12px}
+  ol{margin:0;padding-left:20px}
+  li{margin:6px 0}
+  code{font:700 13px 'Space Mono',monospace;background:rgba(18,18,18,.08);padding:1px 6px;overflow-wrap:anywhere}
+  .note{margin-top:28px;font-size:14px;color:var(--gris)}
+  @media (max-width:640px){.grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><img src="../assets/embleme-rouge.png" alt=""><a href="../">Lien du Sang</a></header>
+
+  <p class="k">Addon de guilde · WoW Forever</p>
+  <h1>Télécharger l'addon</h1>
+  <p class="lead">Classements de la semaine, appels aux armes PvP avec le lieu exact, sorties de guilde et messages vers le Discord. Réservé aux membres de la guilde Lien du Sang.</p>
+
+  <div class="status" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="msg">Le téléchargement démarre tout seul…</span></div>
+
+  <div class="btns">
+    <a class="btn red" id="dl" href="https://github.com/PANZAKK/LDS/releases/latest/download/LienDuSang.zip">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16"/></svg>
+      <span id="dl-label">Télécharger l'addon (.zip)</span></a>
+    <a class="btn ghost" href="https://github.com/PANZAKK/LDS/raw/main/INSTALLER-LDS.bat">Installateur Windows (.bat)</a>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Installation automatique</h2>
+      <ol>
+        <li>Clique sur <b>Installateur Windows</b>.</li>
+        <li>Double-clique sur <code>INSTALLER-LDS.bat</code>. Si Windows le bloque : <b>Informations complémentaires</b>, puis <b>Exécuter quand même</b>.</li>
+        <li>Il trouve ton jeu, installe la dernière version et te dit quand c'est fini.</li>
+        <li>En jeu, tape <code>/lds</code>.</li>
+      </ol>
+    </section>
+    <section class="card">
+      <h2>Installation à la main</h2>
+      <ol>
+        <li>Ouvre le fichier <code>LienDuSang.zip</code> téléchargé.</li>
+        <li>Copie le dossier <code>LienDuSang</code> dans <code>World of Warcraft\_forever_\Interface\AddOns</code>.</li>
+        <li>À l'écran des personnages, ouvre <b>AddOns</b> et vérifie que « Lien du Sang » est coché.</li>
+        <li>En jeu, tape <code>/lds</code>.</li>
+      </ol>
+    </section>
+  </div>
+
+  <p class="note">Pas encore dans la guilde ? Rejoins-nous sur le <a href="https://discord.gg/GhUZHfQtsp">Discord</a>. L'addon sera bientôt disponible aussi sur CurseForge, avec les mises à jour automatiques.</p>
+</div>
+
+<script>
+{
+  const btn = document.getElementById("dl"), label = document.getElementById("dl-label"), msg = document.getElementById("msg");
+  const start = url => {
+    btn.href = url;
+    setTimeout(() => { window.location.href = url; msg.textContent = "Le téléchargement a démarré. S'il ne s'est rien passé, clique sur le bouton rouge."; }, 900);
+  };
+  // Dernière version publiée (lien direct vers le fichier du zip).
+  fetch("https://api.github.com/repos/PANZAKK/LDS/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
+    .then(r => r.ok ? r.json() : Promise.reject())
+    .then(rel => {
+      const assets = rel.assets || [];
+      const a = assets.find(x => x.name === "LienDuSang.zip") || assets.find(x => /^LienDuSang-.*\.zip$/.test(x.name));
+      const v = (rel.tag_name || "").replace(/^v/, "");
+      if (v) label.textContent = `Télécharger la version ${v} (.zip)`;
+      start(a ? a.browser_download_url : btn.href);
+    })
+    .catch(() => start(btn.href));
+}
+</script>
+</body>
+</html>
