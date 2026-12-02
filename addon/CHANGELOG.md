@@ -1,9 +1,15 @@
 # Lien du Sang <LDS>
 
 ## 1.4.1
+**EN** — Fix: a player could appear twice in the leaderboard (name with and without realm). Each player now has a single identity; existing duplicates are merged automatically at login.
+
+**FR**
 - Correction : un joueur pouvait apparaître deux fois dans le classement (nom avec et sans royaume). Chaque joueur a maintenant une identité unique, et les doublons déjà enregistrés sont fusionnés automatiquement à la connexion.
 
 ## 1.4.0
+**EN** — Redesigned incoming alert (exact place, zone, continent, coordinates and message, "Show map" button); new default look (transparent, Paper theme, Blood red); fix for the members-only screen getting stuck at login; robustness fixes for the WoW Forever client.
+
+**FR**
 - Alerte reçue redessinée : nom sur une ligne (taille ajustée), lieu exact (ex. Rog'mar), puis sous-zone, zone et continent, coordonnées et message, sans chevauchement.
 - Nouveau bouton « Voir la carte » : place un point et ouvre la carte sur le lieu de l'alerte.
 - Le lieu exact est aussi dans le message du chat et au centre de l'écran.
