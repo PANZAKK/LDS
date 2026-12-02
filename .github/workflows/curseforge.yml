@@ -1,9 +1,14 @@
 name: Publier l'addon sur CurseForge
 
-# Se lance quand une étiquette de version est poussée (ex. v1.2.0),
-# ou à la main depuis l'onglet Actions.
+# Se lance quand le numéro de version change dans LienDuSang.toc (ligne « ## Version: »),
+# quand une étiquette vX.Y.Z est poussée, ou à la main depuis l'onglet Actions.
+# Si cette version est déjà publiée, rien n'est renvoyé.
 on:
   push:
+    branches: [main]
+    paths:
+      - "addon/LienDuSang/LienDuSang.toc"
+      - ".github/workflows/curseforge.yml"
     tags: ["v*"]
   workflow_dispatch:
     inputs:
@@ -22,11 +27,20 @@ jobs:
 
       - name: Version
         id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -n "${{ github.event.inputs.version }}" ]; then V="${{ github.event.inputs.version }}"; else V="${GITHUB_REF_NAME#v}"; fi
+          if [ -n "${{ github.event.inputs.version }}" ]; then V="${{ github.event.inputs.version }}"
+          elif [ "${GITHUB_REF_TYPE}" = "tag" ]; then V="${GITHUB_REF_NAME#v}"
+          else V="$(sed -n 's/^## Version: *//p' addon/LienDuSang/LienDuSang.toc | tr -d '\r ')"; fi
           echo "version=$V" >> "$GITHUB_OUTPUT"
+          if gh release view "v$V" >/dev/null 2>&1; then
+            echo "La version $V est déjà publiée : rien à faire."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Préparer le zip
+        if: steps.v.outputs.skip != 'true'
         run: |
           V="${{ steps.v.outputs.version }}"
           sed -i "s/^## Version:.*/## Version: $V/" addon/LienDuSang/LienDuSang.toc
@@ -34,6 +48,7 @@ jobs:
           cd addon && zip -rq "../LienDuSang-$V.zip" LienDuSang
 
       - name: Envoyer sur CurseForge
+        if: steps.v.outputs.skip != 'true'
         env:
           CF_API_KEY: ${{ secrets.CF_API_KEY }}
           CF_PROJECT_ID: ${{ vars.CF_PROJECT_ID || '1847075' }}
@@ -44,6 +59,7 @@ jobs:
         run: python3 scripts/cf_upload.py
 
       - name: Publier aussi sur GitHub (lien de téléchargement direct)
+        if: steps.v.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
