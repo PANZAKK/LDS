@@ -12,13 +12,13 @@ local MEDIA = LDS.MEDIA
 local PALETTES = {
     papier = { bg = { .925, .918, .902 }, panel = { .886, .875, .855 }, ink = { .07, .07, .07 },
                muted = { .37, .35, .33 }, line = { .07, .07, .07, .22 }, input = { 1, 1, 1, .55 }, grain = .10 },
-    nuit   = { bg = { .055, .008, .012 }, panel = { .102, .02, .031 }, ink = { .93, .90, .88 },
-               muted = { .71, .60, .61 }, line = { .29, .06, .09, 1 }, input = { 0, 0, 0, .35 }, grain = .05 },
+    nuit   = { bg = { .031, .024, .027 }, panel = { .086, .020, .031 }, ink = { .965, .955, .955 },
+               muted = { .62, .56, .58 }, line = { .36, .05, .09, 1 }, input = { 0, 0, 0, .55 }, grain = 0 },
 }
 local ACCENTS = {
-    sang   = { .784, .063, .180 },
-    braise = { .894, .353, .118 },
-    ["or"] = { .831, .643, .243 },
+    sang     = { .784, .063, .180 },
+    ecarlate = { .925, .110, .200 },
+    bordeaux = { .560, .035, .110 },
 }
 LDS.PALETTES, LDS.ACCENTS = PALETTES, ACCENTS
 
@@ -26,11 +26,21 @@ local function Look() return LDS_DB.settings.look end
 local function Alerts() return LDS_DB.settings.alerts end
 
 -- dark = section toujours sombre (comme le classement sur le site)
+-- En mode transparent, le texte passe en clair (avec ombre) pour rester lisible sur le jeu.
 local function Pal(dark)
     local L = Look()
-    local p = (dark or L.theme == "nuit") and PALETTES.nuit or PALETTES.papier
+    local p = (dark or L.theme == "nuit" or L.transparent) and PALETTES.nuit or PALETTES.papier
     p.accent = ACCENTS[L.accent] or ACCENTS.sang
     return p
+end
+
+-- Opacité appliquée aux fonds (fond de page, panneaux, champs).
+local function BgAlpha(role)
+    local L = Look()
+    if not L.transparent then return 1 end
+    local a = L.transAlpha or .35
+    if role == "panel" or role == "input" then return math.min(1, a + .2) end
+    return a
 end
 LDS.Pal = Pal
 
@@ -80,6 +90,8 @@ local function Text(parent, kind, size, role, dark, justify)
         SetFont(fs, fs.kind, fs.size)
         local c = color(Pal(dark), fs.role)
         fs:SetTextColor(c[1], c[2], c[3])
+        if Look().transparent then fs:SetShadowColor(0, 0, 0, .95); fs:SetShadowOffset(1, -1)
+        else fs:SetShadowOffset(0, 0) end
     end)
     return fs
 end
@@ -90,7 +102,9 @@ local function Fill(parent, layer, role, dark, alpha)
     Skin(function()
         local p = Pal(dark)
         local c = role == "accent" and p.accent or p[role] or p.bg
-        t:SetVertexColor(c[1], c[2], c[3], alpha or c[4] or 1)
+        local a = alpha or c[4] or 1
+        if role == "panel" or role == "input" then a = a * BgAlpha(role) end
+        t:SetVertexColor(c[1], c[2], c[3], a)
     end)
     return t
 end
@@ -133,8 +147,8 @@ local function Background(frame, dark)
     grain:SetAllPoints()
     Skin(function()
         local p = Pal(dark)
-        grain:SetVertexColor(p.ink[1], p.ink[2], p.ink[3], p.grain)
-        bg:SetAlpha(Look().alpha or 1)
+        grain:SetVertexColor(p.ink[1], p.ink[2], p.ink[3], Look().transparent and 0 or p.grain)
+        bg:SetAlpha(BgAlpha("bg"))
     end)
     return bg
 end
@@ -461,7 +475,7 @@ local function BuildHome(p)
 end
 
 -- CLASSEMENT -----------------------------------------------------------
-local RANK_ROWS = 7
+local RANK_ROWS = 6
 local DESC = {
     pts = "Score général : niveaux, victoires honorables, temps de jeu, renforts et sorties.",
     lvl = "Niveaux gagnés sur la période. En total : niveau actuel du personnage.",
@@ -668,28 +682,31 @@ local function BuildLook(p)
     local right = CreateFrame("Frame", nil, p); right:SetSize(330, 380); right:SetPoint("TOPLEFT", 414, -104)
 
     Choice(left, "Thème", { { "papier", "Papier" }, { "nuit", "Nuit" } }, function() return L().theme end, function(v) L().theme = v end):SetPoint("TOPLEFT", 0, 0)
-    Choice(left, "Couleur d'accent", { { "sang", "Sang" }, { "braise", "Braise" }, { "or", "Or" } }, function() return L().accent end, function(v) L().accent = v end):SetPoint("TOPLEFT", 0, -62)
+    Choice(left, "Rouge d'accent", { { "sang", "Sang" }, { "ecarlate", "Écarlate" }, { "bordeaux", "Bordeaux" } }, function() return L().accent end, function(v) L().accent = v end):SetPoint("TOPLEFT", 0, -62)
     Choice(left, "Police des titres", { { true, "Gothique", 110 }, { false, "Classique", 110 } }, function() return L().displayFont end, function(v) L().displayFont = v end):SetPoint("TOPLEFT", 0, -124)
     p.scale = Slider(left, "Taille de la fenêtre", .7, 1.3, .05, function() return L().scale end, function(v) L().scale = v end)
     p.scale:SetPoint("TOPLEFT", 0, -190)
-    p.alpha = Slider(left, "Opacité du fond", .6, 1, .05, function() return L().alpha end, function(v) L().alpha = v end)
+    p.alpha = Slider(left, "Opacité en mode transparent", 0, .8, .05, function() return L().transAlpha end, function(v) L().transAlpha = v end)
     p.alpha:SetPoint("TOPLEFT", 0, -246)
 
+    Switch(right, "Mode transparent", "Le jeu reste visible derrière la fenêtre.",
+        function() return L().transparent end, function(v) L().transparent = v end):SetPoint("TOPLEFT", 0, 0)
     Switch(right, "Bouton sur la minicarte", "Clic gauche : ouvrir. Clic droit : prévenir la guilde.",
-        function() return L().minimapButton end, function(v) L().minimapButton = v end):SetPoint("TOPLEFT", 0, 0)
+        function() return L().minimapButton end, function(v) L().minimapButton = v end):SetPoint("TOPLEFT", 0, -50)
     Switch(right, "Verrouiller la fenêtre", "Empêche de la déplacer par erreur.",
-        function() return L().lock end, function(v) L().lock = v end):SetPoint("TOPLEFT", 0, -50)
+        function() return L().lock end, function(v) L().lock = v end):SetPoint("TOPLEFT", 0, -100)
     Switch(right, "Animations", "Fondu à l'ouverture et sur les alertes.",
-        function() return L().anim end, function(v) L().anim = v end):SetPoint("TOPLEFT", 0, -100)
+        function() return L().anim end, function(v) L().anim = v end):SetPoint("TOPLEFT", 0, -150)
 
-    local reset = Button(right, "Réglages par défaut", 180, 32, "ghost"); reset:SetPoint("TOPLEFT", 0, -166)
+    local reset = Button(right, "Réglages par défaut", 180, 32, "ghost"); reset:SetPoint("TOPLEFT", 0, -208)
     reset:SetScript("OnClick", function()
         local l = L()
-        l.theme, l.accent, l.displayFont, l.scale, l.alpha, l.minimapButton, l.lock, l.anim = "papier", "sang", true, 1, 1, true, false, true
-        p.scale.slider:SetValue(1); p.alpha.slider:SetValue(1)
+        l.theme, l.accent, l.displayFont, l.scale, l.minimapButton, l.lock, l.anim = "papier", "sang", true, 1, true, false, true
+        l.transparent, l.transAlpha = false, .35
+        p.scale.slider:SetValue(1); p.alpha.slider:SetValue(.35)
         LDS:Repaint()
     end)
-    local where = Text(right, "body", 10, "muted"); where:SetPoint("TOPLEFT", 0, -214); where:SetWidth(320)
+    local where = Text(right, "body", 10, "muted"); where:SetPoint("TOPLEFT", 0, -254); where:SetWidth(320)
     where:SetText("Réglages enregistrés pour tout ton compte. Les alertes se règlent dans l'onglet Alertes. Raccourci : /lds options.")
 end
 
@@ -846,6 +863,7 @@ function LDS:BuildUI()
 
     local shadow = main:CreateTexture(nil, "BACKGROUND", nil, -8)
     shadow:SetColorTexture(0, 0, 0, .35); shadow:SetPoint("TOPLEFT", -6, 6); shadow:SetPoint("BOTTOMRIGHT", 6, -6)
+    Skin(function() shadow:SetShown(not Look().transparent) end)
 
     -- En-tête façon site
     local head = CreateFrame("Frame", nil, main); head:SetPoint("TOPLEFT"); head:SetPoint("TOPRIGHT"); head:SetHeight(HEAD)

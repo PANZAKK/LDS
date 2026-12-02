@@ -4,7 +4,7 @@
 local ADDON, LDS = ...
 _G.LDS = LDS
 
-LDS.VERSION  = "1.2.0"
+LDS.VERSION  = "1.3.0"
 LDS.PREFIX   = "LDS"
 LDS.DISCORD  = "https://discord.gg/GhUZHfQtsp"
 LDS.SITE     = "https://panzakk.github.io/LDS/"
@@ -107,10 +107,11 @@ local DEFAULTS = {
         },
         look = {
             theme = "papier",    -- "papier" ou "nuit"
-            accent = "sang",     -- "sang", "braise" ou "or"
+            accent = "sang",     -- "sang", "ecarlate" ou "bordeaux"
             displayFont = true,  -- titres en police gothique (New Rocker)
             scale = 1,
-            alpha = 1,
+            transparent = false, -- voir le jeu derrière la fenêtre
+            transAlpha = .35,    -- opacité du fond en mode transparent
             minimapButton = true,
             lock = false,
             anim = true,
@@ -378,6 +379,9 @@ f:SetScript("OnEvent", function(_, event, ...)
         local st = LDS_DB.settings
         if st.sound ~= nil then st.alerts.sound = st.sound; st.sound = nil end
         if st.popup ~= nil then st.alerts.popup = st.popup; st.popup = nil end
+        local lk = st.look
+        if lk.accent ~= "sang" and lk.accent ~= "ecarlate" and lk.accent ~= "bordeaux" then lk.accent = "sang" end
+        lk.alpha = nil
         C_ChatInfo.RegisterAddonMessagePrefix(LDS.PREFIX)
 
     elseif event == "PLAYER_LOGIN" then
@@ -447,12 +451,17 @@ SlashCmdList.LDS = function(input)
         if rest == "on" then A.enabled = true elseif rest == "off" then A.enabled = false else A.enabled = not A.enabled end
         LDS:Print("Alertes de la guilde : " .. (A.enabled and "activées" or "désactivées"))
         if LDS.Repaint then LDS:Repaint() end
+    elseif cmd == "transparent" then
+        local lk = LDS_DB.settings.look
+        lk.transparent = not lk.transparent
+        LDS:Print("Mode transparent : " .. (lk.transparent and "activé" or "désactivé"))
+        if LDS.Repaint then LDS:Repaint() end
     elseif cmd == "options" or cmd == "apparence" then
         if LDS.OpenTab then LDS:OpenTab("look") end
     elseif cmd == "sync" then
         LDS:Send("SYNC"); LDS:Print("Synchronisation des sorties demandée.")
     elseif cmd == "?" or cmd == "commandes" then
-        LDS:Print("/lds — ouvrir · /lds aide [note] — appeler la guilde · /lds msg [texte] — message guilde + Discord · /lds classement · /lds alertes [on|off] · /lds son · /lds options · /lds discord · /lds site · /lds sync")
+        LDS:Print("/lds — ouvrir · /lds aide [note] — appeler la guilde · /lds msg [texte] — message guilde + Discord · /lds classement · /lds alertes [on|off] · /lds son · /lds transparent · /lds options · /lds discord · /lds site · /lds sync")
     else
         if LDS.Toggle then LDS:Toggle() end
     end

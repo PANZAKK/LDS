@@ -1,5 +1,11 @@
 # Lien du Sang <LDS>
 
+## 1.3.0
+- **Mode transparent** (onglet Apparence ou `/lds transparent`) : le jeu reste visible derrière la fenêtre, avec une opacité réglable de 0 à 80 %. Le texte passe en clair avec une ombre pour rester lisible.
+- Thème **Nuit** revu : noir profond et rouge, sans tons bruns ni jaunes.
+- Rouges d'accent : Sang, Écarlate, Bordeaux.
+- Classement : 6 lignes par page, sans chevauchement avec la ligne « Toi ».
+
 ## 1.2.0
 - Nouvelle interface dans le style du site : en-tête avec navigation, emblème, bande de chiffres, classement sur fond sombre avec podium et barres.
 - Onglet **Apparence** : thème Papier ou Nuit, couleur d'accent (Sang, Braise, Or), police des titres, taille, opacité, bouton de minicarte, verrouillage, animations.
