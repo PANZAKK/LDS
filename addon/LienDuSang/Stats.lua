@@ -76,7 +76,7 @@ function LDS:CurrentStats()
     local ptsT = (c.bank or 0) + ptsW
     local _, classFile = UnitClass("player")
     return {
-        name = LDS.Short(LDS:Me()), full = LDS:Me(), class = classFile or "", level = level, week = c.week,
+        name = LDS.Short(LDS:MyDisplay()), full = LDS:Me(), class = classFile or "", level = level, week = c.week,
         lvlW = lvlW, hkW = hkW, hkT = hkT, secW = c.secW, secT = c.secT,
         deathsW = c.deathsW, deathsT = c.deathsT, ptsW = ptsW, ptsT = ptsT,
         title = LDS:TitleFor(ptsT), t = now(),
@@ -111,7 +111,7 @@ function LDS:ShareStats()
     LDS:CheckWeek()
     local s = LDS:CurrentStats()
     LDS:StoreBoard(s.full, s)
-    LDS:Send("ST", s.class, s.level, s.week, s.lvlW, s.hkW, s.hkT, s.secW, s.secT, s.deathsW, s.deathsT, s.ptsW, s.ptsT)
+    LDS:Send("ST", s.class, s.level, s.week, s.lvlW, s.hkW, s.hkT, s.secW, s.secT, s.deathsW, s.deathsT, s.ptsW, s.ptsT, LDS:Me())
     -- Nouveau titre de Sang ?
     if lastTitle and lastTitle ~= s.title then
         LDS:Exploit("title", s.title, "devient " .. s.title .. " !")
@@ -121,9 +121,10 @@ end
 
 function LDS:StoreBoard(full, s)
     LDS_DB.board = LDS_DB.board or {}
-    if LDS:IsMe(full) then full = LDS:Me() end
+    local mine = LDS:IsMe(full)
+    if mine then full = LDS:Me() end
     s.full = full
-    s.name = LDS.Short(full)
+    s.name = LDS.Short(mine and LDS:MyDisplay() or full)
     s.title = LDS:TitleFor(tonumber(s.ptsT) or 0)
     LDS_DB.board[LDS:Key(full)] = s
 end
@@ -162,7 +163,7 @@ function LDS:Ranking(key, period)
         local s, full = item.s, item.full
         local v = tonumber(s[field]) or 0
         if period == "W" and s.week ~= wk then v = 0 end
-        table.insert(list, { full = full, name = LDS.Short(full), class = s.class, value = v, title = s.title, level = s.level })
+        table.insert(list, { full = full, name = LDS.Short(LDS:IsMe(full) and LDS:MyDisplay() or full), class = s.class, value = v, title = s.title, level = s.level })
     end
     table.sort(list, function(a, b) if a.value == b.value then return a.name < b.name end return a.value > b.value end)
     return list
@@ -176,7 +177,7 @@ function LDS:Exploit(kind, value, text)
     local me = LDS:Me()
     LDS:Send("EXP", kind, value, text)
     LDS:Log("exploit", { id = "exp-" .. me .. "-" .. kind .. "-" .. tostring(value), from = me, ex = kind, value = tostring(value), text = text })
-    LDS:Print("|cffffd200Exploit :|r " .. LDS.Short(me) .. " " .. text)
+    LDS:Print("|cffffd200Exploit :|r " .. LDS.Short(LDS:MyDisplay()) .. " " .. text)
 end
 
 function LDS:OnExploit(sender, kind, value, text)

@@ -1,5 +1,12 @@
 # Lien du Sang <LDS>
 
+## 1.4.3
+**EN** — Fix: on WoW Forever (first name + surname), your own character could still appear twice in the leaderboard ("Esrash" and "Esrash Aktar"). The addon now recognises its own messages echoed back by the guild, merges the duplicate and shows your full name. Your own alerts no longer pop up on your screen.
+
+**FR**
+- Correction : sur WoW Forever (prénom + nom de famille), ton personnage pouvait encore apparaître deux fois dans le classement (« Esrash » et « Esrash Aktar »). L'addon reconnaît maintenant ses propres messages renvoyés par la guilde, fusionne le doublon et affiche ton nom complet.
+- Tes propres alertes ne s'affichent plus en fenêtre sur ton écran.
+
 ## 1.4.2
 **EN** — Permanent direct download link for the latest version: https://panzakk.github.io/LDS/telecharger/
 

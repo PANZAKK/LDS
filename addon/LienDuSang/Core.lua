@@ -4,7 +4,7 @@
 local ADDON, LDS = ...
 _G.LDS = LDS
 
-LDS.VERSION  = "1.4.2"
+LDS.VERSION  = "1.4.3"
 LDS.PREFIX   = "LDS"
 LDS.DISCORD  = "https://discord.gg/GhUZHfQtsp"
 LDS.SITE     = "https://panzakk.github.io/LDS/"
@@ -71,13 +71,55 @@ function LDS:Key(full)
     realm = realm:gsub("[%s'%-]", "")
     return (name .. "-" .. realm):lower()
 end
+-- WoW Forever n'a plus de royaumes : chaque personnage a un prénom et un nom de famille.
+-- UnitName ne renvoie que le prénom (« Esrash ») alors que la guilde reçoit nos messages
+-- sous le nom complet (« Esrash Aktar »). On apprend cette forme grâce à l'écho de nos
+-- propres messages (ils portent notre identité) et on la reconnaît ensuite comme « moi ».
+local function myAliases(create)
+    if not LDS_DB then return nil end
+    local mine = LDS:Key(LDS:Me())
+    if create then
+        LDS_DB.aliases = LDS_DB.aliases or {}
+        LDS_DB.aliases[mine] = LDS_DB.aliases[mine] or {}
+    end
+    return LDS_DB.aliases and LDS_DB.aliases[mine]
+end
+
 function LDS:IsMe(full)
-    if not full then return false end
-    if LDS:Key(full) == LDS:Key(LDS:Me()) then return true end
+    if not full or full == "" then return false end
+    local k = LDS:Key(full)
+    if k == LDS:Key(LDS:Me()) then return true end
+    local set = myAliases(false)
+    if set and set[k] then return true end
     -- Forme sans royaume enregistrée avant que le royaume soit connu.
     local myName = (UnitName("player") or ""):lower()
     local n, r = tostring(full):match("^([^%-]+)%-?(.*)$")
     return n ~= nil and n:lower() == myName and (r == nil or r == "")
+end
+
+-- Le message porte-t-il notre propre identité ? (champ ajouté à HELLO et ST en 1.4.3)
+function LDS:IsMyToken(who)
+    return type(who) == "string" and who ~= "" and LDS:Key(who) == LDS:Key(LDS:Me())
+end
+
+-- Retient la forme sous laquelle la guilde nous voit, puis fusionne les doublons.
+function LDS:LearnAlias(sender)
+    if type(sender) ~= "string" or sender == "" then return end
+    LDS_DB.selfName = LDS_DB.selfName or {}
+    LDS_DB.selfName[LDS:Key(LDS:Me())] = sender
+    local k = LDS:Key(sender)
+    if k == LDS:Key(LDS:Me()) then return end
+    local set = myAliases(true)
+    if set[k] then return end
+    set[k] = true
+    LDS:MergeDuplicates()
+    if LDS.Refresh then LDS:Refresh() end
+end
+
+-- Notre nom tel que la guilde le voit (« Prénom Nom »), sinon celui du jeu.
+function LDS:MyDisplay()
+    local n = LDS_DB and LDS_DB.selfName and LDS_DB.selfName[LDS:Key(LDS:Me())]
+    return n or LDS:Me()
 end
 
 -- Fusionne les doublons déjà enregistrés (classement et fiches de personnage).
@@ -87,11 +129,12 @@ function LDS:MergeDuplicates()
         local merged = {}
         for k, s in pairs(board) do
             if type(s) == "table" then
-                local full = (LDS:IsMe(s.full or k) and LDS:Me()) or s.full or k
+                local mine = LDS:IsMe(s.full or k)
+                local full = (mine and LDS:Me()) or s.full or k
                 local key = LDS:Key(full)
                 local cur = merged[key]
                 if not cur or (tonumber(s.t) or 0) > (tonumber(cur.t) or 0) then
-                    s.full = full; s.name = short(full); merged[key] = s
+                    s.full = full; s.name = short(mine and LDS:MyDisplay() or full); merged[key] = s
                 end
             end
         end
@@ -484,6 +527,8 @@ handlers.SYNC = function(sender)
 end
 
 handlers.ST = function(sender, ...)
+    -- 13e champ : identité de l'expéditeur. Si c'est la nôtre, c'est l'écho de notre message.
+    if LDS:IsMyToken((select(13, ...))) then LDS:LearnAlias(sender); return end
     if not LDS:IsMe(sender) then LDS:OnStats(sender, ...) end
 end
 
@@ -495,7 +540,8 @@ end
 handlers.MSG = function(sender, text) LDS:OnMessage(sender, text) end
 handlers.EXP = function(sender, kind, value, text) LDS:OnExploit(sender, kind, value, text) end
 
-handlers.HELLO = function(sender, version)
+handlers.HELLO = function(sender, version, who)
+    if LDS:IsMyToken(who) then LDS:LearnAlias(sender) end
     LDS.members = LDS.members or {}
     LDS.members[sender] = version
 end
@@ -551,7 +597,7 @@ f:SetScript("OnEvent", function(_, event, ...)
         C_Timer.After(8, function()
             if IsInGuild() and LDS:IsMember() then
                 requestRoster()
-                LDS:Send("HELLO", LDS.VERSION)
+                LDS:Send("HELLO", LDS.VERSION, LDS:Me())
                 LDS:Send("SYNC")
             end
         end)
@@ -631,6 +677,7 @@ SlashCmdList.LDS = function(input)
     elseif cmd == "debug" then
         LDS.debug = not LDS.debug
         LDS:Print("Mode diagnostic : " .. (LDS.debug and "activé" or "désactivé") .. " · guilde : " .. tostring(GetGuildInfo("player")) .. " · membre : " .. tostring(LDS:IsMember()))
+        LDS:Print("Personnage : " .. LDS:Me() .. " · vu par la guilde : " .. LDS:MyDisplay())
     elseif cmd == "sync" then
         LDS:Send("SYNC"); LDS:Print("Synchronisation des sorties demandée.")
     elseif cmd == "?" or cmd == "commandes" then
