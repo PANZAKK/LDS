@@ -4,7 +4,7 @@
 local ADDON, LDS = ...
 _G.LDS = LDS
 
-LDS.VERSION  = "1.4.3"
+LDS.VERSION  = "1.4.4"
 LDS.PREFIX   = "LDS"
 LDS.DISCORD  = "https://discord.gg/GhUZHfQtsp"
 LDS.SITE     = "https://panzakk.github.io/LDS/"
@@ -249,7 +249,7 @@ local DEFAULTS = {
         },
         look = {
             theme = "papier",    -- "papier" ou "nuit"
-            accent = "sang",     -- "sang", "ecarlate" ou "bordeaux"
+            accent = "sang",     -- voir ACCENTS dans UI.lua (sept couleurs)
             displayFont = true,  -- titres en police gothique (New Rocker)
             scale = .95,         -- taille de la fenêtre
             transparent = true,  -- voir le jeu derrière la fenêtre
@@ -584,7 +584,7 @@ f:SetScript("OnEvent", function(_, event, ...)
             LDS_DB.lookVersion = LDS.LOOK_VERSION
         end
         local lk = st.look
-        if lk.accent ~= "sang" and lk.accent ~= "ecarlate" and lk.accent ~= "bordeaux" then lk.accent = "sang" end
+        if not (LDS.ACCENTS and LDS.ACCENTS[lk.accent]) then lk.accent = "sang" end
         lk.alpha = nil
         if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(LDS.PREFIX) end
 

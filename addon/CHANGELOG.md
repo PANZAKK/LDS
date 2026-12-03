@@ -1,5 +1,12 @@
 # Lien du Sang <LDS>
 
+## 1.4.4
+**EN** — New: pick the addon's color in the Look tab with color swatches: three reds (default), gold, green, blue or purple. In the Night theme, panels and lines follow the chosen color.
+
+**FR**
+- Nouveau : choisis la couleur de l'addon dans l'onglet Apparence, avec des pastilles : trois rouges (par défaut), or, vert, bleu ou violet.
+- En thème Nuit, les panneaux et les filets suivent la couleur choisie.
+
 ## 1.4.3
 **EN** — Fix: on WoW Forever (first name + surname), your own character could still appear twice in the leaderboard ("Esrash" and "Esrash Aktar"). The addon now recognises its own messages echoed back by the guild, merges the duplicate and shows your full name. Your own alerts no longer pop up on your screen.
 

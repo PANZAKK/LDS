@@ -19,6 +19,14 @@ local ACCENTS = {
     sang     = { .784, .063, .180 },
     ecarlate = { .925, .110, .200 },
     bordeaux = { .560, .035, .110 },
+    or_      = { .700, .490, .080 },
+    vert     = { .110, .500, .250 },
+    bleu     = { .110, .330, .720 },
+    violet   = { .430, .190, .680 },
+}
+local ACCENT_ORDER = {
+    { "sang", "Sang" }, { "ecarlate", "Écarlate" }, { "bordeaux", "Bordeaux" }, { "or_", "Or" },
+    { "vert", "Vert" }, { "bleu", "Bleu" }, { "violet", "Violet" },
 }
 LDS.PALETTES, LDS.ACCENTS = PALETTES, ACCENTS
 
@@ -31,7 +39,14 @@ local function Pal(dark)
     local L = Look()
     local light = L.transparent and (L.transAlpha or 1) < .6
     local p = (dark or L.theme == "nuit" or light) and PALETTES.nuit or PALETTES.papier
-    p.accent = ACCENTS[L.accent] or ACCENTS.sang
+    local a = ACCENTS[L.accent] or ACCENTS.sang
+    p.accent = a
+    if p == PALETTES.nuit and p._acc ~= L.accent then
+        -- En thème sombre, panneaux et filets prennent une pointe de la couleur choisie.
+        p._acc = L.accent
+        p.panel = { .031 + a[1] * .07, .024 + a[2] * .07, .027 + a[3] * .07 }
+        p.line = { a[1] * .46, a[2] * .46, a[3] * .46, 1 }
+    end
     return p
 end
 
@@ -285,6 +300,40 @@ local function Choice(parent, label, options, get, set, dark)
         table.insert(f.btns, b); prev = b
     end
     Skin(function() for _, b in ipairs(f.btns) do b.active = (get() == b.value); b:Paint() end end)
+    return f
+end
+
+-- Choix de la couleur en pastilles colorées.
+local function ColorChoice(parent, label, dark)
+    local f = CreateFrame("Frame", nil, parent)
+    f:SetSize(330, 52)
+    local t = Text(f, "mono", 9, "muted", dark); t:SetPoint("TOPLEFT"); t:SetText(Upper(label))
+    f.name = Text(f, "mono", 9, "ink", dark, "RIGHT"); f.name:SetPoint("TOPRIGHT")
+    f.sw = {}
+    for i, o in ipairs(ACCENT_ORDER) do
+        local b = CreateFrame("Button", nil, f)
+        b:SetSize(40, 28); b:SetPoint("TOPLEFT", (i - 1) * 47, -16)
+        b:EnableMouse(true); b:RegisterForClicks("LeftButtonUp")
+        local c = ACCENTS[o[1]]
+        local sw = b:CreateTexture(nil, "ARTWORK"); sw:SetTexture("Interface\\Buttons\\WHITE8X8")
+        sw:SetPoint("TOPLEFT", 3, -3); sw:SetPoint("BOTTOMRIGHT", -3, 3); sw:SetVertexColor(c[1], c[2], c[3], 1)
+        Border(b, "line", dark, 2)
+        b.key = o[1]
+        b:SetScript("OnClick", function() Look().accent = o[1]; LDS:Repaint() end)
+        b:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:AddLine(o[2]); GameTooltip:Show()
+        end)
+        b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        f.sw[i] = b
+    end
+    Skin(function()
+        for i, b in ipairs(f.sw) do
+            local on = Look().accent == b.key
+            SetBorderRole(b, "ink", dark)
+            for _, tx in ipairs(b.border) do tx:SetShown(on) end
+            if on then f.name:SetText(Upper(ACCENT_ORDER[i][2])) end
+        end
+    end)
     return f
 end
 
@@ -745,7 +794,7 @@ local function BuildLook(p)
     local right = CreateFrame("Frame", nil, p); right:SetSize(330, 380); right:SetPoint("TOPLEFT", 414, -104)
 
     Choice(left, "Thème", { { "papier", "Papier" }, { "nuit", "Nuit" } }, function() return L().theme end, function(v) L().theme = v end):SetPoint("TOPLEFT", 0, 0)
-    Choice(left, "Rouge d'accent", { { "sang", "Sang" }, { "ecarlate", "Écarlate" }, { "bordeaux", "Bordeaux" } }, function() return L().accent end, function(v) L().accent = v end):SetPoint("TOPLEFT", 0, -62)
+    ColorChoice(left, "Couleur"):SetPoint("TOPLEFT", 0, -62)
     Choice(left, "Police des titres", { { true, "Gothique", 110 }, { false, "Classique", 110 } }, function() return L().displayFont end, function(v) L().displayFont = v end):SetPoint("TOPLEFT", 0, -124)
     p.scale = Slider(left, "Taille de la fenêtre", .7, 1.3, .05, function() return L().scale end, function(v) L().scale = v end)
     p.scale:SetPoint("TOPLEFT", 0, -190)
