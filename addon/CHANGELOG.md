@@ -1,5 +1,12 @@
 # Lien du Sang <LDS>
 
+## 1.4.5
+**EN** — New title font: Pirata One, a very readable gothic font. Pick it in Look > Title font (New Rocker, Pirata One or Classic). Your previous choice is kept.
+
+**FR**
+- Nouvelle police des titres : Pirata One, une gothique très lisible. À choisir dans Apparence > Police des titres (New Rocker, Pirata One ou Classique).
+- Ton choix précédent est conservé.
+
 ## 1.4.4
 **EN** — New: pick the addon's color in the Look tab with color swatches: three reds (default), gold, green, blue or purple. In the Night theme, panels and lines follow the chosen color.
 

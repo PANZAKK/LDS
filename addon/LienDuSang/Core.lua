@@ -4,7 +4,7 @@
 local ADDON, LDS = ...
 _G.LDS = LDS
 
-LDS.VERSION  = "1.4.4"
+LDS.VERSION  = "1.4.5"
 LDS.PREFIX   = "LDS"
 LDS.DISCORD  = "https://discord.gg/GhUZHfQtsp"
 LDS.SITE     = "https://panzakk.github.io/LDS/"
@@ -250,7 +250,7 @@ local DEFAULTS = {
         look = {
             theme = "papier",    -- "papier" ou "nuit"
             accent = "sang",     -- voir ACCENTS dans UI.lua (sept couleurs)
-            displayFont = true,  -- titres en police gothique (New Rocker)
+            titleFont = "rocker",-- police des titres : "rocker" (New Rocker), "pirata" (Pirata One) ou "classique"
             scale = .95,         -- taille de la fenêtre
             transparent = true,  -- voir le jeu derrière la fenêtre
             transAlpha = .80,    -- opacité du fond en mode transparent
@@ -571,6 +571,11 @@ LDS.SafeRegister(f, "ADDON_LOADED", "PLAYER_LOGIN", "CHAT_MSG_ADDON", "GUILD_ROS
 f:SetScript("OnEvent", function(_, event, ...)
     if event == "ADDON_LOADED" and ... == ADDON then
         LDS_DB = LDS_DB or {}
+        -- Ancien réglage (oui/non) de la police gothique, repris avant d'appliquer les valeurs par défaut.
+        local old = LDS_DB.settings and LDS_DB.settings.look
+        if old and old.titleFont == nil and old.displayFont ~= nil then
+            old.titleFont = (old.displayFont == false) and "classique" or "rocker"
+        end
         applyDefaults(LDS_DB, DEFAULTS)
         -- Reprise des réglages de la v1.0
         local st = LDS_DB.settings
@@ -586,6 +591,8 @@ f:SetScript("OnEvent", function(_, event, ...)
         local lk = st.look
         if not (LDS.ACCENTS and LDS.ACCENTS[lk.accent]) then lk.accent = "sang" end
         lk.alpha = nil
+        lk.displayFont = nil
+        if lk.titleFont ~= "rocker" and lk.titleFont ~= "pirata" and lk.titleFont ~= "classique" then lk.titleFont = "rocker" end
         if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(LDS.PREFIX) end
 
     elseif event == "PLAYER_LOGIN" then

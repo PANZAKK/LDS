@@ -80,6 +80,7 @@ end
 ------------------------------------------------------------------------
 local FONTS = {
     disp = MEDIA .. "NewRocker.ttf",
+    pirata = MEDIA .. "PirataOne-Regular.ttf",
     mono = MEDIA .. "SpaceMono-Bold.ttf",
     body = MEDIA .. "Inter-Regular.ttf",
     bold = MEDIA .. "Inter-SemiBold.ttf",
@@ -90,7 +91,11 @@ local function ApplyFont(obj, path, size)
 end
 local function SetFont(fs, kind, size)
     local path = FONTS[kind] or FONTS.body
-    if kind == "disp" and not Look().displayFont then path = FONTS.bold; size = math.floor(size * .82) end
+    if kind == "disp" then
+        local tf = Look().titleFont
+        if tf == "classique" then path = FONTS.bold; size = math.floor(size * .82)
+        elseif tf == "pirata" then path = FONTS.pirata end
+    end
     ApplyFont(fs, path, size)
 end
 
@@ -795,7 +800,8 @@ local function BuildLook(p)
 
     Choice(left, "Thème", { { "papier", "Papier" }, { "nuit", "Nuit" } }, function() return L().theme end, function(v) L().theme = v end):SetPoint("TOPLEFT", 0, 0)
     ColorChoice(left, "Couleur"):SetPoint("TOPLEFT", 0, -62)
-    Choice(left, "Police des titres", { { true, "Gothique", 110 }, { false, "Classique", 110 } }, function() return L().displayFont end, function(v) L().displayFont = v end):SetPoint("TOPLEFT", 0, -124)
+    Choice(left, "Police des titres", { { "rocker", "New Rocker", 104 }, { "pirata", "Pirata One", 104 }, { "classique", "Classique", 104 } },
+        function() return L().titleFont end, function(v) L().titleFont = v end):SetPoint("TOPLEFT", 0, -124)
     p.scale = Slider(left, "Taille de la fenêtre", .7, 1.3, .05, function() return L().scale end, function(v) L().scale = v end)
     p.scale:SetPoint("TOPLEFT", 0, -190)
     p.alpha = Slider(left, "Opacité en mode transparent", 0, 1, .05, function() return L().transAlpha end, function(v) L().transAlpha = v end)
