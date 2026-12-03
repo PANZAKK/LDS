@@ -10,6 +10,7 @@ Variables d'environnement :
   VERSION           version publiée, ex. 1.2.0
   ZIP               chemin du zip à envoyer
   CHANGELOG         chemin du changelog (Markdown)
+  DISPLAY_NAME      nom affiché du fichier (par défaut « Lien du Sang »)
 """
 import json
 import os
@@ -57,7 +58,7 @@ def main():
     metadata = {
         "changelog": changelog,
         "changelogType": "markdown",
-        "displayName": f"Lien du Sang {version}",
+        "displayName": f"{os.environ.get('DISPLAY_NAME') or 'Lien du Sang'} {version}",
         "gameVersions": ids,
         "releaseType": "beta" if "-" in version else "release",
     }
@@ -74,7 +75,7 @@ def main():
     print(body)
     if code.strip() != "200":
         fail(f"CurseForge a refusé l'envoi (HTTP {code.strip()}).")
-    print(f"Lien du Sang {version} envoyé sur CurseForge.")
+    print(f"{os.environ.get('DISPLAY_NAME') or 'Lien du Sang'} {version} envoyé sur CurseForge.")
 
 
 if __name__ == "__main__":

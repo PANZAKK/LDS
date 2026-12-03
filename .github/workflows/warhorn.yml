@@ -1,0 +1,69 @@
+name: Publier Guild Warhorn sur CurseForge
+
+# Se lance quand le numéro de version change dans GuildWarhorn.toc (ligne « ## Version: »),
+# ou à la main depuis l'onglet Actions. Si cette version est déjà publiée, rien n'est renvoyé.
+# Les versions GitHub sont nommées warhorn-vX.Y.Z et ne deviennent jamais « latest »,
+# pour ne pas changer les liens de téléchargement de l'addon Lien du Sang.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "warhorn/GuildWarhorn/GuildWarhorn.toc"
+      - ".github/workflows/warhorn.yml"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version à publier (ex. 1.0.1)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -n "${{ github.event.inputs.version }}" ]; then V="${{ github.event.inputs.version }}"
+          else V="$(sed -n 's/^## Version: *//p' warhorn/GuildWarhorn/GuildWarhorn.toc | tr -d '\r ')"; fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          if gh release view "warhorn-v$V" >/dev/null 2>&1; then
+            echo "Guild Warhorn $V est déjà publié : rien à faire."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Préparer le zip
+        if: steps.v.outputs.skip != 'true'
+        run: |
+          V="${{ steps.v.outputs.version }}"
+          sed -i "s/^## Version:.*/## Version: $V/" warhorn/GuildWarhorn/GuildWarhorn.toc
+          sed -i "s/^GW.VERSION  = \".*\"/GW.VERSION  = \"$V\"/" warhorn/GuildWarhorn/Core.lua
+          cd warhorn && zip -rq "../GuildWarhorn-$V.zip" GuildWarhorn
+
+      - name: Envoyer sur CurseForge
+        if: steps.v.outputs.skip != 'true'
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          CF_PROJECT_ID: ${{ vars.WARHORN_CF_PROJECT_ID || '1849991' }}
+          CF_GAME_VERSIONS: ${{ vars.CF_GAME_VERSIONS || '1.60.1' }}
+          VERSION: ${{ steps.v.outputs.version }}
+          ZIP: GuildWarhorn-${{ steps.v.outputs.version }}.zip
+          CHANGELOG: warhorn/CHANGELOG.md
+          DISPLAY_NAME: Guild Warhorn
+        run: python3 scripts/cf_upload.py
+
+      - name: Publier aussi sur GitHub
+        if: steps.v.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${{ steps.v.outputs.version }}"
+          cp "GuildWarhorn-$V.zip" GuildWarhorn.zip
+          gh release create "warhorn-v$V" "GuildWarhorn-$V.zip" GuildWarhorn.zip --title "Guild Warhorn $V" --notes-file warhorn/CHANGELOG.md --latest=false || \
+          gh release upload "warhorn-v$V" "GuildWarhorn-$V.zip" GuildWarhorn.zip --clobber

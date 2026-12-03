@@ -6,6 +6,7 @@
 ## Version: 1.0.0
 ## SavedVariables: GuildWarhornDB
 ## X-License: MIT
+## X-Curse-Project-ID: 1849991
 ## IconTexture: Interface\AddOns\GuildWarhorn\Media\icone
 
 Locale.lua
