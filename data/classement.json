@@ -1,11 +1,261 @@
 {
   "guilde": "Lien du Sang",
-  "mis_a_jour": null,
-  "semaine": {"debut": null, "fin": null},
-  "membres": 0,
-  "en_ligne": 0,
-  "joueurs_classes": 0,
-  "classements": {},
-  "exploits": [],
+  "mis_a_jour": "2026-12-03T23:15:40+01:00",
+  "semaine": {
+    "debut": "2026-11-30",
+    "fin": "2026-12-06"
+  },
+  "membres": 36,
+  "en_ligne": 10,
+  "joueurs_classes": 3,
+  "classements": {
+    "pts": {
+      "semaine": [
+        {
+          "nom": "Esrash Aktar",
+          "classe": "HUNTER",
+          "niveau": 44,
+          "titre": "Lame",
+          "valeur": 151
+        },
+        {
+          "nom": "Targha Croctempête",
+          "classe": "SHAMAN",
+          "niveau": 48,
+          "titre": "Recrue de sang",
+          "valeur": 49
+        },
+        {
+          "nom": "Calyptus Druide",
+          "classe": "DRUID",
+          "niveau": 60,
+          "titre": "Recrue de sang",
+          "valeur": 36
+        }
+      ],
+      "total": [
+        {
+          "nom": "Esrash Aktar",
+          "classe": "HUNTER",
+          "niveau": 44,
+          "titre": "Lame",
+          "valeur": 151
+        },
+        {
+          "nom": "Targha Croctempête",
+          "classe": "SHAMAN",
+          "niveau": 48,
+          "titre": "Recrue de sang",
+          "valeur": 49
+        },
+        {
+          "nom": "Calyptus Druide",
+          "classe": "DRUID",
+          "niveau": 60,
+          "titre": "Recrue de sang",
+          "valeur": 36
+        }
+      ]
+    },
+    "lvl": {
+      "semaine": [
+        {
+          "nom": "Esrash Aktar",
+          "classe": "HUNTER",
+          "niveau": 44,
+          "titre": "Lame",
+          "valeur": 2
+        },
+        {
+          "nom": "Targha Croctempête",
+          "classe": "SHAMAN",
+          "niveau": 48,
+          "titre": "Recrue de sang",
+          "valeur": 1
+        },
+        {
+          "nom": "Calyptus Druide",
+          "classe": "DRUID",
+          "niveau": 60,
+          "titre": "Recrue de sang",
+          "valeur": 0
+        }
+      ],
+      "total": [
+        {
+          "nom": "Calyptus Druide",
+          "classe": "DRUID",
+          "niveau": 60,
+          "titre": "Recrue de sang",
+          "valeur": 60
+        },
+        {
+          "nom": "Targha Croctempête",
+          "classe": "SHAMAN",
+          "niveau": 48,
+          "titre": "Recrue de sang",
+          "valeur": 48
+        },
+        {
+          "nom": "Esrash Aktar",
+          "classe": "HUNTER",
+          "niveau": 44,
+          "titre": "Lame",
+          "valeur": 44
+        }
+      ]
+    },
+    "hk": {
+      "semaine": [
+        {
+          "nom": "Calyptus Druide",
+          "classe": "DRUID",
+          "niveau": 60,
+          "titre": "Recrue de sang",
+          "valeur": 11
+        },
+        {
+          "nom": "Esrash Aktar",
+          "classe": "HUNTER",
+          "niveau": 44,
+          "titre": "Lame",
+          "valeur": 6
+        },
+        {
+          "nom": "Targha Croctempête",
+          "classe": "SHAMAN",
+          "niveau": 48,
+          "titre": "Recrue de sang",
+          "valeur": 4
+        }
+      ],
+      "total": [
+        {
+          "nom": "Esrash Aktar",
+          "classe": "HUNTER",
+          "niveau": 44,
+          "titre": "Lame",
+          "valeur": 515
+        },
+        {
+          "nom": "Targha Croctempête",
+          "classe": "SHAMAN",
+          "niveau": 48,
+          "titre": "Recrue de sang",
+          "valeur": 277
+        },
+        {
+          "nom": "Calyptus Druide",
+          "classe": "DRUID",
+          "niveau": 60,
+          "titre": "Recrue de sang",
+          "valeur": 142
+        }
+      ]
+    },
+    "sec": {
+      "semaine": [
+        {
+          "nom": "Esrash Aktar",
+          "classe": "HUNTER",
+          "niveau": 44,
+          "titre": "Lame",
+          "valeur": 25200
+        },
+        {
+          "nom": "Targha Croctempête",
+          "classe": "SHAMAN",
+          "niveau": 48,
+          "titre": "Recrue de sang",
+          "valeur": 18240
+        },
+        {
+          "nom": "Calyptus Druide",
+          "classe": "DRUID",
+          "niveau": 60,
+          "titre": "Recrue de sang",
+          "valeur": 8220
+        }
+      ],
+      "total": [
+        {
+          "nom": "Esrash Aktar",
+          "classe": "HUNTER",
+          "niveau": 44,
+          "titre": "Lame",
+          "valeur": 25200
+        },
+        {
+          "nom": "Targha Croctempête",
+          "classe": "SHAMAN",
+          "niveau": 48,
+          "titre": "Recrue de sang",
+          "valeur": 18240
+        },
+        {
+          "nom": "Calyptus Druide",
+          "classe": "DRUID",
+          "niveau": 60,
+          "titre": "Recrue de sang",
+          "valeur": 8220
+        }
+      ]
+    },
+    "deaths": {
+      "semaine": [
+        {
+          "nom": "Esrash Aktar",
+          "classe": "HUNTER",
+          "niveau": 44,
+          "titre": "Lame",
+          "valeur": 9
+        },
+        {
+          "nom": "Targha Croctempête",
+          "classe": "SHAMAN",
+          "niveau": 48,
+          "titre": "Recrue de sang",
+          "valeur": 9
+        },
+        {
+          "nom": "Calyptus Druide",
+          "classe": "DRUID",
+          "niveau": 60,
+          "titre": "Recrue de sang",
+          "valeur": 5
+        }
+      ],
+      "total": [
+        {
+          "nom": "Esrash Aktar",
+          "classe": "HUNTER",
+          "niveau": 44,
+          "titre": "Lame",
+          "valeur": 9
+        },
+        {
+          "nom": "Targha Croctempête",
+          "classe": "SHAMAN",
+          "niveau": 48,
+          "titre": "Recrue de sang",
+          "valeur": 9
+        },
+        {
+          "nom": "Calyptus Druide",
+          "classe": "DRUID",
+          "niveau": 60,
+          "titre": "Recrue de sang",
+          "valeur": 5
+        }
+      ]
+    }
+  },
+  "exploits": [
+    {
+      "joueur": "Esrash Aktar",
+      "texte": "devient Lame !",
+      "date": "2026-12-02T21:03:18"
+    }
+  ],
   "sorties": []
 }
