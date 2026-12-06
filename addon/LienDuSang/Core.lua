@@ -4,7 +4,7 @@
 local ADDON, LDS = ...
 _G.LDS = LDS
 
-LDS.VERSION  = "1.4.5"
+LDS.VERSION  = "1.4.6"
 LDS.PREFIX   = "LDS"
 LDS.DISCORD  = "https://discord.gg/GhUZHfQtsp"
 LDS.SITE     = "https://panzakk.github.io/LDS/"
@@ -246,6 +246,9 @@ local DEFAULTS = {
             quietInstance = true,-- rien d'intrusif en donjon, raid ou champ de bataille
             events = true,       -- annonce des nouvelles sorties
             exploits = true,     -- annonce des exploits de la guilde
+        },
+        members = {
+            showOffline = false, -- onglet Membres : afficher aussi les membres hors ligne
         },
         look = {
             theme = "papier",    -- "papier" ou "nuit"
@@ -529,7 +532,10 @@ end
 handlers.ST = function(sender, ...)
     -- 13e champ : identité de l'expéditeur. Si c'est la nôtre, c'est l'écho de notre message.
     if LDS:IsMyToken((select(13, ...))) then LDS:LearnAlias(sender); return end
-    if not LDS:IsMe(sender) then LDS:OnStats(sender, ...) end
+    if not LDS:IsMe(sender) then
+        LDS:NoteUser(sender, (select(14, ...)))   -- 14e champ (1.4.6) : version de l'addon
+        LDS:OnStats(sender, ...)
+    end
 end
 
 handlers.STREQ = function(sender)
@@ -541,9 +547,30 @@ handlers.MSG = function(sender, text) LDS:OnMessage(sender, text) end
 handlers.EXP = function(sender, kind, value, text) LDS:OnExploit(sender, kind, value, text) end
 
 handlers.HELLO = function(sender, version, who)
-    if LDS:IsMyToken(who) then LDS:LearnAlias(sender) end
-    LDS.members = LDS.members or {}
-    LDS.members[sender] = version
+    if LDS:IsMyToken(who) then LDS:LearnAlias(sender); return end
+    LDS:NoteUser(sender, version)
+end
+
+-- Membres qui ont l'addon : vus pendant cette session (avec leur version) ou présents au classement
+-- depuis moins de 30 jours.
+function LDS:NoteUser(sender, version)
+    if not sender or sender == "" then return end
+    LDS.users = LDS.users or {}
+    local k = LDS:Key(sender)
+    local cur = LDS.users[k]
+    LDS.users[k] = (version and version ~= "" and version) or cur or true
+    if not cur and LDS.Refresh then LDS:Refresh() end
+end
+
+function LDS:HasAddon(full)
+    if not full or full == "" then return false end
+    if LDS:IsMe(full) then return true, LDS.VERSION end
+    local k = LDS:Key(full)
+    local u = LDS.users and LDS.users[k]
+    if u then return true, type(u) == "string" and u or nil end
+    local s = LDS_DB.board and LDS_DB.board[k]
+    if s and (now() - (tonumber(s.t) or 0)) < 30 * 86400 then return true, nil end
+    return false
 end
 
 ------------------------------------------------------------------------
@@ -554,9 +581,15 @@ function LDS:SnapshotRoster()
     local list, online = {}, 0
     for i = 1, GetNumGuildMembers() do
         local name, rank, rankIndex, level, class, zone, _, _, isOnline, _, classFile = GetGuildRosterInfo(i)
-        if name then
+        if name and not isSecret(name) then
             if isOnline then online = online + 1 end
-            table.insert(list, { name = short(name), rank = rank, rankIndex = rankIndex, level = level, class = class, classFile = classFile, online = isOnline and true or false, zone = zone })
+            -- Temps depuis la dernière connexion, en heures (membres hors ligne).
+            local away
+            if not isOnline and GetGuildRosterLastOnline then
+                local ok, y, mo, d, h = pcall(GetGuildRosterLastOnline, i)
+                if ok and (y or mo or d or h) then away = (((tonumber(y) or 0) * 12 + (tonumber(mo) or 0)) * 30 + (tonumber(d) or 0)) * 24 + (tonumber(h) or 0) end
+            end
+            table.insert(list, { name = short(name), full = name, rank = rank, rankIndex = rankIndex, level = level, class = class, classFile = classFile, online = isOnline and true or false, zone = zone, away = away })
         end
     end
     LDS_DB.roster = { guild = (GetGuildInfo("player")), t = now(), total = #list, online = online, members = list }

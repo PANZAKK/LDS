@@ -772,21 +772,58 @@ end
 
 -- MEMBRES --------------------------------------------------------------
 local MEMBER_ROWS = 13
+local function MemberSettings() return LDS_DB.settings.members end
+
+-- « il y a 3 j » à partir d'un nombre d'heures.
+local function Away(h)
+    h = tonumber(h)
+    if not h then return "hors ligne" end
+    if h < 1 then return "vu il y a moins d'1 h" end
+    if h < 24 then return "vu il y a " .. math.floor(h) .. " h" end
+    local d = math.floor(h / 24)
+    if d < 30 then return "vu il y a " .. d .. " j" end
+    if d < 365 then return "vu il y a " .. math.floor(d / 30) .. " mois" end
+    return "vu il y a plus d'un an"
+end
+
 local function BuildMembers(p)
-    p.kicker = Header(p, "Connectés maintenant", "Membres en ligne", -24)
+    p.kicker, p.title = Header(p, "Connectés maintenant", "Membres en ligne", -24)
     p.offset = 0
+    -- Interrupteur : afficher aussi les membres hors ligne.
+    local sw = Switch(p, "Afficher les hors ligne", nil,
+        function() return MemberSettings().showOffline end,
+        function(v) MemberSettings().showOffline = v; p.offset = 0 end)
+    sw:SetWidth(220); sw:SetPoint("TOPRIGHT", -36, -50)
     p.cols = {}
     for c = 1, 2 do
         p.cols[c] = {}
         for i = 1, MEMBER_ROWS do
             local r = CreateFrame("Frame", nil, p); r:SetSize(340, 26); r:SetPoint("TOPLEFT", 36 + (c - 1) * 370, -108 - (i - 1) * 28)
             local ln = Line(r); ln:SetPoint("BOTTOMLEFT"); ln:SetPoint("BOTTOMRIGHT")
-            r.nm = Text(r, "bold", 12, "ink"); r.nm:SetPoint("LEFT"); r.nm:SetWidth(150); r.nm:SetWordWrap(false)
-            r.info = Text(r, "body", 10, "muted", false, "RIGHT"); r.info:SetPoint("RIGHT"); r.info:SetWidth(186); r.info:SetWordWrap(false)
+            -- Petite icône : ce membre a l'addon (survol : sa version).
+            r.badge = CreateFrame("Frame", nil, r); r.badge:SetSize(14, 14); r.badge:SetPoint("LEFT", 0, 0)
+            r.badge:EnableMouse(true)
+            r.icon = r.badge:CreateTexture(nil, "ARTWORK"); r.icon:SetTexture(MEDIA .. "embleme-blanc"); r.icon:SetAllPoints()
+            Skin(function() local pl = Pal(); r.icon:SetVertexColor(pl.accent[1], pl.accent[2], pl.accent[3]) end)
+            r.badge:SetScript("OnEnter", function(self)
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                GameTooltip:AddLine("A l'addon Lien du Sang")
+                if self.version then GameTooltip:AddLine("Version " .. self.version, 1, 1, 1) end
+                GameTooltip:Show()
+            end)
+            r.badge:SetScript("OnLeave", function() GameTooltip:Hide() end)
+            r.nm = Text(r, "bold", 12, "ink"); r.nm:SetPoint("LEFT", 20, 0); r.nm:SetWidth(136); r.nm:SetWordWrap(false)
+            r.info = Text(r, "body", 10, "muted", false, "RIGHT"); r.info:SetPoint("RIGHT"); r.info:SetWidth(180); r.info:SetWordWrap(false)
             p.cols[c][i] = r
         end
     end
     p.empty = Text(p, "body", 12, "muted"); p.empty:SetPoint("TOPLEFT", 36, -112)
+    p.more = Text(p, "mono", 9, "muted"); p.more:SetPoint("BOTTOMLEFT", 36, 12)
+    -- Légende
+    p.legend = Text(p, "mono", 9, "muted", false, "RIGHT"); p.legend:SetPoint("BOTTOMRIGHT", -36, 12); p.legend:SetText(Upper("A l'addon"))
+    local li = p:CreateTexture(nil, "ARTWORK"); li:SetTexture(MEDIA .. "embleme-blanc"); li:SetSize(12, 12)
+    li:SetPoint("RIGHT", p.legend, "LEFT", -5, 0)
+    Skin(function() local pl = Pal(); li:SetVertexColor(pl.accent[1], pl.accent[2], pl.accent[3]) end)
     p:EnableMouseWheel(true)
     p:SetScript("OnMouseWheel", function(_, delta) p.offset = math.max(0, p.offset - delta * 2); LDS:Refresh() end)
 end
@@ -939,24 +976,45 @@ function LDS:Refresh()
 
     elseif current == "members" then
         local p = pages.members
-        local on = {}
-        for _, m in ipairs(r.members or {}) do if m.online then table.insert(on, m) end end
-        table.sort(on, function(a, b) if (a.rankIndex or 9) == (b.rankIndex or 9) then return a.name < b.name end return (a.rankIndex or 9) < (b.rankIndex or 9) end)
-        p.kicker:SetText(#on .. " CONNECTÉS SUR " .. (r.total or 0))
+        local showOff = MemberSettings().showOffline
+        local list, online, users = {}, 0, 0
+        for _, m in ipairs(r.members or {}) do
+            m.hasAddon, m.version = LDS:HasAddon(m.full or m.name)
+            if m.online then online = online + 1 end
+            if m.hasAddon then users = users + 1 end
+            if m.online or showOff then table.insert(list, m) end
+        end
+        -- En ligne d'abord (par rang), puis hors ligne (les plus récemment vus d'abord).
+        table.sort(list, function(a, b)
+            if a.online ~= b.online then return a.online end
+            if not a.online and (a.away or 1e9) ~= (b.away or 1e9) then return (a.away or 1e9) < (b.away or 1e9) end
+            if (a.rankIndex or 9) == (b.rankIndex or 9) then return a.name < b.name end
+            return (a.rankIndex or 9) < (b.rankIndex or 9)
+        end)
+        p.title:SetText(showOff and "Membres" or "Membres en ligne")
+        p.kicker:SetText(online .. " CONNECTÉS SUR " .. (r.total or 0) .. " · " .. users .. " AVEC L'ADDON")
         local per = MEMBER_ROWS * 2
-        p.offset = math.min(p.offset, math.max(0, #on - per))
+        p.offset = math.min(p.offset, math.max(0, #list - per))
         for c = 1, 2 do
             for i, row in ipairs(p.cols[c]) do
-                local m = on[p.offset + (c - 1) * MEMBER_ROWS + i]
+                local m = list[p.offset + (c - 1) * MEMBER_ROWS + i]
                 row:SetShown(m ~= nil)
                 if m then
+                    row.badge:SetShown(m.hasAddon and true or false)
+                    row.badge.version = m.version
                     row.nm:SetText(colored(m.name, m.classFile))
-                    row.info:SetText("niv. " .. (m.level or "?") .. " · " .. (m.class or "") .. " · " .. (m.zone or ""))
+                    if m.online then
+                        row.info:SetText("niv. " .. (m.level or "?") .. " · " .. (m.class or "") .. " · " .. (m.zone or ""))
+                    else
+                        row.info:SetText("niv. " .. (m.level or "?") .. " · " .. Away(m.away))
+                    end
+                    row:SetAlpha(m.online and 1 or .5)
                 end
             end
         end
-        p.empty:SetShown(#on == 0)
-        p.empty:SetText("Personne n'est connecté pour l'instant.")
+        p.more:SetText(#list > per and Upper("Molette pour voir la suite") or "")
+        p.empty:SetShown(#list == 0)
+        p.empty:SetText(r.members and "Personne n'est connecté pour l'instant." or "Chargement de la liste de guilde…")
     end
 end
 

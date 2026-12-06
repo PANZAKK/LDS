@@ -1,5 +1,12 @@
 # Lien du Sang <LDS>
 
+## 1.4.6
+**EN** — Members tab: a small emblem marks the members who have the addon (hover it to see their version), and a new "Show offline" switch lists offline members too, with when they were last seen.
+
+**FR**
+- Onglet Membres : un petit emblème indique les membres qui ont l'addon (survole-le pour voir leur version).
+- Nouvel interrupteur « Afficher les hors ligne » : les membres hors ligne apparaissent aussi, grisés, avec leur dernière connexion (« vu il y a 3 j »).
+
 ## 1.4.5
 **EN** — New title font: Pirata One, a very readable gothic font. Pick it in Look > Title font (New Rocker, Pirata One or Classic). Your previous choice is kept.
 

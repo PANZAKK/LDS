@@ -111,7 +111,7 @@ function LDS:ShareStats()
     LDS:CheckWeek()
     local s = LDS:CurrentStats()
     LDS:StoreBoard(s.full, s)
-    LDS:Send("ST", s.class, s.level, s.week, s.lvlW, s.hkW, s.hkT, s.secW, s.secT, s.deathsW, s.deathsT, s.ptsW, s.ptsT, LDS:Me())
+    LDS:Send("ST", s.class, s.level, s.week, s.lvlW, s.hkW, s.hkT, s.secW, s.secT, s.deathsW, s.deathsT, s.ptsW, s.ptsT, LDS:Me(), LDS.VERSION)
     -- Nouveau titre de Sang ?
     if lastTitle and lastTitle ~= s.title then
         LDS:Exploit("title", s.title, "devient " .. s.title .. " !")
