@@ -65,9 +65,14 @@ end
 ------------------------------------------------------------------------
 -- Fiche du personnage
 ------------------------------------------------------------------------
+-- Point de départ de la semaine pour les victoires : lu seulement quand le jeu a chargé les
+-- stats du personnage (sinon, à la connexion, il pourrait valoir 0 et toutes les victoires à vie
+-- compteraient pour la semaine).
+LDS.statsReady = false
+
 local function blank()
     return { week = LDS:WeekId(), bank = 0,
-             hkStart = lifetimeHK(), lvlStart = UnitLevel("player"),
+             hkStart = LDS.statsReady and lifetimeHK() or nil, lvlStart = UnitLevel("player"),
              secW = 0, secT = 0, deathsW = 0, deathsT = 0,
              renfortW = 0, renfortT = 0, orgW = 0, orgT = 0, signW = 0, signT = 0, levelsT = 0 }
 end
@@ -91,7 +96,7 @@ function LDS:CurrentStats()
     local c = LDS:Char()
     local hkT = lifetimeHK()
     local level = UnitLevel("player") or 0
-    local hkW = math.max(0, hkT - (c.hkStart or hkT))
+    local hkW = c.hkStart and math.max(0, hkT - c.hkStart) or 0
     local lvlW = math.max(0, level - (c.lvlStart or level))
     -- Temps : /played en direct ; en attendant la réponse du jeu, la dernière valeur connue.
     local pT = LDS:PlayedTotal()
@@ -119,7 +124,7 @@ function LDS:CheckWeek()
     local c = LDS:Char()
     local wk = LDS:WeekId()
     if c.week == wk then return end
-    c.week, c.hkStart, c.lvlStart = wk, lifetimeHK(), UnitLevel("player")
+    c.week, c.hkStart, c.lvlStart = wk, LDS.statsReady and lifetimeHK() or nil, UnitLevel("player")
     c.playedStart = LDS:PlayedTotal()   -- inconnu juste après la connexion : fixé à la réponse du jeu
     c.secW, c.deathsW, c.renfortW, c.orgW, c.signW = 0, 0, 0, 0, 0
 end
@@ -318,7 +323,8 @@ end
 -- Événements de jeu
 ------------------------------------------------------------------------
 local f = CreateFrame("Frame")
-LDS.SafeRegister(f, "PLAYER_LOGIN", "PLAYER_LEVEL_UP", "PLAYER_DEAD", "PLAYER_PVP_KILLS_CHANGED", "TIME_PLAYED_MSG")
+LDS.SafeRegister(f, "PLAYER_LOGIN", "PLAYER_LEVEL_UP", "PLAYER_DEAD", "PLAYER_PVP_KILLS_CHANGED", "TIME_PLAYED_MSG",
+                 "PLAYER_GUILD_UPDATE", "GUILD_ROSTER_UPDATE")
 
 -- Demande le /played sans l'afficher dans la discussion (les fenêtres de discussion
 -- ignorent la réponse le temps qu'elle arrive).
@@ -340,8 +346,28 @@ function LDS:RequestPlayed()
     C_Timer.After(10, unmuteChat)   -- sécurité si le jeu ne répond pas
 end
 
+-- Les stats du jeu sont chargées : on fixe les points de départ de la semaine qui manquaient.
+function LDS:StatsReady()
+    if LDS.statsReady then return end
+    LDS.statsReady = true
+    local c = LDS:Char()
+    if c.hkStart == nil then c.hkStart = lifetimeHK() end
+    if c.lvlStart == nil then c.lvlStart = UnitLevel("player") end
+end
+
+-- Annonce de connexion (une fois par session) : ses stats, puis la demande de celles de toute la guilde.
+function LDS:Announce()
+    if LDS.announced or not (IsInGuild() and LDS:IsMember()) then return end
+    LDS.announced = true
+    LDS:ShareStats()
+    LDS:Send("STREQ", "1")
+end
+
 f:SetScript("OnEvent", function(_, event, arg1)
-    if event == "PLAYER_LOGIN" then
+    if event == "PLAYER_GUILD_UPDATE" or event == "GUILD_ROSTER_UPDATE" then
+        if not LDS.announced and LDS.statsReady then LDS:Announce() end
+
+    elseif event == "PLAYER_LOGIN" then
         LDS:CheckWeek()
         C_Timer.After(3, function() LDS:RequestPlayed() end)
         -- Secours si le jeu ne donne pas le /played : temps connecté hors AFK, compté par minute.
@@ -353,9 +379,16 @@ f:SetScript("OnEvent", function(_, event, arg1)
             end
             local ch = LDS:Char(); ch.played = LDS:PlayedTotal() or ch.played
         end)
-        -- Première annonce, puis demande des stats de tous (avec relais des absents).
-        C_Timer.After(10, function()
-            if IsInGuild() and LDS:IsMember() then LDS:ShareStats(); LDS:Send("STREQ", "1") end
+        -- Stats du jeu prêtes au plus tard 20 s après la connexion (normalement dès la réponse au /played).
+        C_Timer.After(20, function() LDS:StatsReady() end)
+        -- Première annonce dès que possible (stats du jeu connues, guilde chargée), puis demande
+        -- des stats de tous avec relais des absents : le classement est rempli tout de suite,
+        -- même à la toute première installation.
+        local tries, tk = 0, nil
+        tk = C_Timer.NewTicker(3, function()
+            tries = tries + 1
+            if (LDS.statsReady or tries >= 4) then LDS:Announce() end
+            if LDS.announced or tries > 40 then tk:Cancel() end
         end)
         -- Battement : renvoie ses stats chaque minute si elles ont bougé (temps de jeu surtout).
         C_Timer.NewTicker(BEAT, function()
@@ -373,8 +406,9 @@ f:SetScript("OnEvent", function(_, event, arg1)
             -- on garde le temps déjà compté cette semaine.
             if not c.playedStart then c.playedStart = math.max(0, total - (c.secW or 0)) end
             c.played = total
+            LDS:StatsReady()
             if first then lastTitle = LDS:CurrentStats().title end
-            LDS:QueueShare(1)
+            if LDS.announced then LDS:QueueShare(1) else LDS:Announce() end
         end
         C_Timer.After(.5, unmuteChat)
 
