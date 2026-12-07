@@ -242,17 +242,17 @@ footer a{color:#cfc4c2}
       </div>
     </div>
     <div class="cats" role="group" aria-label="Catégorie">
-      <button type="button" data-key="pts" aria-pressed="true">Points de Sang</button>
-      <button type="button" data-key="lvl" aria-pressed="false">Montée</button>
-      <button type="button" data-key="hk" aria-pressed="false">Chasseur</button>
-      <button type="button" data-key="sec" aria-pressed="false">Fidèle</button>
-      <button type="button" data-key="deaths" aria-pressed="false">Lanterne rouge</button>
+      <button type="button" data-key="pts" aria-pressed="true">Général</button>
+      <button type="button" data-key="lvl" aria-pressed="false">Leveling</button>
+      <button type="button" data-key="hk" aria-pressed="false">PvP</button>
+      <button type="button" data-key="sec" aria-pressed="false">Temps de jeu</button>
+      <button type="button" data-key="deaths" aria-pressed="false">Morts</button>
     </div>
     <p class="c-desc" id="c-desc"></p>
     <div id="c-body"></div>
     <div class="legend">
-      <div><b>Points de Sang</b>Niveau gagné 20 · victoire honorable 1 · heure de jeu 5 · renfort 10 · sortie organisée 15 · inscription 5. Remise à zéro chaque lundi.</div>
-      <div><b>Titres</b>Recrue de sang, puis Lame (100 pts), Croc (400), Écorcheur (1 000) et Champion du Sang (2 500), sur le total.</div>
+      <div><b>Général</b>Niveau gagné 20 · victoire honorable 1 · heure de jeu 5 · renfort 10 · sortie organisée 15 · inscription 5. Semaine : remise à zéro chaque lundi. Total : depuis la création du personnage.</div>
+      <div><b>Titres</b>Recrue de sang, puis Lame (500 pts), Croc (1 500), Écorcheur (4 000) et Champion du Sang (10 000), sur le total.</div>
       <div><b>Qui est classé</b>Les membres qui ont installé l'addon LDS. Les données arrivent après un /reload ou une déconnexion.</div>
     </div>
     <p class="updated" id="c-maj"></p>
@@ -348,11 +348,11 @@ const CLASSES = {
   DEMONHUNTER:["Chasseur de démons","#B54FE0"], EVOKER:["Évocateur","#33B79F"]
 };
 const DESC = {
-  pts:"Score général : niveaux, victoires honorables, temps de jeu, renforts et sorties.",
-  lvl:"Niveaux gagnés sur la période. En total : niveau actuel du personnage.",
-  hk:"Victoires honorables.",
-  sec:"Temps de jeu, hors AFK.",
-  deaths:"Nombre de morts."
+  pts:"Classement général : niveaux, victoires PvP, heures de jeu, renforts et sorties.",
+  lvl:"Niveaux gagnés cette semaine. En total : le niveau actuel du personnage.",
+  hk:"Victoires honorables : joueurs ennemis tués en PvP.",
+  sec:"Temps de jeu du personnage, le même que la commande /played.",
+  deaths:"Nombre de morts, en PvP comme en PvE."
 };
 const UNIT = {pts:"pts", lvl:"niv.", hk:"VH", sec:"", deaths:""};
 let DATA = null, key = "pts", period = "semaine";

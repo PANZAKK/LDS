@@ -182,12 +182,15 @@
       <dt><code>/lds aide [note]</code></dt><dd>Appelle la guilde à l'aide là où tu es. La note est facultative.</dd>
       <dt><code>/lds msg [texte]</code></dt><dd>Envoie un message dans le chat de guilde, transmis aussi au Discord.</dd>
       <dt><code>/lds classement</code></dt><dd>Ouvre directement le classement.</dd>
+      <dt><code>/lds honneur</code></dt><dd>Ouvre le tableau d'honneur et réaffiche le bilan de la semaine passée.</dd>
+      <dt><code>/lds objectif</code></dt><dd>Affiche l'objectif de la guilde. Officiers : <code>/lds objectif pvp 500</code> (ou <code>general</code>, <code>leveling</code>, <code>temps</code> en heures) le change pour la semaine.</dd>
       <dt><code>/lds alertes on</code> · <code>off</code></dt><dd>Active ou coupe les alertes de la guilde.</dd>
       <dt><code>/lds son</code></dt><dd>Active ou coupe le son des alertes.</dd>
       <dt><code>/lds transparent</code></dt><dd>Active ou coupe le mode transparent de la fenêtre.</dd>
       <dt><code>/lds options</code></dt><dd>Ouvre les réglages d'apparence.</dd>
       <dt><code>/lds discord</code> · <code>site</code></dt><dd>Affiche le lien à copier.</dd>
       <dt><code>/lds sync</code></dt><dd>Redemande la liste des sorties aux membres connectés.</dd>
+      <dt><code>/lds perf</code></dt><dd>Affiche la mémoire utilisée par l'addon.</dd>
       <dt><code>/lds debug</code></dt><dd>Affiche des infos de diagnostic.</dd>
       <dt><code>/lds ?</code></dt><dd>Rappelle la liste des commandes dans le chat.</dd>
     </dl>
@@ -204,28 +207,28 @@
       <div class="card"><h3>Sorties</h3><p style="margin:0">Publier une sortie PvP ou PvE et s'y inscrire.</p></div>
       <div class="card"><h3>Alertes</h3><p style="margin:0">Le grand bouton « Prévenir la guilde », tes réglages d'alertes et les dernières alertes reçues.</p></div>
       <div class="card"><h3>Membres</h3><p style="margin:0">Qui est connecté, avec le niveau, la classe et la zone. Un petit emblème marque ceux qui ont l'addon. L'interrupteur « Afficher les hors ligne » montre aussi les absents et leur dernière connexion.</p></div>
-      <div class="card"><h3>Apparence</h3><p style="margin:0">Thème papier ou nuit, couleur au choix (trois rouges, or, vert, bleu ou violet), police des titres (New Rocker, Pirata One ou Classique), taille, mode transparent et son opacité. « Réglages par défaut » remet tout comme au début.</p></div>
+      <div class="card"><h3>Apparence</h3><p style="margin:0">Thème papier ou nuit, couleur au choix (trois rouges, or, vert, bleu ou violet), police des titres (New Rocker, Pirata One ou Classique), taille, mode transparent et son opacité. Les animations (ouverture, contour animé de la fenêtre, onglets, classement, alertes) s'activent ou se coupent une par une. « Réglages par défaut » remet tout comme au début.</p></div>
     </div>
   </section>
 
   <section id="classements">
     <h2>Classements</h2>
-    <p class="sub">La semaine commence le lundi à 1 h du matin (2 h en été, heure de Paris). L'onglet « Total » compte depuis l'installation de l'addon.</p>
+    <p class="sub">La semaine commence le lundi à 1 h du matin (2 h en été, heure de Paris). En « Total », tout compte depuis la création du personnage, même avant l'installation de l'addon (Leveling montre le niveau actuel). Les chiffres se mettent à jour en direct : un changement arrive chez les autres membres en une ou deux secondes, le temps de jeu à la minute près, et un membre qui se connecte reçoit aussi les stats des absents.</p>
     <div class="grid" style="margin-bottom:18px">
-      <div class="card"><h3>Points de Sang</h3><p style="margin:0">Le score général, détaillé ci-dessous.</p></div>
-      <div class="card"><h3>Montée</h3><p style="margin:0">Les niveaux gagnés dans la semaine. En total : le niveau actuel.</p></div>
-      <div class="card"><h3>Chasseur</h3><p style="margin:0">Les victoires honorables (joueurs ennemis tués en PvP).</p></div>
-      <div class="card"><h3>Fidèle</h3><p style="margin:0">Le temps de jeu, sans compter le temps passé AFK.</p></div>
-      <div class="card"><h3>Lanterne rouge</h3><p style="margin:0">Le nombre de morts. Pour rire, pas pour se vanter.</p></div>
+      <div class="card"><h3>Général</h3><p style="margin:0">Le score général, détaillé ci-dessous.</p></div>
+      <div class="card"><h3>Leveling</h3><p style="margin:0">Les niveaux gagnés dans la semaine. En total : le niveau actuel du personnage.</p></div>
+      <div class="card"><h3>PvP</h3><p style="margin:0">Les victoires honorables (joueurs ennemis tués en PvP).</p></div>
+      <div class="card"><h3>Temps de jeu</h3><p style="margin:0">Le temps de jeu officiel du personnage, le même que la commande /played.</p></div>
+      <div class="card"><h3>Morts</h3><p style="margin:0">Le nombre de morts, en PvP comme en PvE. Pour rire, pas pour se vanter.</p></div>
     </div>
     <table>
-      <caption class="k" style="text-align:left;caption-side:top;padding:0 0 8px">Comment on gagne des Points de Sang</caption>
+      <caption class="k" style="text-align:left;caption-side:top;padding:0 0 8px">Comment on gagne des points (classement Général)</caption>
       <thead><tr><th scope="col">Action</th><th scope="col" style="text-align:right">Points</th></tr></thead>
       <tbody>
         <tr><td>Gagner un niveau</td><td class="n">20</td></tr>
         <tr><td>Sortie organisée</td><td class="n">15</td></tr>
         <tr><td>Répondre « J'arrive » à une alerte</td><td class="n">10</td></tr>
-        <tr><td>Heure de jeu (hors AFK)</td><td class="n">5</td></tr>
+        <tr><td>Heure de jeu</td><td class="n">5</td></tr>
         <tr><td>Inscription à une sortie</td><td class="n">5</td></tr>
         <tr><td>Victoire honorable</td><td class="n">1</td></tr>
       </tbody>
@@ -235,13 +238,19 @@
       <thead><tr><th scope="col">Titre</th><th scope="col" style="text-align:right">À partir de</th></tr></thead>
       <tbody>
         <tr><td>Recrue de sang</td><td class="n">0</td></tr>
-        <tr><td>Lame</td><td class="n">100</td></tr>
-        <tr><td>Croc</td><td class="n">400</td></tr>
-        <tr><td>Écorcheur</td><td class="n">1 000</td></tr>
-        <tr><td>Champion du Sang</td><td class="n">2 500</td></tr>
+        <tr><td>Lame</td><td class="n">500</td></tr>
+        <tr><td>Croc</td><td class="n">1 500</td></tr>
+        <tr><td>Écorcheur</td><td class="n">4 000</td></tr>
+        <tr><td>Champion du Sang</td><td class="n">10 000</td></tr>
       </tbody>
     </table>
     <p style="margin:16px 0 0">Les exploits sont annoncés à la guilde : un nouveau titre, et chaque palier de 10 niveaux jusqu'au niveau maximum.</p>
+    <div class="grid" style="margin-top:18px">
+      <div class="card"><h3>Tableau d'honneur</h3><p style="margin:0">Bouton « Honneur » du Classement : le 1er de chaque catégorie, semaine après semaine (12 semaines gardées). Survole un nom pour voir tout le podium. Le lundi, à ta première connexion, le bilan de la semaine passée s'affiche dans le chat.</p></div>
+      <div class="card"><h3>Objectif de la guilde</h3><p style="margin:0">Sur l'Accueil, une barre commune qui se remplit en direct avec les chiffres de toute la guilde (par défaut 2 000 points au Général). Les officiers le changent avec <code>/lds objectif</code>.</p></div>
+      <div class="card"><h3>Petites notifications</h3><p style="margin:0">« Zul te dépasse en PvP », « Tu dépasses Zul : tu es 1er », objectif atteint… Au plus une par catégorie toutes les 5 minutes. Réglage « Notifications du classement » dans l'onglet Alertes.</p></div>
+      <div class="card"><h3>Ton prochain titre</h3><p style="margin:0">Sur l'Accueil, sous l'objectif : ton titre actuel et les points qui manquent pour le suivant.</p></div>
+    </div>
   </section>
 
   <section id="alertes">
@@ -283,7 +292,7 @@
 
   <section id="maj">
     <h2>Mises à jour</h2>
-    <p class="sub">La version installée s'affiche dans le chat à chaque connexion.</p>
+    <p class="sub">La version installée s'affiche dans le chat à chaque connexion. Quand un membre a une version plus récente que la tienne, l'addon te prévient dans le chat et sur l'Accueil.</p>
     <ul>
       <li><b>Installateur :</b> relance <code>INSTALLER-LDS.bat</code>, il installe toujours la dernière version. Le jeu peut rester ouvert, tape ensuite <code>/reload</code>.</li>
       <li><b>Appli CurseForge :</b> si tu y as installé l'addon, elle le met à jour toute seule.</li>
