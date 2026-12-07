@@ -76,6 +76,69 @@ function LDS:Repaint()
 end
 
 ------------------------------------------------------------------------
+-- Animations (réglables une par une dans l'onglet Apparence)
+-- Elles passent toutes par les groupes d'animation du jeu : rien ne tourne en Lua à chaque image.
+------------------------------------------------------------------------
+-- kind : "Open" (fenêtre), "Tabs" (onglets), "Bars" (classement), "Alerts" (alertes).
+local function AnimOn(kind)
+    local lk = Look()
+    return lk.anim and lk["anim" .. kind] ~= false
+end
+LDS.AnimOn = AnimOn
+
+local function SetScaleAnim(a, fx, fy, tx, ty)
+    if a.SetScaleFrom then a:SetScaleFrom(fx, fy); a:SetScaleTo(tx, ty)
+    elseif a.SetFromScale then a:SetFromScale(fx, fy); a:SetToScale(tx, ty) end
+end
+
+-- Apparition en fondu, avec un léger zoom si « zoom » est donné.
+local function FadeIn(region, dur, delay, zoom)
+    local g = region.fadeIn
+    if not g then
+        g = region:CreateAnimationGroup()
+        local a = g:CreateAnimation("Alpha"); a:SetFromAlpha(0); a:SetToAlpha(1); a:SetSmoothing("OUT")
+        g.alpha = a
+        if zoom then
+            local sc = g:CreateAnimation("Scale"); SetScaleAnim(sc, zoom, zoom, 1, 1); sc:SetSmoothing("OUT"); g.scale = sc
+        end
+        if g.SetToFinalAlpha then g:SetToFinalAlpha(true) end
+        g:SetScript("OnFinished", function() region:SetAlpha(1) end)
+        g:SetScript("OnStop", function() region:SetAlpha(1) end)
+        region.fadeIn = g
+    end
+    g:Stop()
+    g.alpha:SetDuration(dur); g.alpha:SetStartDelay(delay or 0)
+    if g.scale then g.scale:SetDuration(dur); g.scale:SetStartDelay(delay or 0) end
+    region:SetAlpha(0)
+    g:Play()
+end
+
+-- Disparition en fondu, puis la fenêtre se cache.
+local function FadeOutHide(frame, dur)
+    local g = frame.fadeOut
+    if not g then
+        g = frame:CreateAnimationGroup()
+        local a = g:CreateAnimation("Alpha"); a:SetFromAlpha(1); a:SetToAlpha(0); a:SetDuration(dur); a:SetSmoothing("IN")
+        if g.SetToFinalAlpha then g:SetToFinalAlpha(true) end
+        g:SetScript("OnFinished", function() frame:Hide(); frame:SetAlpha(1) end)
+        frame.fadeOut = g
+    end
+    g:Stop(); g:Play()
+end
+
+-- Barre de classement qui se remplit depuis la gauche.
+local function GrowBar(tex)
+    local g = tex.grow
+    if not g then
+        g = tex:CreateAnimationGroup()
+        local sc = g:CreateAnimation("Scale"); SetScaleAnim(sc, .02, 1, 1, 1)
+        sc:SetOrigin("LEFT", 0, 0); sc:SetDuration(.45); sc:SetSmoothing("OUT")
+        tex.grow = g
+    end
+    g:Stop(); g:Play()
+end
+
+------------------------------------------------------------------------
 -- Polices
 ------------------------------------------------------------------------
 local FONTS = {
@@ -407,6 +470,15 @@ function LDS:ShowAlertPopup(a)
         popup:SetScript("OnDragStop", function(self) self:StopMovingOrSizing(); if self.SetUserPlaced then self:SetUserPlaced(false) end end)
         Background(popup); Border(popup, "ink")
         local bar = Fill(popup, "ARTWORK", "accent"); bar:SetPoint("TOPLEFT"); bar:SetPoint("TOPRIGHT"); bar:SetHeight(5)
+        -- Bordure de couleur qui clignote trois fois à l'arrivée de l'alerte.
+        popup.glow = CreateFrame("Frame", nil, popup)
+        popup.glow:SetPoint("TOPLEFT", -3, 3); popup.glow:SetPoint("BOTTOMRIGHT", 3, -3)
+        Border(popup.glow, "accent", false, 3); popup.glow:SetAlpha(0)
+        popup.pulse = popup.glow:CreateAnimationGroup()
+        for i = 1, 3 do
+            local up = popup.pulse:CreateAnimation("Alpha"); up:SetFromAlpha(0); up:SetToAlpha(1); up:SetDuration(.28); up:SetOrder(i * 2 - 1)
+            local dn = popup.pulse:CreateAnimation("Alpha"); dn:SetFromAlpha(1); dn:SetToAlpha(0); dn:SetDuration(.28); dn:SetOrder(i * 2)
+        end
         local emb = popup:CreateTexture(nil, "ARTWORK"); emb:SetTexture(MEDIA .. "embleme-blanc"); emb:SetSize(64, 64); emb:SetPoint("TOPRIGHT", -16, -18)
         Skin(function() local p = Pal(); emb:SetVertexColor(p.accent[1], p.accent[2], p.accent[3], .9) end)
 
@@ -459,7 +531,10 @@ function LDS:ShowAlertPopup(a)
     popup.go:SetScript("OnClick", function() LDS:OnMyWay(a); popup:Hide() end)
     popup.map:SetScript("OnClick", function() LDS:ShowOnMap(a) end)
     popup.map:SetShown(tonumber(a.mapID) ~= nil and tonumber(a.x) ~= nil)
-    if Look().anim and UIFrameFadeIn then UIFrameFadeIn(popup, .2, 0, 1) end
+    if AnimOn("Alerts") then
+        FadeIn(popup, .22, 0, .94)
+        popup.pulse:Stop(); popup.pulse:Play()
+    end
     C_Timer.After(45, function() if popup.alert == a then popup:Hide() end end)
 end
 
@@ -468,6 +543,20 @@ end
 ------------------------------------------------------------------------
 local W, H, HEAD = 780, 540, 58
 local main, nav, pages = nil, {}, {}
+
+-- Plusieurs messages arrivent souvent à la suite (stats de toute la guilde) : on regroupe
+-- les demandes de rafraîchissement en un seul, et rien n'est calculé fenêtre fermée.
+local RefreshNow
+local refreshQueued = false
+function LDS:WindowShown() return main ~= nil and main:IsShown() end
+function LDS:Refresh()
+    if not main or not main:IsShown() or refreshQueued then return end
+    refreshQueued = true
+    C_Timer.After(.15, function()
+        refreshQueued = false
+        if main and main:IsShown() then RefreshNow() end
+    end)
+end
 local current = "home"
 
 local TABS = {
@@ -483,10 +572,13 @@ local function ShowTab(key)
     if not LDS:IsMember() then key = "gate"
     elseif key == "gate" or not pages[key] then key = LDS.lastTab or "home" end
     if key ~= "gate" then LDS.lastTab = key end
+    local prev = current
     current = key
     for k, p in pairs(pages) do p:SetShown(k == key) end
     for k, b in pairs(nav) do b.active = (k == key); b:SetShown(key ~= "gate"); b:Paint() end
-    LDS:Refresh()
+    if key ~= "rank" and pages.rank then pages.rank.animSig = nil end
+    if prev ~= key and pages[key] and main and main:IsShown() and AnimOn("Tabs") then FadeIn(pages[key], .16) end
+    if RefreshNow then RefreshNow() end
 end
 LDS.ShowTab = function(_, key) ShowTab(key) end
 
@@ -594,9 +686,19 @@ end
 -- CLASSEMENT -----------------------------------------------------------
 local RANK_ROWS = 6
 local DESC = {
-    pts = "Score général : niveaux, victoires honorables, temps de jeu, renforts et sorties.",
-    lvl = "Niveaux gagnés sur la période. En total : niveau actuel du personnage.",
-    hk = "Victoires honorables.", sec = "Temps de jeu, hors AFK.", deaths = "Nombre de morts.",
+    pts = "Score général : niveaux, victoires PvP, temps de jeu, renforts et sorties.",
+    lvl = "Niveaux gagnés cette semaine. En total : le niveau actuel du personnage.",
+    hk = "Victoires honorables : joueurs ennemis tués en PvP.",
+    sec = "Temps passé en jeu, sans compter le temps AFK.",
+    deaths = "Nombre de morts, en PvP comme en PvE.",
+}
+-- Ce que « Total » veut dire pour chaque catégorie.
+local TOTAL_KICKER = {
+    pts = "DEPUIS L'INSTALLATION DE L'ADDON",
+    lvl = "NIVEAU ACTUEL DU PERSONNAGE",
+    hk = "DEPUIS LA CRÉATION DU PERSONNAGE",
+    sec = "DEPUIS L'INSTALLATION DE L'ADDON",
+    deaths = "DEPUIS L'INSTALLATION DE L'ADDON",
 }
 local function fmtValue(key, v)
     v = tonumber(v) or 0
@@ -613,15 +715,15 @@ local function BuildRank(p)
     Border(seg, "line", true)
     p.segW = Button(seg, "Semaine", 88, 26, "chip", true); p.segW:SetPoint("LEFT", 4, 0)
     p.segT = Button(seg, "Total", 88, 26, "chip", true); p.segT:SetPoint("LEFT", p.segW, "RIGHT", 0, 0)
-    p.segW:SetScript("OnClick", function() p.period = "W"; p.offset = 0; LDS:Refresh() end)
-    p.segT:SetScript("OnClick", function() p.period = "T"; p.offset = 0; LDS:Refresh() end)
+    p.segW:SetScript("OnClick", function() p.period = "W"; p.offset = 0; RefreshNow() end)
+    p.segT:SetScript("OnClick", function() p.period = "T"; p.offset = 0; RefreshNow() end)
 
     p.cats = {}
     local prev
     for _, b in ipairs(LDS.BOARDS) do
         local cb = Button(p, b.label, b.key == "pts" and 120 or (b.key == "deaths" and 118 or 92), 30, "chip", true)
         cb:SetPoint("TOPLEFT", prev or p, prev and "TOPRIGHT" or "TOPLEFT", prev and 6 or 36, prev and 0 or -96)
-        cb:SetScript("OnClick", function() p.key = b.key; p.offset = 0; LDS:Refresh() end)
+        cb:SetScript("OnClick", function() p.key = b.key; p.offset = 0; RefreshNow() end)
         p.cats[b.key], prev = cb, cb
     end
     p.desc = Text(p, "body", 11, "muted", true); p.desc:SetPoint("TOPLEFT", 36, -136); p.desc:SetWidth(560)
@@ -674,7 +776,7 @@ local function BuildRank(p)
     p.more = Text(p, "mono", 9, "muted", true, "RIGHT"); p.more:SetPoint("BOTTOMRIGHT", -36, 14)
 
     p:EnableMouseWheel(true)
-    p:SetScript("OnMouseWheel", function(_, delta) p.offset = math.max(0, p.offset - delta); LDS:Refresh() end)
+    p:SetScript("OnMouseWheel", function(_, delta) p.offset = math.max(0, p.offset - delta); RefreshNow() end)
 end
 
 -- SORTIES --------------------------------------------------------------
@@ -721,7 +823,7 @@ local function BuildEvents(p)
     p.empty = Text(p, "body", 12, "muted"); p.empty:SetPoint("TOPLEFT", 36, -180); p.empty:SetWidth(600)
     p.more = Text(p, "mono", 9, "muted", false, "RIGHT"); p.more:SetPoint("BOTTOMRIGHT", -36, 12)
     p:EnableMouseWheel(true)
-    p:SetScript("OnMouseWheel", function(_, delta) p.offset = math.max(0, p.offset - delta); LDS:Refresh() end)
+    p:SetScript("OnMouseWheel", function(_, delta) p.offset = math.max(0, p.offset - delta); RefreshNow() end)
 end
 
 -- ALERTES --------------------------------------------------------------
@@ -825,7 +927,7 @@ local function BuildMembers(p)
     li:SetPoint("RIGHT", p.legend, "LEFT", -5, 0)
     Skin(function() local pl = Pal(); li:SetVertexColor(pl.accent[1], pl.accent[2], pl.accent[3]) end)
     p:EnableMouseWheel(true)
-    p:SetScript("OnMouseWheel", function(_, delta) p.offset = math.max(0, p.offset - delta * 2); LDS:Refresh() end)
+    p:SetScript("OnMouseWheel", function(_, delta) p.offset = math.max(0, p.offset - delta * 2); RefreshNow() end)
 end
 
 -- APPARENCE ------------------------------------------------------------
@@ -846,28 +948,36 @@ local function BuildLook(p)
 
     Switch(right, "Mode transparent", "Le jeu reste visible derrière la fenêtre.",
         function() return L().transparent end, function(v) L().transparent = v end):SetPoint("TOPLEFT", 0, 0)
-    Switch(right, "Bouton sur la minicarte", "Clic gauche : ouvrir. Clic droit : prévenir la guilde.",
-        function() return L().minimapButton end, function(v) L().minimapButton = v end):SetPoint("TOPLEFT", 0, -50)
-    Switch(right, "Verrouiller la fenêtre", "Empêche de la déplacer par erreur.",
-        function() return L().lock end, function(v) L().lock = v end):SetPoint("TOPLEFT", 0, -100)
-    Switch(right, "Animations", "Fondu à l'ouverture et sur les alertes.",
-        function() return L().anim end, function(v) L().anim = v end):SetPoint("TOPLEFT", 0, -150)
+    Switch(right, "Bouton sur la minicarte", nil,
+        function() return L().minimapButton end, function(v) L().minimapButton = v end):SetPoint("TOPLEFT", 0, -46)
+    Switch(right, "Verrouiller la fenêtre", nil,
+        function() return L().lock end, function(v) L().lock = v end):SetPoint("TOPLEFT", 0, -74)
+    local sep = Line(right); sep:SetPoint("TOPLEFT", 0, -106); sep:SetPoint("TOPRIGHT", 0, -106)
+    Switch(right, "Animations", "Toutes les animations de l'interface.",
+        function() return L().anim end, function(v) L().anim = v end):SetPoint("TOPLEFT", 0, -116)
+    local y = -158
+    for _, a in ipairs({ { "animOpen", "Ouverture de la fenêtre" }, { "animTabs", "Changement d'onglet" },
+                         { "animBars", "Barres et podium du classement" }, { "animAlerts", "Alertes qui clignotent" } }) do
+        local sw = Switch(right, a[2], nil, function() return L()[a[1]] ~= false end, function(v) L()[a[1]] = v end)
+        sw.disabledFn = function() return not L().anim end
+        sw:SetPoint("TOPLEFT", 14, y); sw:SetWidth(316); y = y - 26
+    end
 
-    local reset = Button(right, "Réglages par défaut", 180, 32, "ghost"); reset:SetPoint("TOPLEFT", 0, -208)
+    local reset = Button(right, "Réglages par défaut", 180, 32, "ghost"); reset:SetPoint("TOPLEFT", 0, -276)
     reset:SetScript("OnClick", function()
         LDS_DB.settings.look = CopyTable(LDS.DEFAULTS.settings.look)
         local l = L()
         p.scale.slider:SetValue(l.scale); p.alpha.slider:SetValue(l.transAlpha)
         LDS:Repaint()
     end)
-    local where = Text(right, "body", 10, "muted"); where:SetPoint("TOPLEFT", 0, -254); where:SetWidth(320)
+    local where = Text(right, "body", 10, "muted"); where:SetPoint("TOPLEFT", 0, -318); where:SetWidth(320)
     where:SetText("Réglages enregistrés pour tout ton compte. Les alertes se règlent dans l'onglet Alertes. Raccourci : /lds options.")
 end
 
 ------------------------------------------------------------------------
 -- Rafraîchissement des données
 ------------------------------------------------------------------------
-function LDS:Refresh()
+RefreshNow = function()
     if not main or not main:IsShown() then return end
     if current ~= "gate" and not LDS:IsMember() then return ShowTab("gate") end
     if current == "gate" and LDS:IsMember() then return ShowTab(LDS.lastTab or "home") end
@@ -893,11 +1003,15 @@ function LDS:Refresh()
         for k, cb in pairs(p.cats) do cb.active = (k == p.key); cb:Paint() end
         p.desc:SetText(DESC[p.key])
         local start = 345600 + LDS:WeekId() * 604800
-        p.kicker:SetText(p.period == "W" and ("SEMAINE DU " .. date("%d/%m", start) .. " AU " .. date("%d/%m", start + 6 * 86400)) or "DEPUIS L'INSTALLATION DE L'ADDON")
+        p.kicker:SetText(p.period == "W" and ("SEMAINE DU " .. date("%d/%m", start) .. " AU " .. date("%d/%m", start + 6 * 86400)) or TOTAL_KICKER[p.key])
 
         local list = LDS:Ranking(p.key, p.period)
         if p.period == "W" then local f = {}; for _, e in ipairs(list) do if e.value > 0 then table.insert(f, e) end end; list = f end
         local max = 1; for _, e in ipairs(list) do max = math.max(max, e.value) end
+        -- Animation seulement quand on change de catégorie ou de période, pas à chaque mise à jour.
+        local sig = p.key .. p.period
+        local animate = p.animSig ~= sig and AnimOn("Bars")
+        p.animSig = sig
         for i, c in ipairs(p.pods) do
             local e = list[i]
             c:SetShown(e ~= nil)
@@ -906,6 +1020,7 @@ function LDS:Refresh()
                 c.nm:SetText(colored(e.name, e.class))
                 c.meta:SetText(className(e.class) .. " niv. " .. (e.level or "?") .. " · " .. (e.title or ""))
                 c.vl:SetText(fmtValue(p.key, e.value))
+                if animate then FadeIn(c, .28, (i - 1) * .07) end
             end
         end
         p.offset = math.min(p.offset, math.max(0, #list - RANK_ROWS))
@@ -921,6 +1036,7 @@ function LDS:Refresh()
                 row.meta:SetText(className(e.class) .. " niv. " .. (e.level or "?"))
                 row.ttl:SetText(Upper(e.title))
                 row.bar:SetWidth(math.max(4, 200 * e.value / max))
+                if animate then GrowBar(row.bar) end
                 row.vl:SetText(fmtValue(p.key, e.value))
             end
         end
@@ -1022,10 +1138,9 @@ end
 -- Construction
 ------------------------------------------------------------------------
 function LDS:ApplyWindowLook()
-    if not main then return end
     local L = Look()
-    main:SetScale(L.scale or 1)
     if LDS.minimapButton then LDS.minimapButton:SetShown(L.minimapButton and true or false) end
+    if main then main:SetScale(L.scale or 1) end
 end
 
 function LDS:BuildUI()
@@ -1077,27 +1192,40 @@ function LDS:BuildUI()
     for _, t in ipairs(TABS) do builders[t[1]](NewPage(t[1], t.dark)) end
     BuildGate(NewPage("gate"))
 
-    main:SetScript("OnShow", function() LDS:Freshen(); LDS:Refresh() end)
-    -- Tant que la fenêtre est ouverte : affichage rafraîchi toutes les 5 s, liste de guilde
-    -- toutes les 20 s, stats des autres membres redemandées chaque minute.
-    local tick, tickRoster = 0, 0
-    main:SetScript("OnUpdate", function(_, elapsed)
-        tick, tickRoster = tick + elapsed, tickRoster + elapsed
-        if tickRoster >= 20 then tickRoster = 0; LDS:Freshen() end
-        if tick >= 5 then tick = 0; LDS:Refresh() end
+    main:SetScript("OnShow", function()
+        LDS:SnapshotRosterIfDirty()
+        LDS:Freshen()
+        RefreshNow()
     end)
+    main:SetScript("OnHide", function() if pages.rank then pages.rank.animSig = nil end end)
+    -- Fenêtre ouverte : les nouvelles infos s'affichent dès qu'elles arrivent (messages de la
+    -- guilde). En plus, toutes les 30 s : liste de guilde redemandée et heures mises à jour.
+    local tick = 0
+    main:SetScript("OnUpdate", function(_, elapsed)
+        tick = tick + elapsed
+        if tick >= 30 then tick = 0; LDS:Freshen(); LDS:Refresh() end
+    end)
+    LDS:BuildShell()
+    ShowTab("home")
+end
+
+-- Au chargement, seulement le bouton de minicarte et l'entrée dans les options du jeu.
+function LDS:BuildShell()
     LDS:BuildMinimap()
     LDS:BuildSettingsPanel()
     LDS:ApplyWindowLook()
-    ShowTab("home")
 end
 
 function LDS:Toggle()
     if not main then LDS:BuildUI() end
-    if main:IsShown() then
-        main:Hide()
+    local closing = main.fadeOut and main.fadeOut:IsPlaying()
+    if main:IsShown() and not closing then
+        if AnimOn("Open") then FadeOutHide(main, .12) else main:Hide() end
     else
-        if Look().anim and UIFrameFadeIn then UIFrameFadeIn(main, .15, 0, 1) else main:Show() end
+        if main.fadeOut then main.fadeOut:Stop() end
+        main:SetAlpha(1)
+        main:Show()
+        if AnimOn("Open") then FadeIn(main, .18, 0, .97) end
         ShowTab(current)
     end
 end

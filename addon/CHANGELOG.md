@@ -1,5 +1,15 @@
 # Lien du Sang <LDS>
 
+## 1.5.0
+**EN** — Lighter: the big window is only built the first time you open it, refreshes are grouped and nothing is computed while it is closed, and the guild roster is only read when needed. Clearer leaderboard names (Blood Points, Levels, PvP Wins, Time Played, Deaths), and "Total" now says what it counts for each category. New animations (window, tabs, leaderboard bars and podium, alerts), each one can be turned on or off in the Look tab. New command: /lds perf.
+
+**FR**
+- Plus léger : la grande fenêtre n'est construite qu'à sa première ouverture, les mises à jour de l'affichage sont regroupées et rien n'est calculé fenêtre fermée, et la liste de guilde n'est relue que quand c'est utile.
+- Catégories renommées : Points de Sang, Niveaux, Victoires PvP, Temps de jeu, Morts.
+- « Total » indique maintenant ce qu'il compte pour chaque catégorie : depuis l'installation de l'addon, depuis la création du personnage, ou le niveau actuel.
+- Nouvelles animations : ouverture et fermeture de la fenêtre, changement d'onglet, barres et podium du classement, alertes qui clignotent. Chacune s'active ou se coupe dans l'onglet Apparence.
+- Nouvelle commande : /lds perf (mémoire utilisée par l'addon).
+
 ## 1.4.7
 **EN** — Faster updates: your stats reach the guild a few seconds after a kill, a death, a level or a sign-up (instead of every 10 minutes), and every 2 minutes otherwise. While the window is open, it refreshes every 5 seconds, the guild roster every 20 seconds, and other members are asked for their latest stats once a minute.
 

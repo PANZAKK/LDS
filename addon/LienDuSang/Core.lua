@@ -4,7 +4,7 @@
 local ADDON, LDS = ...
 _G.LDS = LDS
 
-LDS.VERSION  = "1.4.7"
+LDS.VERSION  = "1.5.0"
 LDS.PREFIX   = "LDS"
 LDS.DISCORD  = "https://discord.gg/GhUZHfQtsp"
 LDS.SITE     = "https://panzakk.github.io/LDS/"
@@ -180,11 +180,11 @@ LDS.RequestRoster = requestRoster
 
 -- Fenêtre ouverte : liste de guilde redemandée et stats des autres membres réclamées
 -- (au plus une demande par minute), pour afficher des chiffres frais.
-local lastAsk = -60
+local lastAsk = -120
 function LDS:Freshen()
     if not (IsInGuild() and LDS:IsMember()) then return end
     requestRoster()
-    if GetTime() - lastAsk >= 60 then
+    if GetTime() - lastAsk >= 120 then
         lastAsk = GetTime()
         LDS:Send("STREQ")
         if LDS.QueueShare then LDS:QueueShare(0) end
@@ -273,7 +273,11 @@ local DEFAULTS = {
             transAlpha = .80,    -- opacité du fond en mode transparent
             minimapButton = true,
             lock = false,
-            anim = true,
+            anim = true,         -- toutes les animations
+            animOpen = true,     -- ouverture et fermeture de la fenêtre
+            animTabs = true,     -- changement d'onglet
+            animBars = true,     -- barres et podium du classement
+            animAlerts = true,   -- alertes qui apparaissent et clignotent
         },
     },
 }
@@ -591,8 +595,13 @@ end
 ------------------------------------------------------------------------
 -- Roster (instantané pour le pont Discord / le site)
 ------------------------------------------------------------------------
+function LDS:SnapshotRosterIfDirty()
+    if LDS.rosterDirty or not LDS_DB.roster then LDS:SnapshotRoster() end
+end
+
 function LDS:SnapshotRoster()
     if not IsInGuild() then return end
+    LDS.rosterDirty = false
     local list, online = {}, 0
     for i = 1, GetNumGuildMembers() do
         local name, rank, rankIndex, level, class, zone, _, _, isOnline, _, classFile = GetGuildRosterInfo(i)
@@ -656,9 +665,10 @@ f:SetScript("OnEvent", function(_, event, ...)
                 LDS:Send("SYNC")
             end
         end)
-        if LDS.BuildUI then
-            local ok, err = pcall(LDS.BuildUI, LDS)
-            if not ok then LDS:Print("Erreur à la création de la fenêtre : " .. tostring(err)) end
+        -- La grande fenêtre n'est construite qu'à sa première ouverture (chargement plus léger).
+        if LDS.BuildShell then
+            local ok, err = pcall(LDS.BuildShell, LDS)
+            if not ok then LDS:Print("Erreur au chargement de l'addon : " .. tostring(err)) end
         end
         LDS:Print("v" .. LDS.VERSION .. " chargé. |cffffffff/lds|r pour ouvrir, |cffffffff/lds ?|r pour les commandes.")
 
@@ -681,8 +691,17 @@ f:SetScript("OnEvent", function(_, event, ...)
     elseif event == "GUILD_ROSTER_UPDATE" then
         if IsInGuild() and GetGuildInfo("player") then LDS.guildReady = true end
         if not IsInGuild() or not LDS:IsMember() then return end
-        LDS:SnapshotRoster()
-        if LDS.Refresh then LDS:Refresh() end
+        -- Le jeu envoie cet événement très souvent : on ne relit la liste que si la fenêtre
+        -- est ouverte, au plus une fois toutes les 2 secondes. Sinon, elle est relue à l'ouverture.
+        LDS.rosterDirty = true
+        if LDS:WindowShown() and not LDS.rosterPending then
+            LDS.rosterPending = true
+            C_Timer.After(2, function()
+                LDS.rosterPending = false
+                LDS:SnapshotRosterIfDirty()
+                if LDS.Refresh then LDS:Refresh() end
+            end)
+        end
 
     elseif event == "PLAYER_LOGOUT" then
         if IsInGuild() and LDS:IsMember() then LDS:SnapshotRoster() end
@@ -729,6 +748,16 @@ SlashCmdList.LDS = function(input)
         if LDS.Repaint then LDS:Repaint() end
     elseif cmd == "options" or cmd == "apparence" then
         if LDS.OpenTab then LDS:OpenTab("look") end
+    elseif cmd == "perf" then
+        -- Mémoire utilisée par l'addon (pour vérifier qu'il reste léger).
+        local kb
+        if UpdateAddOnMemoryUsage and GetAddOnMemoryUsage then
+            pcall(UpdateAddOnMemoryUsage)
+            local ok, v = pcall(GetAddOnMemoryUsage, ADDON); if ok then kb = v end
+        end
+        local n = 0; for _ in pairs(LDS_DB.board or {}) do n = n + 1 end
+        LDS:Print(string.format("Mémoire : %s · %d joueurs au classement · %d lignes de journal · fenêtre %s.",
+            kb and string.format("%.0f Ko", kb) or "inconnue", n, #(LDS_DB.log or {}), LDS:WindowShown() and "ouverte" or "fermée"))
     elseif cmd == "debug" then
         LDS.debug = not LDS.debug
         LDS:Print("Mode diagnostic : " .. (LDS.debug and "activé" or "désactivé") .. " · guilde : " .. tostring(GetGuildInfo("player")) .. " · membre : " .. tostring(LDS:IsMember()))

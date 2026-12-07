@@ -243,10 +243,10 @@ footer a{color:#cfc4c2}
     </div>
     <div class="cats" role="group" aria-label="Catégorie">
       <button type="button" data-key="pts" aria-pressed="true">Points de Sang</button>
-      <button type="button" data-key="lvl" aria-pressed="false">Montée</button>
-      <button type="button" data-key="hk" aria-pressed="false">Chasseur</button>
-      <button type="button" data-key="sec" aria-pressed="false">Fidèle</button>
-      <button type="button" data-key="deaths" aria-pressed="false">Lanterne rouge</button>
+      <button type="button" data-key="lvl" aria-pressed="false">Niveaux</button>
+      <button type="button" data-key="hk" aria-pressed="false">Victoires PvP</button>
+      <button type="button" data-key="sec" aria-pressed="false">Temps de jeu</button>
+      <button type="button" data-key="deaths" aria-pressed="false">Morts</button>
     </div>
     <p class="c-desc" id="c-desc"></p>
     <div id="c-body"></div>
@@ -348,11 +348,11 @@ const CLASSES = {
   DEMONHUNTER:["Chasseur de démons","#B54FE0"], EVOKER:["Évocateur","#33B79F"]
 };
 const DESC = {
-  pts:"Score général : niveaux, victoires honorables, temps de jeu, renforts et sorties.",
-  lvl:"Niveaux gagnés sur la période. En total : niveau actuel du personnage.",
-  hk:"Victoires honorables.",
-  sec:"Temps de jeu, hors AFK.",
-  deaths:"Nombre de morts."
+  pts:"Score général : niveaux, victoires PvP, temps de jeu, renforts et sorties.",
+  lvl:"Niveaux gagnés cette semaine. En total : le niveau actuel du personnage.",
+  hk:"Victoires honorables : joueurs ennemis tués en PvP.",
+  sec:"Temps passé en jeu, sans compter le temps AFK.",
+  deaths:"Nombre de morts, en PvP comme en PvE."
 };
 const UNIT = {pts:"pts", lvl:"niv.", hk:"VH", sec:"", deaths:""};
 let DATA = null, key = "pts", period = "semaine";

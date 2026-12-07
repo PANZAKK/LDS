@@ -1,6 +1,6 @@
 -- Lien du Sang <LDS> — statistiques et classements
--- Montée (niveaux), Chasseur (victoires honorables), Fidèle (temps connecté),
--- Lanterne rouge (morts) et Points de Sang (score général + titres).
+-- Points de Sang (score général + titres), Niveaux, Victoires PvP (victoires honorables),
+-- Temps de jeu (hors AFK) et Morts.
 
 local LDS = _G.LDS
 
@@ -20,10 +20,10 @@ LDS.TITLES = {
 
 LDS.BOARDS = {
     { key = "pts",    label = "Points de Sang", unit = "pts" },
-    { key = "lvl",    label = "Montée",         unit = "niv." },
-    { key = "hk",     label = "Chasseur",       unit = "VH" },
-    { key = "sec",    label = "Fidèle",         unit = "h" },
-    { key = "deaths", label = "Lanterne rouge", unit = "morts" },
+    { key = "lvl",    label = "Niveaux",        unit = "niv." },
+    { key = "hk",     label = "Victoires PvP",  unit = "VH" },
+    { key = "sec",    label = "Temps de jeu",   unit = "h" },
+    { key = "deaths", label = "Morts",          unit = "morts" },
 }
 
 local function now() return GetServerTime and GetServerTime() or time() end
@@ -109,7 +109,7 @@ end
 -- Partage avec la guilde
 ------------------------------------------------------------------------
 local lastTitle
-local SHARE_EVERY = 120   -- partage régulier (secondes)
+local SHARE_EVERY = 300   -- partage régulier (secondes) ; les changements partent aussitôt
 local SHARE_GAP = 8       -- au plus un envoi toutes les 8 secondes
 local lastShare, sharePending = -SHARE_GAP, false
 
