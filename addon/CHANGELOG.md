@@ -1,5 +1,11 @@
 # Lien du Sang <LDS>
 
+## 1.5.1
+**EN** — New versions are now announced in guild chat (once, by an officer who already has the update) and on Discord.
+
+**FR**
+- Les nouvelles versions sont annoncées dans le chat de guilde (une seule fois, par un officier qui a déjà la mise à jour) et sur Discord.
+
 ## 1.5.0
 **EN** — Live leaderboards: every change (kill, death, level) reaches the guild within a second or two, time played is shared every minute, the newest numbers always win, and a member who logs in also receives the stats of members who are offline, so everyone sees the same ranking, right from the first install. "Total" now counts since the character was created (official /played time, lifetime honorable kills, game death statistic, overall score recomputed), while the weekly ranking stays. New names: Overall, Leveling, PvP, Time Played, Deaths. Title thresholds rescaled for lifetime totals. Lighter: the big window is only built the first time you open it, display refreshes are grouped and nothing is drawn while it is closed. New animations, including an animated window border, each one can be turned on or off in the Look tab. New command: /lds perf. New: Hall of Fame (weekly winners, kept 12 weeks) with a Monday recap, weekly guild goal with a live progress bar (officers can change it with /lds objectif), small leaderboard notifications ("Zul passes you in PvP"), progress toward your next title, and a notice when a newer addon version exists. Fixed: some labels (such as "Montée") could stay blank the very first time the addon was launched.
 

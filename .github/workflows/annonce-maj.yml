@@ -1,0 +1,24 @@
+name: Annoncer une mise à jour sur Discord
+
+# Renvoie l'annonce d'une version de l'addon sur Discord (elle part déjà toute seule
+# à chaque publication). Salon : secret DISCORD_WEBHOOK_MAJ, sinon celui du classement.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version à annoncer (vide : celle du .toc)"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  annonce:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Annoncer
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_MAJ || secrets.DISCORD_WEBHOOK_CLASSEMENT }}
+          VERSION: ${{ inputs.version }}
+        run: python3 scripts/annonce_maj.py
