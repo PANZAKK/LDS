@@ -772,11 +772,20 @@ local TOTAL_KICKER = {
     sec = "DEPUIS LA CRÉATION DU PERSONNAGE",
     deaths = "DEPUIS LA CRÉATION DU PERSONNAGE",
 }
+-- 11840 → « 11 840 » (les totals depuis la création du personnage sont souvent grands).
+local function group(n)
+    local s = tostring(math.floor(tonumber(n) or 0))
+    return (s:reverse():gsub("(%d%d%d)", "%1 "):reverse():gsub("^ ", ""))
+end
 local function fmtValue(key, v)
     v = tonumber(v) or 0
-    if key == "sec" then return (string.format("%.1f h", v / 3600):gsub("%.", ",")) end
+    if key == "sec" then
+        local h = string.format("%.1f", v / 3600)
+        local int, dec = h:match("^(%d+)%.(%d)$")
+        return group(int or 0) .. "," .. (dec or "0") .. " h"
+    end
     local unit = ({ pts = " pts", lvl = " niv.", hk = " VH" })[key] or ""
-    return v .. unit
+    return group(v) .. unit
 end
 
 local function BuildRank(p)
@@ -826,7 +835,8 @@ local function BuildRank(p)
         Border(c, i == 1 and "accent" or "line", true)
         c.rk = Text(c, "mono", 9, "muted", true); c.rk:SetPoint("TOPLEFT", 14, -12)
         c.nm = Text(c, "disp", 22, "ink", true); c.nm:SetPoint("TOPLEFT", 14, -24); c.nm:SetWidth(196); c.nm:SetWordWrap(false)
-        c.meta = Text(c, "body", 9, "muted", true); c.meta:SetPoint("TOPLEFT", 14, -50); c.meta:SetWidth(110); c.meta:SetWordWrap(false)
+        -- Classe, niveau et titre sur la ligne du rang : la valeur (parfois « 11 840 pts ») a toute la place en bas.
+        c.meta = Text(c, "body", 9, "muted", true); c.meta:SetPoint("TOPLEFT", 44, -11); c.meta:SetWidth(166); c.meta:SetWordWrap(false)
         c.vl = Text(c, "disp", 22, "white", true, "RIGHT"); c.vl:SetPoint("BOTTOMRIGHT", -14, 12)
         p.pods[i] = c
     end
