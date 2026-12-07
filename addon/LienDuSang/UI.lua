@@ -220,6 +220,21 @@ local FONTS = {
     body = MEDIA .. "Inter-Regular.ttf",
     bold = MEDIA .. "Inter-SemiBold.ttf",
 }
+
+-- Au tout premier lancement du jeu avec l'addon, ses polices ne sont pas encore chargées :
+-- un texte affiché à ce moment-là peut rester vide jusqu'au /reload (ex. « Montée » en 1.4.x).
+-- On les charge dès le chargement de l'addon, hors de l'écran, avec tous les caractères utilisés.
+do
+    local pre = CreateFrame("Frame", nil, UIParent)
+    pre:SetSize(10, 10); pre:SetPoint("TOP", UIParent, "BOTTOM", 0, -9000)
+    for _, path in pairs(FONTS) do
+        local fs = pre:CreateFontString(nil, "OVERLAY")
+        fs:SetAllPoints(pre)
+        if pcall(fs.SetFont, fs, path, 12, "") then
+            fs:SetText("AaBbÉéÈèÊêÀàÇçÔôÛûÎîŒœ 0123456789 ·«»'?!:%")
+        end
+    end
+end
 local function ApplyFont(obj, path, size)
     local ok, res = pcall(obj.SetFont, obj, path, size, "")
     if not ok or res == false or not obj:GetFont() then obj:SetFont(STANDARD_TEXT_FONT, size, "") end
@@ -250,8 +265,10 @@ local function color(p, role)
     return p[role] or p.ink
 end
 
+local allTexts = {}
 local function Text(parent, kind, size, role, dark, justify)
     local fs = parent:CreateFontString(nil, "OVERLAY")
+    allTexts[#allTexts + 1] = fs
     fs:SetJustifyH(justify or "LEFT")
     fs:SetWordWrap(true)
     fs.kind, fs.size, fs.role = kind, size, role or "ink"
@@ -1278,7 +1295,19 @@ function LDS:BuildUI()
     for _, t in ipairs(TABS) do builders[t[1]](NewPage(t[1], t.dark)) end
     BuildGate(NewPage("gate"))
 
-    main:SetScript("OnShow", function()
+    main:SetScript("OnShow", function(self)
+        -- Première ouverture : polices réappliquées et textes réécrits une fois, au cas où une
+        -- police n'était pas encore prête (sinon des libellés restent vides jusqu'au /reload).
+        if not self.fontsChecked then
+            self.fontsChecked = true
+            C_Timer.After(.3, function()
+                LDS:Repaint()
+                for _, fs in ipairs(allTexts) do
+                    local t = fs:GetText()
+                    if t and t ~= "" then fs:SetText(""); fs:SetText(t) end
+                end
+            end)
+        end
         LDS:SnapshotRosterIfDirty()
         LDS:Freshen()
         RefreshNow()

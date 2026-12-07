@@ -1,7 +1,7 @@
 # Lien du Sang <LDS>
 
 ## 1.5.0
-**EN** — Live leaderboards: every change (kill, death, level) reaches the guild within a second or two, time played is shared every minute, the newest numbers always win, and a member who logs in also receives the stats of members who are offline, so everyone sees the same ranking. "Total" now counts since the character was created (official /played time, lifetime honorable kills, game death statistic, overall score recomputed), while the weekly ranking stays. New names: Overall, Leveling, PvP, Time Played, Deaths. Title thresholds rescaled for lifetime totals. Lighter: the big window is only built the first time you open it, display refreshes are grouped and nothing is drawn while it is closed. New animations, including an animated window border, each one can be turned on or off in the Look tab. New command: /lds perf.
+**EN** — Live leaderboards: every change (kill, death, level) reaches the guild within a second or two, time played is shared every minute, the newest numbers always win, and a member who logs in also receives the stats of members who are offline, so everyone sees the same ranking. "Total" now counts since the character was created (official /played time, lifetime honorable kills, game death statistic, overall score recomputed), while the weekly ranking stays. New names: Overall, Leveling, PvP, Time Played, Deaths. Title thresholds rescaled for lifetime totals. Lighter: the big window is only built the first time you open it, display refreshes are grouped and nothing is drawn while it is closed. New animations, including an animated window border, each one can be turned on or off in the Look tab. New command: /lds perf. Fixed: some labels (such as "Montée") could stay blank the very first time the addon was launched.
 
 **FR**
 - Classement en direct : un changement (victoire, mort, niveau) arrive chez toute la guilde en une ou deux secondes, le temps de jeu est partagé chaque minute, et c'est toujours la mesure la plus récente qui gagne.
@@ -12,6 +12,7 @@
 - Plus léger : la grande fenêtre n'est construite qu'à sa première ouverture, et l'affichage n'est redessiné que fenêtre ouverte, en regroupant les mises à jour.
 - Nouvelles animations : ouverture de la fenêtre, contour animé de la fenêtre, changement d'onglet, barres et podium du classement, alertes qui clignotent. Chacune s'active ou se coupe dans l'onglet Apparence.
 - Nouvelle commande : /lds perf (mémoire utilisée par l'addon).
+- Corrigé : au tout premier lancement de l'addon, certains libellés (comme « Montée ») pouvaient rester vides jusqu'au /reload.
 
 ## 1.4.7
 **EN** — Faster updates: your stats reach the guild a few seconds after a kill, a death, a level or a sign-up (instead of every 10 minutes), and every 2 minutes otherwise. While the window is open, it refreshes every 5 seconds, the guild roster every 20 seconds, and other members are asked for their latest stats once a minute.
