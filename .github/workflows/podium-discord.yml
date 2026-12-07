@@ -1,0 +1,27 @@
+name: Podium de la semaine sur Discord
+
+# Chaque dimanche soir, poste le podium de la semaine dans le salon Discord
+# dont le webhook est enregistré dans le secret DISCORD_WEBHOOK_CLASSEMENT.
+# Sans ce secret, ne fait rien. Lançable aussi à la main depuis l'onglet Actions.
+on:
+  schedule:
+    - cron: "0 20 * * 0"   # dimanche 20 h UTC = 21 h à Paris (22 h à l'heure d'été)
+  workflow_dispatch:
+    inputs:
+      forcer:
+        description: "Poster même si le classement date d'une autre semaine (test)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  podium:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Poster le podium
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_CLASSEMENT }}
+        run: python3 scripts/podium_discord.py ${{ inputs.forcer && '--forcer' || '' }}
