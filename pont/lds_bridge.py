@@ -51,9 +51,9 @@ DEFAULT_CONFIG = {
 }
 
 WEEK, MONDAY = 604800, 345600
-BOARDS = [("pts", "Points de Sang", "pts"), ("lvl", "Niveaux", "niv."), ("hk", "Victoires PvP", "VH"),
+BOARDS = [("pts", "Général", "pts"), ("lvl", "Leveling", "niv."), ("hk", "PvP", "VH"),
           ("sec", "Temps de jeu", "h"), ("deaths", "Morts", "morts")]
-TITLES = [(0, "Recrue de sang"), (100, "Lame"), (400, "Croc"), (1000, "Écorcheur"), (2500, "Champion du Sang")]
+TITLES = [(0, "Recrue de sang"), (500, "Lame"), (1500, "Croc"), (4000, "Écorcheur"), (10000, "Champion du Sang")]
 
 
 # ----------------------------------------------------------------------

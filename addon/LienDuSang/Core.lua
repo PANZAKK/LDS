@@ -278,6 +278,7 @@ local DEFAULTS = {
             animTabs = true,     -- changement d'onglet
             animBars = true,     -- barres et podium du classement
             animAlerts = true,   -- alertes qui apparaissent et clignotent
+            animBorder = true,   -- lumière qui fait le tour de la fenêtre
         },
     },
 }
@@ -551,15 +552,30 @@ handlers.ST = function(sender, ...)
     -- 13e champ : identité de l'expéditeur. Si c'est la nôtre, c'est l'écho de notre message.
     if LDS:IsMyToken((select(13, ...))) then LDS:LearnAlias(sender); return end
     if not LDS:IsMe(sender) then
-        LDS:NoteUser(sender, (select(14, ...)))   -- 14e champ (1.4.6) : version de l'addon
-        LDS:OnStats(sender, ...)
+        local v = { ... }
+        LDS:NoteUser(sender, v[14])   -- 14e champ (1.4.6) : version de l'addon
+        -- 15e champ (1.5.0) : heure de la mesure.
+        if LDS:OnStats(sender, v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9], v[10], v[11], v[12], v[15]) then
+            LDS:HeardStats(sender)
+        end
     end
 end
 
-handlers.STREQ = function(sender)
+-- Stats d'un absent relayées par un autre membre (1.5.0).
+handlers.RST = function(sender, who, ...)
+    if LDS:IsMe(sender) or not who or who == "" or LDS:IsMe(who) then return end
+    local v = { ... }
+    if LDS:OnStats(who, v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9], v[10], v[11], v[12], v[13]) then
+        LDS:HeardStats(who)
+    end
+end
+
+-- Demande de stats : chacun répond avec les siennes, légèrement décalé pour ne pas répondre
+-- tous à la même seconde. « 1 » = connexion : on relaie aussi les stats des absents.
+handlers.STREQ = function(sender, full)
     if LDS:IsMe(sender) then return end
-    -- Réponse rapide, légèrement décalée pour ne pas répondre tous à la même seconde.
-    LDS:QueueShare(math.random(1, 4))
+    LDS:QueueShare(1 + math.random() * 2)
+    if full == "1" then LDS:ScheduleRelay(sender) end
 end
 
 handlers.MSG = function(sender, text) LDS:OnMessage(sender, text) end

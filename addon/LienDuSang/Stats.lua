@@ -1,6 +1,7 @@
 -- Lien du Sang <LDS> — statistiques et classements
--- Points de Sang (score général + titres), Niveaux, Victoires PvP (victoires honorables),
--- Temps de jeu (hors AFK) et Morts.
+-- Général (score + titres), Leveling, PvP (victoires honorables), Temps de jeu (/played) et Morts.
+-- « Semaine » : depuis lundi. « Total » : depuis la création du personnage (Leveling : niveau actuel).
+-- Tout est calculé en direct et partagé avec la guilde dès que ça change.
 
 local LDS = _G.LDS
 
@@ -10,18 +11,19 @@ local MAX_LEVEL_STEP = 10        -- exploit tous les 10 niveaux (+ niveau max)
 
 LDS.POINTS = { level = 20, hk = 1, hour = 5, renfort = 10, org = 15, sign = 5 }
 
+-- Titres selon les points du classement Général en total (depuis la création du personnage).
 LDS.TITLES = {
-    { 0,    "Recrue de sang" },
-    { 100,  "Lame" },
-    { 400,  "Croc" },
-    { 1000, "Écorcheur" },
-    { 2500, "Champion du Sang" },
+    { 0,     "Recrue de sang" },
+    { 500,   "Lame" },
+    { 1500,  "Croc" },
+    { 4000,  "Écorcheur" },
+    { 10000, "Champion du Sang" },
 }
 
 LDS.BOARDS = {
-    { key = "pts",    label = "Points de Sang", unit = "pts" },
-    { key = "lvl",    label = "Niveaux",        unit = "niv." },
-    { key = "hk",     label = "Victoires PvP",  unit = "VH" },
+    { key = "pts",    label = "Général",        unit = "pts" },
+    { key = "lvl",    label = "Leveling",       unit = "niv." },
+    { key = "hk",     label = "PvP",            unit = "VH" },
     { key = "sec",    label = "Temps de jeu",   unit = "h" },
     { key = "deaths", label = "Morts",          unit = "morts" },
 }
@@ -36,10 +38,28 @@ function LDS:TitleFor(points)
     return title
 end
 
+local function isSecret(v) return issecretvalue and issecretvalue(v) or false end
+
 local function lifetimeHK()
     if not GetPVPLifetimeStats then return 0 end
     local ok, hk = pcall(GetPVPLifetimeStats)
-    return (ok and tonumber(hk)) or 0
+    if not ok or isSecret(hk) then return 0 end
+    return tonumber(hk) or 0
+end
+
+-- Morts depuis la création du personnage (statistique « Total des morts » du jeu), si le jeu la donne.
+local function lifetimeDeaths()
+    if not GetStatistic then return nil end
+    local ok, v = pcall(GetStatistic, 60)
+    if not ok or isSecret(v) then return nil end
+    return tonumber(v)
+end
+
+-- Temps de jeu officiel (/played) : demandé une fois à la connexion, puis compté en direct.
+local played = { total = nil, at = 0 }
+function LDS:PlayedTotal()
+    if not played.total then return nil end
+    return math.floor(played.total + (GetTime() - played.at))
 end
 
 ------------------------------------------------------------------------
@@ -60,10 +80,11 @@ function LDS:Char()
     return c
 end
 
-function LDS:WeekPoints(c, hkW, lvlW)
+-- Points : niveaux, victoires honorables, heures de jeu et activités de guilde.
+function LDS:Points(levels, hk, sec, renfort, org, sign)
     local P = LDS.POINTS
-    return lvlW * P.level + hkW * P.hk + math.floor(c.secW / 3600) * P.hour
-         + c.renfortW * P.renfort + c.orgW * P.org + c.signW * P.sign
+    return levels * P.level + hk * P.hk + math.floor(sec / 3600) * P.hour
+         + (renfort or 0) * P.renfort + (org or 0) * P.org + (sign or 0) * P.sign
 end
 
 function LDS:CurrentStats()
@@ -72,25 +93,34 @@ function LDS:CurrentStats()
     local level = UnitLevel("player") or 0
     local hkW = math.max(0, hkT - (c.hkStart or hkT))
     local lvlW = math.max(0, level - (c.lvlStart or level))
-    local ptsW = LDS:WeekPoints(c, hkW, lvlW)
-    local ptsT = (c.bank or 0) + ptsW
+    -- Temps : /played en direct ; en attendant la réponse du jeu, la dernière valeur connue.
+    local pT = LDS:PlayedTotal()
+    local secT, secW
+    if pT and c.playedStart then
+        secT, secW = pT, math.max(0, pT - c.playedStart)
+    else
+        secT, secW = math.max(tonumber(c.played) or 0, c.secT or 0), c.secW or 0
+    end
+    local deathsT = math.max(lifetimeDeaths() or 0, c.deathsT or 0)
+    local deathsW = math.min(c.deathsW or 0, deathsT)
+    local ptsW = LDS:Points(lvlW, hkW, secW, c.renfortW, c.orgW, c.signW)
+    local ptsT = LDS:Points(math.max(0, level - 1), hkT, secT, c.renfortT, c.orgT, c.signT)
     local _, classFile = UnitClass("player")
     return {
         name = LDS.Short(LDS:MyDisplay()), full = LDS:Me(), class = classFile or "", level = level, week = c.week,
-        lvlW = lvlW, hkW = hkW, hkT = hkT, secW = c.secW, secT = c.secT,
-        deathsW = c.deathsW, deathsT = c.deathsT, ptsW = ptsW, ptsT = ptsT,
+        lvlW = lvlW, hkW = hkW, hkT = hkT, secW = secW, secT = secT,
+        deathsW = deathsW, deathsT = deathsT, ptsW = ptsW, ptsT = ptsT,
         title = LDS:TitleFor(ptsT), t = now(),
     }
 end
 
--- Changement de semaine : on « met en banque » les points et on remet à zéro.
+-- Changement de semaine : la semaine repart de zéro (le total, lui, vient du personnage).
 function LDS:CheckWeek()
     local c = LDS:Char()
     local wk = LDS:WeekId()
     if c.week == wk then return end
-    local s = LDS:CurrentStats()
-    c.bank = (c.bank or 0) + s.ptsW
     c.week, c.hkStart, c.lvlStart = wk, lifetimeHK(), UnitLevel("player")
+    c.playedStart = LDS:PlayedTotal()   -- inconnu juste après la connexion : fixé à la réponse du jeu
     c.secW, c.deathsW, c.renfortW, c.orgW, c.signW = 0, 0, 0, 0, 0
 end
 
@@ -100,8 +130,8 @@ function LDS:Count(field, delta)
     delta = delta or 1
     c[field .. "W"] = math.max(0, (c[field .. "W"] or 0) + delta)
     c[field .. "T"] = math.max(0, (c[field .. "T"] or 0) + delta)
-    -- La guilde voit le changement dans les secondes qui suivent.
-    LDS:QueueShare(3)
+    -- La guilde voit le changement dans la seconde qui suit.
+    LDS:QueueShare(1)
     if LDS.Refresh then LDS:Refresh() end
 end
 
@@ -109,32 +139,44 @@ end
 -- Partage avec la guilde
 ------------------------------------------------------------------------
 local lastTitle
-local SHARE_EVERY = 300   -- partage régulier (secondes) ; les changements partent aussitôt
-local SHARE_GAP = 8       -- au plus un envoi toutes les 8 secondes
-local lastShare, sharePending = -SHARE_GAP, false
+local BEAT = 60       -- battement : le temps de jeu de chacun est à jour à la minute près
+local SHARE_GAP = 2   -- au plus un envoi toutes les 2 secondes (plusieurs victoires d'affilée = un seul envoi)
+local lastShare, sharePending, lastSig = -SHARE_GAP, false, nil
 
 -- Programme un envoi des stats dans « delay » secondes, sans jamais en empiler plusieurs.
 function LDS:QueueShare(delay)
     if sharePending or not (IsInGuild() and LDS:IsMember()) then return end
     sharePending = true
-    local wait = math.max(delay or 3, SHARE_GAP - (GetTime() - lastShare), 0)
+    local wait = math.max(delay or 1, SHARE_GAP - (GetTime() - lastShare), 0)
     C_Timer.After(wait, function()
         sharePending = false
         if IsInGuild() and LDS:IsMember() then LDS:ShareStats() end
     end)
 end
 
-function LDS:ShareStats()
-    lastShare = GetTime()
+-- Les chiffres envoyés, sans l'heure : sert à ne rien renvoyer si rien n'a changé.
+local function signature(s)
+    return table.concat({ s.class, s.level, s.week, s.lvlW, s.hkW, s.hkT, math.floor(s.secW / 60), math.floor(s.secT / 60),
+                          s.deathsW, s.deathsT, s.ptsW, s.ptsT }, ",")
+end
+
+function LDS:ShareStats(onlyIfChanged)
     LDS:CheckWeek()
     local s = LDS:CurrentStats()
+    local sig = signature(s)
+    if onlyIfChanged and sig == lastSig then return end
+    lastShare, lastSig = GetTime(), sig
     LDS:StoreBoard(s.full, s)
-    LDS:Send("ST", s.class, s.level, s.week, s.lvlW, s.hkW, s.hkT, s.secW, s.secT, s.deathsW, s.deathsT, s.ptsW, s.ptsT, LDS:Me(), LDS.VERSION)
-    -- Nouveau titre de Sang ?
-    if lastTitle and lastTitle ~= s.title then
-        LDS:Exploit("title", s.title, "devient " .. s.title .. " !")
+    -- 15e champ (1.5.0) : heure de la mesure, pour que tout le monde garde la plus récente.
+    LDS:Send("ST", s.class, s.level, s.week, s.lvlW, s.hkW, s.hkT, s.secW, s.secT, s.deathsW, s.deathsT, s.ptsW, s.ptsT, LDS:Me(), LDS.VERSION, s.t)
+    -- Nouveau titre ? (seulement quand le temps de jeu officiel est connu, pour ne pas annoncer un faux titre)
+    if played.total then
+        if lastTitle and lastTitle ~= s.title then
+            LDS:Exploit("title", s.title, "devient " .. s.title .. " !")
+        end
+        lastTitle = s.title
     end
-    lastTitle = s.title
+    if LDS.Refresh then LDS:Refresh() end
 end
 
 function LDS:StoreBoard(full, s)
@@ -147,14 +189,65 @@ function LDS:StoreBoard(full, s)
     LDS_DB.board[LDS:Key(full)] = s
 end
 
-function LDS:OnStats(sender, class, level, week, lvlW, hkW, hkT, secW, secT, dW, dT, ptsW, ptsT)
+-- Stats reçues (du joueur lui-même ou relayées) : on garde toujours la mesure la plus récente,
+-- pour que tout le monde finisse avec les mêmes chiffres.
+function LDS:OnStats(sender, class, level, week, lvlW, hkW, hkT, secW, secT, dW, dT, ptsW, ptsT, t)
     local n = tonumber
+    t = n(t) or now()
+    if t > now() + 300 then t = now() end
+    local old = LDS_DB.board and LDS_DB.board[LDS:Key(sender)]
+    if type(old) == "table" and (n(old.t) or 0) > t then return false end
     LDS:StoreBoard(sender, {
         class = class, level = n(level) or 0, week = n(week) or 0, lvlW = n(lvlW) or 0, hkW = n(hkW) or 0, hkT = n(hkT) or 0,
         secW = n(secW) or 0, secT = n(secT) or 0, deathsW = n(dW) or 0, deathsT = n(dT) or 0,
-        ptsW = n(ptsW) or 0, ptsT = n(ptsT) or 0, t = now(),
+        ptsW = n(ptsW) or 0, ptsT = n(ptsT) or 0, t = t,
     })
     if LDS.Refresh then LDS:Refresh() end
+    return true
+end
+
+------------------------------------------------------------------------
+-- Relais : à la connexion d'un membre, ceux qui sont en ligne lui renvoient les stats des absents.
+-- Chacun attend un délai au hasard et saute ce qu'un autre a déjà envoyé : peu de messages en tout.
+------------------------------------------------------------------------
+local RELAY_EVERY = 1.1   -- un message relayé par seconde environ (limite d'envoi du jeu)
+local relayQueue, relaySince, heard = {}, {}, {}
+local relayTicker
+
+function LDS:HeardStats(full) heard[LDS:Key(full)] = GetTime() end
+
+local function pumpRelay()
+    while #relayQueue > 0 do
+        local k = table.remove(relayQueue, 1)
+        local since = relaySince[k]; relaySince[k] = nil
+        local s = LDS_DB.board and LDS_DB.board[k]
+        if since and type(s) == "table" and not ((heard[k] or -1) >= since) and not LDS:IsMe(s.full or k) then
+            if not LDS:Send("RST", s.full or k, s.class, s.level, s.week, s.lvlW, s.hkW, s.hkT, s.secW, s.secT,
+                            s.deathsW, s.deathsT, s.ptsW, s.ptsT, s.t) then
+                table.insert(relayQueue, 1, k); relaySince[k] = since   -- envoi refusé : on réessaie au tour suivant
+            end
+            return
+        end
+    end
+    if relayTicker then relayTicker:Cancel(); relayTicker = nil end
+end
+
+function LDS:ScheduleRelay(requester)
+    if not (IsInGuild() and LDS:IsMember()) then return end
+    local since, rk, oldest = GetTime(), LDS:Key(requester), now() - 30 * 86400
+    local list = {}
+    for k, s in pairs(LDS_DB.board or {}) do
+        if type(s) == "table" and k ~= rk and not LDS:IsMe(s.full or k) and (tonumber(s.t) or 0) >= oldest then
+            table.insert(list, k)
+        end
+    end
+    for i = #list, 2, -1 do local j = math.random(i); list[i], list[j] = list[j], list[i] end
+    C_Timer.After(3 + math.random() * 6, function()
+        for _, k in ipairs(list) do
+            if not relaySince[k] then relaySince[k] = since; table.insert(relayQueue, k) end
+        end
+        if #relayQueue > 0 and not relayTicker then relayTicker = C_Timer.NewTicker(RELAY_EVERY, pumpRelay) end
+    end)
 end
 
 -- Classement trié pour une catégorie ("pts", "lvl", "hk", "sec", "deaths") et une période ("W" ou "T").
@@ -225,22 +318,65 @@ end
 -- Événements de jeu
 ------------------------------------------------------------------------
 local f = CreateFrame("Frame")
-LDS.SafeRegister(f, "PLAYER_LOGIN", "PLAYER_LEVEL_UP", "PLAYER_DEAD", "PLAYER_PVP_KILLS_CHANGED")
+LDS.SafeRegister(f, "PLAYER_LOGIN", "PLAYER_LEVEL_UP", "PLAYER_DEAD", "PLAYER_PVP_KILLS_CHANGED", "TIME_PLAYED_MSG")
+
+-- Demande le /played sans l'afficher dans la discussion (les fenêtres de discussion
+-- ignorent la réponse le temps qu'elle arrive).
+local muted
+local function unmuteChat()
+    if not muted then return end
+    for _, cf in ipairs(muted) do pcall(cf.RegisterEvent, cf, "TIME_PLAYED_MSG") end
+    muted = nil
+end
+function LDS:RequestPlayed()
+    if not RequestTimePlayed or muted then return end
+    muted = {}
+    for i = 1, (NUM_CHAT_WINDOWS or 10) do
+        local cf = _G["ChatFrame" .. i]
+        local ok, on = pcall(function() return cf and cf:IsEventRegistered("TIME_PLAYED_MSG") end)
+        if ok and on then pcall(cf.UnregisterEvent, cf, "TIME_PLAYED_MSG"); table.insert(muted, cf) end
+    end
+    pcall(RequestTimePlayed)
+    C_Timer.After(10, unmuteChat)   -- sécurité si le jeu ne répond pas
+end
+
 f:SetScript("OnEvent", function(_, event, arg1)
     if event == "PLAYER_LOGIN" then
         LDS:CheckWeek()
-        lastTitle = LDS:CurrentStats().title
-        -- Temps connecté (hors AFK), compté par minute.
+        C_Timer.After(3, function() LDS:RequestPlayed() end)
+        -- Secours si le jeu ne donne pas le /played : temps connecté hors AFK, compté par minute.
         C_Timer.NewTicker(60, function()
             if not UnitIsAFK("player") then
                 LDS:CheckWeek()
                 local c = LDS:Char()
                 c.secW, c.secT = c.secW + 60, c.secT + 60
             end
+            local ch = LDS:Char(); ch.played = LDS:PlayedTotal() or ch.played
         end)
-        -- Partage régulier avec la guilde.
-        C_Timer.After(25, function() if IsInGuild() and LDS:IsMember() then LDS:ShareStats(); LDS:Send("STREQ") end end)
-        C_Timer.NewTicker(SHARE_EVERY, function() LDS:QueueShare(0) end)
+        -- Première annonce, puis demande des stats de tous (avec relais des absents).
+        C_Timer.After(10, function()
+            if IsInGuild() and LDS:IsMember() then LDS:ShareStats(); LDS:Send("STREQ", "1") end
+        end)
+        -- Battement : renvoie ses stats chaque minute si elles ont bougé (temps de jeu surtout).
+        C_Timer.NewTicker(BEAT, function()
+            if IsInGuild() and LDS:IsMember() and not sharePending then LDS:ShareStats(true) end
+        end)
+
+    elseif event == "TIME_PLAYED_MSG" then
+        local total = tonumber(arg1)
+        if total and not isSecret(arg1) then
+            local first = not played.total
+            played.total, played.at = total, GetTime()
+            LDS:CheckWeek()
+            local c = LDS:Char()
+            -- Début de semaine inconnu (première connexion de la semaine, ou première fois avec la 1.5.0) :
+            -- on garde le temps déjà compté cette semaine.
+            if not c.playedStart then c.playedStart = math.max(0, total - (c.secW or 0)) end
+            c.played = total
+            if first then lastTitle = LDS:CurrentStats().title end
+            LDS:QueueShare(1)
+        end
+        C_Timer.After(.5, unmuteChat)
 
     elseif event == "PLAYER_LEVEL_UP" then
         local lvl = tonumber(arg1) or UnitLevel("player") or 0
@@ -250,13 +386,13 @@ f:SetScript("OnEvent", function(_, event, arg1)
         if lvl % MAX_LEVEL_STEP == 0 or lvl == maxLvl then
             LDS:Exploit("level", lvl, lvl == maxLvl and ("atteint le niveau maximum (" .. lvl .. ") !") or ("atteint le niveau " .. lvl .. " !"))
         end
-        LDS:QueueShare(2)
+        LDS:QueueShare(1.5)   -- laisse au jeu le temps de mettre le niveau à jour
 
     elseif event == "PLAYER_DEAD" then
         LDS:Count("deaths")
 
     elseif event == "PLAYER_PVP_KILLS_CHANGED" then
-        LDS:QueueShare(3)
+        LDS:QueueShare(1)
         if LDS.Refresh then LDS:Refresh() end
     end
 end)

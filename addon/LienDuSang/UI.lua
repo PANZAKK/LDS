@@ -79,7 +79,7 @@ end
 -- Animations (réglables une par une dans l'onglet Apparence)
 -- Elles passent toutes par les groupes d'animation du jeu : rien ne tourne en Lua à chaque image.
 ------------------------------------------------------------------------
--- kind : "Open" (fenêtre), "Tabs" (onglets), "Bars" (classement), "Alerts" (alertes).
+-- kind : "Open" (fenêtre), "Border" (contour), "Tabs" (onglets), "Bars" (classement), "Alerts" (alertes).
 local function AnimOn(kind)
     local lk = Look()
     return lk.anim and lk["anim" .. kind] ~= false
@@ -136,6 +136,78 @@ local function GrowBar(tex)
         tex.grow = g
     end
     g:Stop(); g:Play()
+end
+
+-- Contour animé de la fenêtre : une lumière fait le tour du cadre pendant que le bord « respire ».
+-- Que des groupes d'animation du jeu, arrêtés dès que la fenêtre est fermée.
+local COMET, COMET_SPEED = 150, 320   -- longueur de la lumière (pixels) et vitesse (pixels par seconde)
+
+local function Gradient(t, orient, c, headAtMax)
+    local a1, a2 = headAtMax and 0 or 1, headAtMax and 1 or 0
+    if CreateColor and t.SetGradient and pcall(t.SetGradient, t, orient, CreateColor(c[1], c[2], c[3], a1), CreateColor(c[1], c[2], c[3], a2)) then return end
+    if t.SetGradientAlpha then pcall(t.SetGradientAlpha, t, orient, c[1], c[2], c[3], a1, c[1], c[2], c[3], a2) end
+end
+
+local function AnimatedBorder(frame)
+    local w, h = frame:GetWidth(), frame:GetHeight()
+    -- Bord qui respire
+    local glow = CreateFrame("Frame", nil, frame); glow:SetAllPoints(); glow:SetFrameLevel(frame:GetFrameLevel() + 22)
+    glow:SetAlpha(0)
+    local edges = {}
+    for i = 1, 4 do edges[i] = glow:CreateTexture(nil, "OVERLAY"); edges[i]:SetTexture("Interface\\Buttons\\WHITE8X8") end
+    edges[1]:SetPoint("TOPLEFT"); edges[1]:SetPoint("TOPRIGHT"); edges[1]:SetHeight(2)
+    edges[2]:SetPoint("BOTTOMLEFT"); edges[2]:SetPoint("BOTTOMRIGHT"); edges[2]:SetHeight(2)
+    edges[3]:SetPoint("TOPLEFT"); edges[3]:SetPoint("BOTTOMLEFT"); edges[3]:SetWidth(2)
+    edges[4]:SetPoint("TOPRIGHT"); edges[4]:SetPoint("BOTTOMRIGHT"); edges[4]:SetWidth(2)
+    local breathe = glow:CreateAnimationGroup(); breathe:SetLooping("BOUNCE")
+    local b = breathe:CreateAnimation("Alpha"); b:SetFromAlpha(.2); b:SetToAlpha(.75); b:SetDuration(1.8); b:SetSmoothing("IN_OUT")
+
+    -- Lumière qui fait le tour, dans le sens des aiguilles d'une montre : haut, droite, bas, gauche.
+    local legs = {
+        { "TOPLEFT",     0,  2, COMET, 6, w - COMET, 0,          "HORIZONTAL", true  },
+        { "TOPRIGHT",    2,  0, 6, COMET, 0, -(h - COMET),       "VERTICAL",   false },
+        { "BOTTOMRIGHT", 0, -2, COMET, 6, -(w - COMET), 0,       "HORIZONTAL", false },
+        { "BOTTOMLEFT", -2,  0, 6, COMET, 0, h - COMET,          "VERTICAL",   true  },
+    }
+    local runner = { on = false }
+    for i, L in ipairs(legs) do
+        local c = CreateFrame("Frame", nil, frame); c:SetFrameLevel(frame:GetFrameLevel() + 23)
+        c:SetSize(L[4], L[5]); c:SetPoint(L[1], L[2], L[3]); c:SetAlpha(0)
+        local core = c:CreateTexture(nil, "OVERLAY", nil, 2); core:SetTexture("Interface\\Buttons\\WHITE8X8")
+        local halo = c:CreateTexture(nil, "OVERLAY", nil, 1); halo:SetTexture("Interface\\Buttons\\WHITE8X8"); halo:SetAllPoints()
+        if L[8] == "HORIZONTAL" then core:SetPoint("LEFT"); core:SetPoint("RIGHT"); core:SetHeight(2)
+        else core:SetPoint("TOP"); core:SetPoint("BOTTOM"); core:SetWidth(2) end
+        local dur = math.max(.6, math.abs(L[6] + L[7]) / COMET_SPEED)
+        local g = c:CreateAnimationGroup()
+        local mv = g:CreateAnimation("Translation"); mv:SetOffset(L[6], L[7]); mv:SetDuration(dur)
+        local fi = g:CreateAnimation("Alpha"); fi:SetFromAlpha(0); fi:SetToAlpha(1); fi:SetDuration(.2)
+        local fo = g:CreateAnimation("Alpha"); fo:SetFromAlpha(1); fo:SetToAlpha(0); fo:SetDuration(.25); fo:SetStartDelay(dur - .25)
+        g:SetScript("OnFinished", function() if runner.on then runner[i % 4 + 1].g:Play() end end)
+        runner[i] = { g = g, core = core, halo = halo, orient = L[8], head = L[9] }
+    end
+
+    function runner:Paint()
+        local a = Pal().accent
+        local light = { a[1] + (1 - a[1]) * .35, a[2] + (1 - a[2]) * .35, a[3] + (1 - a[3]) * .35 }
+        for _, e in ipairs(edges) do e:SetVertexColor(a[1], a[2], a[3], 1) end
+        for i = 1, 4 do
+            Gradient(self[i].core, self[i].orient, light, self[i].head)
+            Gradient(self[i].halo, self[i].orient, { a[1], a[2], a[3] }, self[i].head)
+            self[i].halo:SetAlpha(.35)
+        end
+    end
+    function runner:Run(on)
+        on = on and true or false
+        if on == self.on then return end
+        self.on = on
+        if on then breathe:Play(); self[1].g:Play()
+        else breathe:Stop(); for i = 1, 4 do self[i].g:Stop() end end
+    end
+    Skin(function()
+        runner:Paint()
+        runner:Run(frame:IsShown() and AnimOn("Border"))
+    end)
+    return runner
 end
 
 ------------------------------------------------------------------------
@@ -686,19 +758,19 @@ end
 -- CLASSEMENT -----------------------------------------------------------
 local RANK_ROWS = 6
 local DESC = {
-    pts = "Score général : niveaux, victoires PvP, temps de jeu, renforts et sorties.",
+    pts = "Classement général : niveaux, victoires PvP, heures de jeu, renforts et sorties.",
     lvl = "Niveaux gagnés cette semaine. En total : le niveau actuel du personnage.",
     hk = "Victoires honorables : joueurs ennemis tués en PvP.",
-    sec = "Temps passé en jeu, sans compter le temps AFK.",
+    sec = "Temps de jeu du personnage, le même que la commande /played.",
     deaths = "Nombre de morts, en PvP comme en PvE.",
 }
 -- Ce que « Total » veut dire pour chaque catégorie.
 local TOTAL_KICKER = {
-    pts = "DEPUIS L'INSTALLATION DE L'ADDON",
+    pts = "DEPUIS LA CRÉATION DU PERSONNAGE",
     lvl = "NIVEAU ACTUEL DU PERSONNAGE",
     hk = "DEPUIS LA CRÉATION DU PERSONNAGE",
-    sec = "DEPUIS L'INSTALLATION DE L'ADDON",
-    deaths = "DEPUIS L'INSTALLATION DE L'ADDON",
+    sec = "DEPUIS LA CRÉATION DU PERSONNAGE",
+    deaths = "DEPUIS LA CRÉATION DU PERSONNAGE",
 }
 local function fmtValue(key, v)
     v = tonumber(v) or 0
@@ -721,7 +793,8 @@ local function BuildRank(p)
     p.cats = {}
     local prev
     for _, b in ipairs(LDS.BOARDS) do
-        local cb = Button(p, b.label, b.key == "pts" and 120 or (b.key == "deaths" and 118 or 92), 30, "chip", true)
+        local cb = Button(p, b.label, 92, 30, "chip", true)
+        cb:SetWidth(math.max(76, math.floor((cb.text:GetStringWidth() or 60) + 34)))
         cb:SetPoint("TOPLEFT", prev or p, prev and "TOPRIGHT" or "TOPLEFT", prev and 6 or 36, prev and 0 or -96)
         cb:SetScript("OnClick", function() p.key = b.key; p.offset = 0; RefreshNow() end)
         p.cats[b.key], prev = cb, cb
@@ -732,12 +805,13 @@ local function BuildRank(p)
     help:SetScript("OnEnter", function(self)
         self.hover = true; self:Paint()
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-        GameTooltip:AddLine("Points de Sang")
+        GameTooltip:AddLine("Points du classement Général")
         local P = LDS.POINTS
         GameTooltip:AddLine(string.format("Niveau gagné %d · victoire honorable %d\nHeure de jeu %d · renfort %d\nSortie organisée %d · inscription %d", P.level, P.hk, P.hour, P.renfort, P.org, P.sign), 1, 1, 1)
         GameTooltip:AddLine(" ")
-        GameTooltip:AddLine("Titres (total) : Recrue de sang, Lame 100, Croc 400, Écorcheur 1 000, Champion du Sang 2 500", .8, .8, .8, true)
-        GameTooltip:AddLine("Remise à zéro chaque lundi.", .8, .8, .8)
+        GameTooltip:AddLine("Semaine : depuis lundi. Total : depuis la création du personnage.", .8, .8, .8, true)
+        GameTooltip:AddLine("Titres (total) : Recrue de sang, Lame 500, Croc 1 500, Écorcheur 4 000, Champion du Sang 10 000", .8, .8, .8, true)
+        GameTooltip:AddLine("Chiffres mis à jour en direct.", .8, .8, .8)
         GameTooltip:Show()
     end)
     help:SetScript("OnLeave", function(self) self.hover = false; self:Paint(); GameTooltip:Hide() end)
@@ -956,21 +1030,22 @@ local function BuildLook(p)
     Switch(right, "Animations", "Toutes les animations de l'interface.",
         function() return L().anim end, function(v) L().anim = v end):SetPoint("TOPLEFT", 0, -116)
     local y = -158
-    for _, a in ipairs({ { "animOpen", "Ouverture de la fenêtre" }, { "animTabs", "Changement d'onglet" },
-                         { "animBars", "Barres et podium du classement" }, { "animAlerts", "Alertes qui clignotent" } }) do
+    for _, a in ipairs({ { "animOpen", "Ouverture de la fenêtre" }, { "animBorder", "Contour animé de la fenêtre" },
+                         { "animTabs", "Changement d'onglet" }, { "animBars", "Barres et podium du classement" },
+                         { "animAlerts", "Alertes qui clignotent" } }) do
         local sw = Switch(right, a[2], nil, function() return L()[a[1]] ~= false end, function(v) L()[a[1]] = v end)
         sw.disabledFn = function() return not L().anim end
         sw:SetPoint("TOPLEFT", 14, y); sw:SetWidth(316); y = y - 26
     end
 
-    local reset = Button(right, "Réglages par défaut", 180, 32, "ghost"); reset:SetPoint("TOPLEFT", 0, -276)
+    local reset = Button(right, "Réglages par défaut", 180, 32, "ghost"); reset:SetPoint("TOPLEFT", 0, -300)
     reset:SetScript("OnClick", function()
         LDS_DB.settings.look = CopyTable(LDS.DEFAULTS.settings.look)
         local l = L()
         p.scale.slider:SetValue(l.scale); p.alpha.slider:SetValue(l.transAlpha)
         LDS:Repaint()
     end)
-    local where = Text(right, "body", 10, "muted"); where:SetPoint("TOPLEFT", 0, -318); where:SetWidth(320)
+    local where = Text(right, "body", 10, "muted"); where:SetPoint("TOPLEFT", 0, -342); where:SetWidth(320)
     where:SetText("Réglages enregistrés pour tout ton compte. Les alertes se règlent dans l'onglet Alertes. Raccourci : /lds options.")
 end
 
@@ -1187,6 +1262,7 @@ function LDS:BuildUI()
 
     local frameBorder = CreateFrame("Frame", nil, main); frameBorder:SetAllPoints(); frameBorder:SetFrameLevel(main:GetFrameLevel() + 20)
     Border(frameBorder, "ink")
+    local runner = AnimatedBorder(main)
 
     local builders = { home = BuildHome, rank = BuildRank, events = BuildEvents, alerts = BuildAlerts, members = BuildMembers, look = BuildLook }
     for _, t in ipairs(TABS) do builders[t[1]](NewPage(t[1], t.dark)) end
@@ -1196,14 +1272,20 @@ function LDS:BuildUI()
         LDS:SnapshotRosterIfDirty()
         LDS:Freshen()
         RefreshNow()
+        runner:Run(AnimOn("Border"))
     end)
-    main:SetScript("OnHide", function() if pages.rank then pages.rank.animSig = nil end end)
+    main:SetScript("OnHide", function()
+        if pages.rank then pages.rank.animSig = nil end
+        runner:Run(false)
+    end)
     -- Fenêtre ouverte : les nouvelles infos s'affichent dès qu'elles arrivent (messages de la
-    -- guilde). En plus, toutes les 30 s : liste de guilde redemandée et heures mises à jour.
-    local tick = 0
+    -- guilde). En plus, toutes les 10 s : chiffres recalculés (temps de jeu qui avance) ;
+    -- toutes les 30 s : liste de guilde redemandée.
+    local tick, ask = 0, 0
     main:SetScript("OnUpdate", function(_, elapsed)
-        tick = tick + elapsed
-        if tick >= 30 then tick = 0; LDS:Freshen(); LDS:Refresh() end
+        tick, ask = tick + elapsed, ask + elapsed
+        if tick >= 10 then tick = 0; LDS:Refresh() end
+        if ask >= 30 then ask = 0; LDS:Freshen() end
     end)
     LDS:BuildShell()
     ShowTab("home")

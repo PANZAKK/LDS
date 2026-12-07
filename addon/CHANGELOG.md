@@ -1,13 +1,16 @@
 # Lien du Sang <LDS>
 
 ## 1.5.0
-**EN** — Lighter: the big window is only built the first time you open it, refreshes are grouped and nothing is computed while it is closed, and the guild roster is only read when needed. Clearer leaderboard names (Blood Points, Levels, PvP Wins, Time Played, Deaths), and "Total" now says what it counts for each category. New animations (window, tabs, leaderboard bars and podium, alerts), each one can be turned on or off in the Look tab. New command: /lds perf.
+**EN** — Live leaderboards: every change (kill, death, level) reaches the guild within a second or two, time played is shared every minute, the newest numbers always win, and a member who logs in also receives the stats of members who are offline, so everyone sees the same ranking. "Total" now counts since the character was created (official /played time, lifetime honorable kills, game death statistic, overall score recomputed), while the weekly ranking stays. New names: Overall, Leveling, PvP, Time Played, Deaths. Title thresholds rescaled for lifetime totals. Lighter: the big window is only built the first time you open it, display refreshes are grouped and nothing is drawn while it is closed. New animations, including an animated window border, each one can be turned on or off in the Look tab. New command: /lds perf.
 
 **FR**
-- Plus léger : la grande fenêtre n'est construite qu'à sa première ouverture, les mises à jour de l'affichage sont regroupées et rien n'est calculé fenêtre fermée, et la liste de guilde n'est relue que quand c'est utile.
-- Catégories renommées : Points de Sang, Niveaux, Victoires PvP, Temps de jeu, Morts.
-- « Total » indique maintenant ce qu'il compte pour chaque catégorie : depuis l'installation de l'addon, depuis la création du personnage, ou le niveau actuel.
-- Nouvelles animations : ouverture et fermeture de la fenêtre, changement d'onglet, barres et podium du classement, alertes qui clignotent. Chacune s'active ou se coupe dans l'onglet Apparence.
+- Classement en direct : un changement (victoire, mort, niveau) arrive chez toute la guilde en une ou deux secondes, le temps de jeu est partagé chaque minute, et c'est toujours la mesure la plus récente qui gagne.
+- Tout le monde voit les mêmes chiffres : à la connexion, les membres en ligne t'envoient aussi les stats des absents.
+- « Total » compte depuis la création du personnage : temps de jeu officiel (/played), victoires honorables, morts (statistique du jeu) et score Général recalculé. Le classement de la semaine ne change pas.
+- Catégories renommées : Général, Leveling, PvP, Temps de jeu, Morts.
+- Titres recalés sur le total depuis la création : Lame 500, Croc 1 500, Écorcheur 4 000, Champion du Sang 10 000.
+- Plus léger : la grande fenêtre n'est construite qu'à sa première ouverture, et l'affichage n'est redessiné que fenêtre ouverte, en regroupant les mises à jour.
+- Nouvelles animations : ouverture de la fenêtre, contour animé de la fenêtre, changement d'onglet, barres et podium du classement, alertes qui clignotent. Chacune s'active ou se coupe dans l'onglet Apparence.
 - Nouvelle commande : /lds perf (mémoire utilisée par l'addon).
 
 ## 1.4.7
