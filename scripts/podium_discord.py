@@ -6,7 +6,8 @@ Lit data/classement.json (mis à jour automatiquement depuis la sauvegarde de l'
 et l'envoie au salon Discord dont le webhook est dans la variable d'environnement
 WEBHOOK (secret GitHub DISCORD_WEBHOOK_CLASSEMENT). Sans webhook, ne fait rien.
 
-Utilisation : python3 scripts/podium_discord.py            (poste)
+Utilisation : python3 scripts/podium_discord.py            (poste le podium de la semaine)
+              python3 scripts/podium_discord.py --total    (poste le classement depuis la sortie de l'addon)
               python3 scripts/podium_discord.py --apercu   (affiche sans poster)
 """
 import json
@@ -28,20 +29,43 @@ def group(n):
     return f"{int(n):,}".replace(",", " ")
 
 
-def fmt(key, v):
+def fmt(key, v, total=False):
     v = float(v or 0)
+    if key == "lvl" and total:
+        return f"niveau {int(v)}"
     if key == "sec":
         return f"{v / 3600:.1f} h".replace(".", ",")
     unit = {"pts": "pts", "lvl": "niv.", "hk": "VH", "deaths": "morts"}[key]
     return f"{group(v)} {unit}"
 
 
-def build(data):
+TOTAL_LABELS = {"lvl": "Leveling (niveau actuel)", "hk": "PvP (victoires du personnage)"}
+
+
+def build(data, total=False):
     fields = []
+    period = "total" if total else "semaine"
     for key, label in BOARDS:
-        rows = [r for r in (data.get("classements", {}).get(key, {}).get("semaine") or []) if r.get("valeur")][:3]
-        txt = "\n".join(f"{MEDALS[i]} **{r.get('nom', '?')}** · {fmt(key, r['valeur'])}" for i, r in enumerate(rows)) or "Personne cette semaine"
-        fields.append({"name": label, "value": txt, "inline": key != "pts"})
+        rows = [r for r in (data.get("classements", {}).get(key, {}).get(period) or []) if r.get("valeur")][:3]
+        txt = "\n".join(f"{MEDALS[i]} **{r.get('nom', '?')}** · {fmt(key, r['valeur'], total)}" for i, r in enumerate(rows)) or "Personne pour l'instant"
+        fields.append({"name": TOTAL_LABELS.get(key, label) if total else label, "value": txt, "inline": key != "pts"})
+    if total:
+        maj = ""
+        try:
+            t = datetime.fromisoformat(data["mis_a_jour"])
+            maj = f" Chiffres du {t.strftime('%d/%m')} à {t.hour} h {t.minute:02d}."
+        except (KeyError, ValueError):
+            pass
+        return {
+            "username": "LDS · Lien du Sang",
+            "embeds": [{
+                "title": "🩸 CLASSEMENT DEPUIS LA SORTIE DE L'ADDON",
+                "description": "Le top 3 de la guilde depuis la sortie de l'addon LDS." + maj,
+                "color": RED, "fields": fields,
+                "footer": {"text": "Classement complet sur le site · /lds classement en jeu"}, "url": SITE,
+            }],
+            "allowed_mentions": {"parse": []},
+        }
     sem = data.get("semaine") or {}
     d1 = datetime.strptime(sem["debut"], "%Y-%m-%d").strftime("%d/%m") if sem.get("debut") else ""
     d2 = datetime.strptime(sem["fin"], "%Y-%m-%d").strftime("%d/%m") if sem.get("fin") else ""
@@ -68,7 +92,8 @@ def main():
         current = date.fromisoformat(sem["debut"]) <= today <= date.fromisoformat(sem["fin"])
     except (KeyError, ValueError):
         current = False
-    payload = build(data)
+    total = "--total" in sys.argv
+    payload = build(data, total)
     if "--apercu" in sys.argv:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
         print("Semaine en cours :", current)
@@ -77,7 +102,7 @@ def main():
     if not url:
         print("Pas de webhook Discord configuré (secret DISCORD_WEBHOOK_CLASSEMENT) : rien n'est posté.")
         return 0
-    if not current and "--forcer" not in sys.argv:
+    if not total and not current and "--forcer" not in sys.argv:
         print(f"Classement du site pas encore mis à jour pour cette semaine ({sem}) : rien n'est posté.")
         return 0
     req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), method="POST",

@@ -8,6 +8,11 @@ on:
     - cron: "0 20 * * 0"   # dimanche 20 h UTC = 21 h à Paris (22 h à l'heure d'été)
   workflow_dispatch:
     inputs:
+      periode:
+        description: "semaine (podium de la semaine) ou total (depuis la sortie de l'addon)"
+        type: choice
+        options: [semaine, total]
+        default: semaine
       forcer:
         description: "Poster même si le classement date d'une autre semaine (test)"
         type: boolean
@@ -24,4 +29,4 @@ jobs:
       - name: Poster le podium
         env:
           WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_CLASSEMENT }}
-        run: python3 scripts/podium_discord.py ${{ inputs.forcer && '--forcer' || '' }}
+        run: python3 scripts/podium_discord.py ${{ inputs.forcer && '--forcer' || '' }} ${{ inputs.periode == 'total' && '--total' || '' }}
