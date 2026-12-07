@@ -45,6 +45,7 @@ jobs:
           V="${{ steps.v.outputs.version }}"
           sed -i "s/^## Version:.*/## Version: $V/" addon/LienDuSang/LienDuSang.toc
           sed -i "s/^LDS.VERSION  = \".*\"/LDS.VERSION  = \"$V\"/" addon/LienDuSang/Core.lua
+          sed -i "s/^LDS.RELEASED = \"[0-9-]*\"/LDS.RELEASED = \"$(TZ=Europe/Paris date +%F)\"/" addon/LienDuSang/Core.lua
           cd addon && zip -rq "../LienDuSang-$V.zip" LienDuSang
 
       - name: Envoyer sur CurseForge
@@ -67,3 +68,11 @@ jobs:
           cp "LienDuSang-$V.zip" LienDuSang.zip
           gh release create "v$V" "LienDuSang-$V.zip" LienDuSang.zip --title "Lien du Sang $V" --notes-file addon/CHANGELOG.md || \
           gh release upload "v$V" "LienDuSang-$V.zip" LienDuSang.zip --clobber
+
+      - name: Annoncer la mise à jour sur Discord
+        if: steps.v.outputs.skip != 'true'
+        continue-on-error: true
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_MAJ || secrets.DISCORD_WEBHOOK_CLASSEMENT }}
+          VERSION: ${{ steps.v.outputs.version }}
+        run: python3 scripts/annonce_maj.py
