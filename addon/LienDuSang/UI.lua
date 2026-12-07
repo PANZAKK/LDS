@@ -677,6 +677,12 @@ function LDS:OpenTab(key)
     ShowTab(key)
 end
 
+function LDS:OpenHonor()
+    if not main then LDS:BuildUI() end
+    pages.rank.period, pages.rank.offset = "H", 0
+    LDS:OpenTab("rank")
+end
+
 local function NewPage(key, dark)
     local p = CreateFrame("Frame", nil, main)
     p:SetPoint("TOPLEFT", 0, -HEAD); p:SetPoint("BOTTOMRIGHT")
@@ -758,6 +764,18 @@ local function BuildHome(p)
 
     Emblem(p, 594, -170, 250)
 
+    -- Nouvelle version disponible
+    p.newer = Text(p, "mono", 9, "accent", false, "RIGHT"); p.newer:SetPoint("TOPRIGHT", -36, -30); p.newer:SetWidth(360)
+
+    -- Objectif de la guilde (barre commune, en direct) et progression vers le prochain titre
+    p.goalK = Text(p, "mono", 9, "muted"); p.goalK:SetPoint("TOPLEFT", 36, -318)
+    p.goalV = Text(p, "mono", 9, "ink", false, "RIGHT"); p.goalV:SetPoint("TOPRIGHT", p, "TOPLEFT", 456, -318); p.goalV:SetWidth(200)
+    p.goalTrack = Fill(p, "ARTWORK", "line"); p.goalTrack:SetPoint("TOPLEFT", 36, -333); p.goalTrack:SetSize(420, 6)
+    p.goalBar = Fill(p, "OVERLAY", "accent"); p.goalBar:SetPoint("LEFT", p.goalTrack, "LEFT"); p.goalBar:SetHeight(6)
+    p.titleL = Text(p, "mono", 9, "muted"); p.titleL:SetPoint("TOPLEFT", 36, -350); p.titleL:SetWidth(420); p.titleL:SetWordWrap(false)
+    p.titleTrack = Fill(p, "ARTWORK", "line"); p.titleTrack:SetPoint("TOPLEFT", 36, -365); p.titleTrack:SetSize(420, 3)
+    p.titleBar = Fill(p, "OVERLAY", "accent"); p.titleBar:SetPoint("LEFT", p.titleTrack, "LEFT"); p.titleBar:SetHeight(3)
+
     -- Bande de chiffres
     local band = CreateFrame("Frame", nil, p); band:SetPoint("BOTTOMLEFT"); band:SetPoint("BOTTOMRIGHT"); band:SetHeight(92)
     local bb = Fill(band, "BACKGROUND", "accent"); bb:SetAllPoints()
@@ -774,6 +792,7 @@ end
 
 -- CLASSEMENT -----------------------------------------------------------
 local RANK_ROWS = 6
+local HONOR_ROWS = 6
 local DESC = {
     pts = "Classement général : niveaux, victoires PvP, heures de jeu, renforts et sorties.",
     lvl = "Niveaux gagnés cette semaine. En total : le niveau actuel du personnage.",
@@ -809,12 +828,14 @@ local function BuildRank(p)
     p.kicker = Header(p, "Semaine en cours", "Classement", -24)
     p.key, p.period, p.offset = "pts", "W", 0
 
-    local seg = CreateFrame("Frame", nil, p); seg:SetSize(184, 34); seg:SetPoint("TOPRIGHT", -36, -40)
+    local seg = CreateFrame("Frame", nil, p); seg:SetSize(272, 34); seg:SetPoint("TOPRIGHT", -36, -40)
     Border(seg, "line", true)
     p.segW = Button(seg, "Semaine", 88, 26, "chip", true); p.segW:SetPoint("LEFT", 4, 0)
     p.segT = Button(seg, "Total", 88, 26, "chip", true); p.segT:SetPoint("LEFT", p.segW, "RIGHT", 0, 0)
     p.segW:SetScript("OnClick", function() p.period = "W"; p.offset = 0; RefreshNow() end)
     p.segT:SetScript("OnClick", function() p.period = "T"; p.offset = 0; RefreshNow() end)
+    p.segH = Button(seg, "Honneur", 88, 26, "chip", true); p.segH:SetPoint("LEFT", p.segT, "RIGHT", 0, 0)
+    p.segH:SetScript("OnClick", function() p.period = "H"; p.offset = 0; RefreshNow() end)
 
     p.cats = {}
     local prev
@@ -871,6 +892,42 @@ local function BuildRank(p)
         r.bar = Fill(r, "OVERLAY", "accent", true); r.bar:SetPoint("LEFT", r.track, "LEFT"); r.bar:SetHeight(5)
         r.vl = Text(r, "disp", 17, "ink", true, "RIGHT"); r.vl:SetPoint("RIGHT", -2, 0)
         p.rows[i] = r
+    end
+    -- Tableau d'honneur : le 1er de chaque catégorie, semaine après semaine.
+    local hon = CreateFrame("Frame", nil, p); hon:SetPoint("TOPLEFT", 36, -100); hon:SetSize(W - 72, 340); hon:Hide()
+    p.hon = hon
+    local hk = Text(hon, "mono", 9, "muted", true); hk:SetPoint("TOPLEFT", 0, 0); hk:SetText("SEMAINE")
+    hon.heads = {}
+    for i, b in ipairs(LDS.BOARDS) do
+        local t = Text(hon, "mono", 9, "muted", true); t:SetPoint("TOPLEFT", 120 + (i - 1) * 118, 0); t:SetText(Upper(b.label))
+        hon.heads[i] = t
+    end
+    hon.rows = {}
+    for r = 1, HONOR_ROWS do
+        local row = CreateFrame("Frame", nil, hon); row:SetSize(W - 72, 48); row:SetPoint("TOPLEFT", 0, -18 - (r - 1) * 50)
+        local ln = Line(row, true); ln:SetPoint("BOTTOMLEFT"); ln:SetPoint("BOTTOMRIGHT")
+        row.wk = Text(row, "mono", 10, "ink", true); row.wk:SetPoint("TOPLEFT", 0, -10)
+        row.sub = Text(row, "mono", 8, "accent", true); row.sub:SetPoint("TOPLEFT", 0, -26)
+        row.cells = {}
+        for i, b in ipairs(LDS.BOARDS) do
+            local c = CreateFrame("Frame", nil, row); c:SetSize(112, 44); c:SetPoint("TOPLEFT", 120 + (i - 1) * 118, -2)
+            c.nm = Text(c, "bold", 12, "ink", true); c.nm:SetPoint("TOPLEFT", 0, -6); c.nm:SetWidth(112); c.nm:SetWordWrap(false)
+            c.vl = Text(c, "mono", 9, "muted", true); c.vl:SetPoint("TOPLEFT", 0, -24); c.vl:SetWidth(112); c.vl:SetWordWrap(false)
+            c.key = b.key
+            c:EnableMouse(true)
+            c:SetScript("OnEnter", function(self)
+                if not self.pod or #self.pod == 0 then return end
+                GameTooltip:SetOwner(self, "ANCHOR_TOP")
+                GameTooltip:AddLine(b.label .. " · " .. self.when)
+                for k, e in ipairs(self.pod) do
+                    GameTooltip:AddDoubleLine(({ "1er", "2e", "3e" })[k] .. "  " .. e.name, LDS:FormatValue(b.key, e.value), 1, 1, 1, .8, .8, .8)
+                end
+                GameTooltip:Show()
+            end)
+            c:SetScript("OnLeave", function() GameTooltip:Hide() end)
+            row.cells[i] = c
+        end
+        hon.rows[r] = row
     end
     p.empty = Text(p, "body", 12, "muted", true, "CENTER"); p.empty:SetPoint("TOP", 0, -300); p.empty:SetWidth(520)
     p.me = Text(p, "mono", 10, "ink", true); p.me:SetPoint("BOTTOMLEFT", 36, 14)
@@ -970,7 +1027,10 @@ local function BuildAlerts(p)
     sub("Silence en instance", "Donjons, raids et champs de bataille.", "quietInstance")
     local sep = Line(col); sep:SetPoint("TOPLEFT", 0, y + 2); sep:SetPoint("TOPRIGHT", 0, y + 2); y = y - 10
     local e1 = Switch(col, "Annonce des nouvelles sorties", nil, function() return A().events end, function(v) A().events = v end); e1:SetPoint("TOPLEFT", 0, y); y = y - 28
-    local e2 = Switch(col, "Exploits de la guilde dans le chat", nil, function() return A().exploits end, function(v) A().exploits = v end); e2:SetPoint("TOPLEFT", 0, y)
+    local e2 = Switch(col, "Exploits de la guilde dans le chat", nil, function() return A().exploits end, function(v) A().exploits = v end); e2:SetPoint("TOPLEFT", 0, y); y = y - 28
+    local e3 = Switch(col, "Notifications du classement", "« Zul te dépasse en PvP », objectif de guilde atteint…",
+        function() return A().rankNotes ~= false end, function(v) A().rankNotes = v end)
+    e3:SetPoint("TOPLEFT", 0, y)
 end
 
 -- MEMBRES --------------------------------------------------------------
@@ -1098,10 +1158,72 @@ RefreshNow = function()
         p.stats[1]:SetText(r.total or "–")
         p.stats[2]:SetText(ranked)
         p.stats[3]:SetText(pos and (pos == 1 and "1er" or (pos .. "e")) or "–")
+        p.newer:SetText(LDS.newer and ("NOUVELLE VERSION DISPONIBLE : " .. LDS.newer .. " · /LDS SITE") or "")
+        -- Objectif de la guilde
+        local gk, target, sum, done = LDS:Goal()
+        local gl = "GÉNÉRAL"; for _, b in ipairs(LDS.BOARDS) do if b.key == gk then gl = Upper(b.label) end end
+        p.goalK:SetText("OBJECTIF DE LA GUILDE · " .. gl .. (done and " · ATTEINT !" or ""))
+        p.goalV:SetText(Upper(LDS:GoalText(gk, sum) .. " / " .. LDS:GoalText(gk, target)))
+        local gw = math.max(2, math.min(420, 420 * sum / math.max(1, target)))
+        if p.goalW ~= gw then p.goalW = gw; p.goalBar:SetWidth(gw); if AnimOn("Bars") then GrowBar(p.goalBar) end end
+        -- Titre et prochain titre (points au total)
+        local mine = LDS:CurrentStats()
+        local nextT, missing, at = LDS:NextTitle(mine.ptsT)
+        if nextT then
+            p.titleL:SetText(Upper("Ton titre : " .. mine.title .. " · encore " .. LDS:FormatValue("pts", missing) .. " avant " .. nextT))
+            p.titleBar:SetWidth(math.max(2, 420 * mine.ptsT / at))
+        else
+            p.titleL:SetText(Upper("Ton titre : " .. mine.title .. " · le plus haut titre de Sang !"))
+            p.titleBar:SetWidth(420)
+        end
+
+    elseif current == "rank" and pages.rank.period == "H" then
+        -- Tableau d'honneur
+        local p = pages.rank
+        p.segW.active, p.segT.active, p.segH.active = false, false, true; p.segW:Paint(); p.segT:Paint(); p.segH:Paint()
+        for _, cb in pairs(p.cats) do cb:Hide() end
+        for _, c in ipairs(p.pods) do c:Hide() end
+        for _, row in ipairs(p.rows) do row:Hide() end
+        p.kicker:SetText("LES VAINQUEURS DE CHAQUE SEMAINE")
+        p.desc:SetText("")
+        local first = not p.hon:IsShown()
+        p.hon:Show()
+        if first and AnimOn("Bars") then FadeIn(p.hon, .25) end
+        local cur = LDS:WeekId()
+        local weeks = { cur }
+        for _, wk in ipairs(LDS:HonorWeeks()) do weeks[#weeks + 1] = wk end
+        p.offset = math.min(p.offset, math.max(0, #weeks - HONOR_ROWS))
+        local any = false
+        for r, row in ipairs(p.hon.rows) do
+            local wk = weeks[r + p.offset]
+            row:SetShown(wk ~= nil)
+            if wk then
+                local s0 = LDS:WeekStart(wk)
+                local when = date("%d/%m", s0) .. " → " .. date("%d/%m", s0 + 6 * 86400)
+                row.wk:SetText(when)
+                row.sub:SetText(wk == cur and "EN COURS" or "")
+                for i, c in ipairs(row.cells) do
+                    local pod = LDS:HonorPodium(wk, c.key)
+                    c.pod, c.when = pod, (wk == cur and "semaine en cours" or ("semaine du " .. when))
+                    local top = pod[1]
+                    if top then any = true end
+                    c.nm:SetText(top and colored(top.name, top.class) or "–")
+                    c.vl:SetText(top and Upper(LDS:FormatValue(c.key, top.value)) or "")
+                end
+            end
+        end
+        p.empty:SetShown(not any)
+        p.empty:SetText("Le tableau d'honneur se remplit au fil des semaines : les vainqueurs de cette semaine y entrent lundi.")
+        local wins = LDS:HonorWins(LDS:Me())
+        p.me:SetText(wins > 0 and ("TES PREMIÈRES PLACES : " .. wins) or "TES PREMIÈRES PLACES : AUCUNE POUR L'INSTANT")
+        p.more:SetText(#weeks > HONOR_ROWS and "MOLETTE POUR REMONTER LE TEMPS" or "")
 
     elseif current == "rank" then
         local p = pages.rank
-        p.segW.active, p.segT.active = p.period == "W", p.period == "T"; p.segW:Paint(); p.segT:Paint()
+        p.hon:Hide()
+        for _, cb in pairs(p.cats) do cb:Show() end
+        p.segW.active, p.segT.active, p.segH.active = p.period == "W", p.period == "T", false
+        p.segW:Paint(); p.segT:Paint(); p.segH:Paint()
         for k, cb in pairs(p.cats) do cb.active = (k == p.key); cb:Paint() end
         p.desc:SetText(DESC[p.key])
         local start = 345600 + LDS:WeekId() * 604800

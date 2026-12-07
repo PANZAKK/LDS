@@ -260,6 +260,7 @@ local DEFAULTS = {
             quietInstance = true,-- rien d'intrusif en donjon, raid ou champ de bataille
             events = true,       -- annonce des nouvelles sorties
             exploits = true,     -- annonce des exploits de la guilde
+            rankNotes = true,    -- petites notifications du classement (« Zul te dépasse »…)
         },
         members = {
             showOffline = false, -- onglet Membres : afficher aussi les membres hors ligne
@@ -502,6 +503,7 @@ end
 -- Réception
 ------------------------------------------------------------------------
 local handlers = {}
+LDS.handlers = handlers
 
 handlers.ALERT = function(sender, zone, sub, x, y, mapID, note, exact)
     if LDS:IsMe(sender) then return end
@@ -575,7 +577,10 @@ end
 handlers.STREQ = function(sender, full)
     if LDS:IsMe(sender) then return end
     LDS:QueueShare(1 + math.random() * 2)
-    if full == "1" then LDS:ScheduleRelay(sender) end
+    if full == "1" then
+        LDS:ScheduleRelay(sender)
+        if LDS.RelayExtras then LDS:RelayExtras() end
+    end
 end
 
 handlers.MSG = function(sender, text) LDS:OnMessage(sender, text) end
@@ -594,6 +599,7 @@ function LDS:NoteUser(sender, version)
     local k = LDS:Key(sender)
     local cur = LDS.users[k]
     LDS.users[k] = (version and version ~= "" and version) or cur or true
+    if LDS.CheckVersion then LDS:CheckVersion(version) end
     if not cur and LDS.Refresh then LDS:Refresh() end
 end
 
@@ -778,10 +784,15 @@ SlashCmdList.LDS = function(input)
         LDS.debug = not LDS.debug
         LDS:Print("Mode diagnostic : " .. (LDS.debug and "activé" or "désactivé") .. " · guilde : " .. tostring(GetGuildInfo("player")) .. " · membre : " .. tostring(LDS:IsMember()))
         LDS:Print("Personnage : " .. LDS:Me() .. " · vu par la guilde : " .. LDS:MyDisplay())
+    elseif cmd == "objectif" or cmd == "but" then
+        LDS:GoalCommand(rest)
+    elseif cmd == "honneur" or cmd == "bilan" then
+        LDS:ShowRecap(true)
+        if LDS.OpenHonor then LDS:OpenHonor() end
     elseif cmd == "sync" then
         LDS:Send("SYNC"); LDS:Print("Synchronisation des sorties demandée.")
     elseif cmd == "?" or cmd == "commandes" then
-        LDS:Print("/lds — ouvrir · /lds aide [note] — appeler la guilde · /lds msg [texte] — message guilde + Discord · /lds classement · /lds alertes [on|off] · /lds son · /lds transparent · /lds options · /lds discord · /lds site · /lds sync")
+        LDS:Print("/lds — ouvrir · /lds aide [note] — appeler la guilde · /lds msg [texte] — message guilde + Discord · /lds classement · /lds honneur · /lds objectif · /lds alertes [on|off] · /lds son · /lds transparent · /lds options · /lds discord · /lds site · /lds sync")
     else
         if LDS.Toggle then LDS:Toggle() end
     end

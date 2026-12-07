@@ -182,6 +182,7 @@ function LDS:ShareStats(onlyIfChanged)
         lastTitle = s.title
     end
     if LDS.Refresh then LDS:Refresh() end
+    if LDS.QueueRankCheck then LDS:QueueRankCheck() end
 end
 
 function LDS:StoreBoard(full, s)
@@ -192,6 +193,7 @@ function LDS:StoreBoard(full, s)
     s.name = LDS.Short(mine and LDS:MyDisplay() or full)
     s.title = LDS:TitleFor(tonumber(s.ptsT) or 0)
     LDS_DB.board[LDS:Key(full)] = s
+    if LDS.RecordWeek then LDS:RecordWeek(full, s) end
 end
 
 -- Stats reçues (du joueur lui-même ou relayées) : on garde toujours la mesure la plus récente,
@@ -208,6 +210,7 @@ function LDS:OnStats(sender, class, level, week, lvlW, hkW, hkT, secW, secT, dW,
         ptsW = n(ptsW) or 0, ptsT = n(ptsT) or 0, t = t,
     })
     if LDS.Refresh then LDS:Refresh() end
+    if LDS.QueueRankCheck then LDS:QueueRankCheck() end
     return true
 end
 
@@ -359,6 +362,7 @@ end
 function LDS:Announce()
     if LDS.announced or not (IsInGuild() and LDS:IsMember()) then return end
     LDS.announced = true
+    LDS.notesFrom = GetTime() + 60   -- petites notifications une fois le classement rempli
     LDS:ShareStats()
     LDS:Send("STREQ", "1")
 end

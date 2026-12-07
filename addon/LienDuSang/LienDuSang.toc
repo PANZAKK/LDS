@@ -11,4 +11,5 @@
 
 Core.lua
 Stats.lua
+Social.lua
 UI.lua

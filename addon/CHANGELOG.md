@@ -1,7 +1,7 @@
 # Lien du Sang <LDS>
 
 ## 1.5.0
-**EN** — Live leaderboards: every change (kill, death, level) reaches the guild within a second or two, time played is shared every minute, the newest numbers always win, and a member who logs in also receives the stats of members who are offline, so everyone sees the same ranking, right from the first install. "Total" now counts since the character was created (official /played time, lifetime honorable kills, game death statistic, overall score recomputed), while the weekly ranking stays. New names: Overall, Leveling, PvP, Time Played, Deaths. Title thresholds rescaled for lifetime totals. Lighter: the big window is only built the first time you open it, display refreshes are grouped and nothing is drawn while it is closed. New animations, including an animated window border, each one can be turned on or off in the Look tab. New command: /lds perf. Fixed: some labels (such as "Montée") could stay blank the very first time the addon was launched.
+**EN** — Live leaderboards: every change (kill, death, level) reaches the guild within a second or two, time played is shared every minute, the newest numbers always win, and a member who logs in also receives the stats of members who are offline, so everyone sees the same ranking, right from the first install. "Total" now counts since the character was created (official /played time, lifetime honorable kills, game death statistic, overall score recomputed), while the weekly ranking stays. New names: Overall, Leveling, PvP, Time Played, Deaths. Title thresholds rescaled for lifetime totals. Lighter: the big window is only built the first time you open it, display refreshes are grouped and nothing is drawn while it is closed. New animations, including an animated window border, each one can be turned on or off in the Look tab. New command: /lds perf. New: Hall of Fame (weekly winners, kept 12 weeks) with a Monday recap, weekly guild goal with a live progress bar (officers can change it with /lds objectif), small leaderboard notifications ("Zul passes you in PvP"), progress toward your next title, and a notice when a newer addon version exists. Fixed: some labels (such as "Montée") could stay blank the very first time the addon was launched.
 
 **FR**
 - Classement en direct : un changement (victoire, mort, niveau) arrive chez toute la guilde en une ou deux secondes, le temps de jeu est partagé chaque minute, et c'est toujours la mesure la plus récente qui gagne.
@@ -12,6 +12,11 @@
 - Titres recalés sur le total depuis la création : Lame 500, Croc 1 500, Écorcheur 4 000, Champion du Sang 10 000.
 - Plus léger : la grande fenêtre n'est construite qu'à sa première ouverture, et l'affichage n'est redessiné que fenêtre ouverte, en regroupant les mises à jour.
 - Nouvelles animations : ouverture de la fenêtre, contour animé de la fenêtre, changement d'onglet, barres et podium du classement, alertes qui clignotent. Chacune s'active ou se coupe dans l'onglet Apparence.
+- Tableau d'honneur : bouton « Honneur » du Classement, avec le 1er de chaque catégorie semaine après semaine (12 semaines gardées) ; le lundi, bilan de la semaine passée dans le chat (/lds honneur).
+- Objectif de la guilde : barre commune sur l'Accueil, remplie en direct par toute la guilde (2 000 points par défaut, réglable par les officiers avec /lds objectif).
+- Petites notifications : « Zul te dépasse en PvP », « Tu dépasses Zul : tu es 1er », objectif atteint (réglable dans l'onglet Alertes).
+- Ton titre et les points qui manquent pour le suivant, sur l'Accueil.
+- Prévient quand une version plus récente de l'addon existe.
 - Nouvelle commande : /lds perf (mémoire utilisée par l'addon).
 - Corrigé : au tout premier lancement de l'addon, certains libellés (comme « Montée ») pouvaient rester vides jusqu'au /reload.
 

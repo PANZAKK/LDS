@@ -182,12 +182,15 @@
       <dt><code>/lds aide [note]</code></dt><dd>Appelle la guilde à l'aide là où tu es. La note est facultative.</dd>
       <dt><code>/lds msg [texte]</code></dt><dd>Envoie un message dans le chat de guilde, transmis aussi au Discord.</dd>
       <dt><code>/lds classement</code></dt><dd>Ouvre directement le classement.</dd>
+      <dt><code>/lds honneur</code></dt><dd>Ouvre le tableau d'honneur et réaffiche le bilan de la semaine passée.</dd>
+      <dt><code>/lds objectif</code></dt><dd>Affiche l'objectif de la guilde. Officiers : <code>/lds objectif pvp 500</code> (ou <code>general</code>, <code>leveling</code>, <code>temps</code> en heures) le change pour la semaine.</dd>
       <dt><code>/lds alertes on</code> · <code>off</code></dt><dd>Active ou coupe les alertes de la guilde.</dd>
       <dt><code>/lds son</code></dt><dd>Active ou coupe le son des alertes.</dd>
       <dt><code>/lds transparent</code></dt><dd>Active ou coupe le mode transparent de la fenêtre.</dd>
       <dt><code>/lds options</code></dt><dd>Ouvre les réglages d'apparence.</dd>
       <dt><code>/lds discord</code> · <code>site</code></dt><dd>Affiche le lien à copier.</dd>
       <dt><code>/lds sync</code></dt><dd>Redemande la liste des sorties aux membres connectés.</dd>
+      <dt><code>/lds perf</code></dt><dd>Affiche la mémoire utilisée par l'addon.</dd>
       <dt><code>/lds debug</code></dt><dd>Affiche des infos de diagnostic.</dd>
       <dt><code>/lds ?</code></dt><dd>Rappelle la liste des commandes dans le chat.</dd>
     </dl>
@@ -242,6 +245,12 @@
       </tbody>
     </table>
     <p style="margin:16px 0 0">Les exploits sont annoncés à la guilde : un nouveau titre, et chaque palier de 10 niveaux jusqu'au niveau maximum.</p>
+    <div class="grid" style="margin-top:18px">
+      <div class="card"><h3>Tableau d'honneur</h3><p style="margin:0">Bouton « Honneur » du Classement : le 1er de chaque catégorie, semaine après semaine (12 semaines gardées). Survole un nom pour voir tout le podium. Le lundi, à ta première connexion, le bilan de la semaine passée s'affiche dans le chat.</p></div>
+      <div class="card"><h3>Objectif de la guilde</h3><p style="margin:0">Sur l'Accueil, une barre commune qui se remplit en direct avec les chiffres de toute la guilde (par défaut 2 000 points au Général). Les officiers le changent avec <code>/lds objectif</code>.</p></div>
+      <div class="card"><h3>Petites notifications</h3><p style="margin:0">« Zul te dépasse en PvP », « Tu dépasses Zul : tu es 1er », objectif atteint… Au plus une par catégorie toutes les 5 minutes. Réglage « Notifications du classement » dans l'onglet Alertes.</p></div>
+      <div class="card"><h3>Ton prochain titre</h3><p style="margin:0">Sur l'Accueil, sous l'objectif : ton titre actuel et les points qui manquent pour le suivant.</p></div>
+    </div>
   </section>
 
   <section id="alertes">
@@ -283,7 +292,7 @@
 
   <section id="maj">
     <h2>Mises à jour</h2>
-    <p class="sub">La version installée s'affiche dans le chat à chaque connexion.</p>
+    <p class="sub">La version installée s'affiche dans le chat à chaque connexion. Quand un membre a une version plus récente que la tienne, l'addon te prévient dans le chat et sur l'Accueil.</p>
     <ul>
       <li><b>Installateur :</b> relance <code>INSTALLER-LDS.bat</code>, il installe toujours la dernière version. Le jeu peut rester ouvert, tape ensuite <code>/reload</code>.</li>
       <li><b>Appli CurseForge :</b> si tu y as installé l'addon, elle le met à jour toute seule.</li>
