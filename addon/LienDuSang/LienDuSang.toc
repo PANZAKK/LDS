@@ -2,7 +2,7 @@
 ## Title: |cffC8102ELien du Sang|r <LDS>
 ## Notes: Lien du Sang <LDS> : appels aux armes PvP, sorties de guilde, classements (Points de Sang, Montée, Chasseur, Fidèle), messages guilde et Discord.
 ## Author: Lien du Sang
-## Version: 1.4.6
+## Version: 1.4.7
 ## SavedVariables: LDS_DB
 ## X-Curse-Project-ID: 1847075
 ## X-Website: https://discord.gg/GhUZHfQtsp

@@ -4,7 +4,7 @@
 local ADDON, LDS = ...
 _G.LDS = LDS
 
-LDS.VERSION  = "1.4.6"
+LDS.VERSION  = "1.4.7"
 LDS.PREFIX   = "LDS"
 LDS.DISCORD  = "https://discord.gg/GhUZHfQtsp"
 LDS.SITE     = "https://panzakk.github.io/LDS/"
@@ -175,6 +175,20 @@ end
 local function requestRoster()
     if C_GuildInfo and C_GuildInfo.GuildRoster then pcall(C_GuildInfo.GuildRoster)
     elseif GuildRoster then pcall(GuildRoster) end
+end
+LDS.RequestRoster = requestRoster
+
+-- Fenêtre ouverte : liste de guilde redemandée et stats des autres membres réclamées
+-- (au plus une demande par minute), pour afficher des chiffres frais.
+local lastAsk = -60
+function LDS:Freshen()
+    if not (IsInGuild() and LDS:IsMember()) then return end
+    requestRoster()
+    if GetTime() - lastAsk >= 60 then
+        lastAsk = GetTime()
+        LDS:Send("STREQ")
+        if LDS.QueueShare then LDS:QueueShare(0) end
+    end
 end
 
 function LDS:Log(kind, data)
@@ -540,7 +554,8 @@ end
 
 handlers.STREQ = function(sender)
     if LDS:IsMe(sender) then return end
-    C_Timer.After(math.random(2, 12), function() LDS:ShareStats() end)
+    -- Réponse rapide, légèrement décalée pour ne pas répondre tous à la même seconde.
+    LDS:QueueShare(math.random(1, 4))
 end
 
 handlers.MSG = function(sender, text) LDS:OnMessage(sender, text) end

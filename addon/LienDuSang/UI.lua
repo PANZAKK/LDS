@@ -1077,7 +1077,15 @@ function LDS:BuildUI()
     for _, t in ipairs(TABS) do builders[t[1]](NewPage(t[1], t.dark)) end
     BuildGate(NewPage("gate"))
 
-    main:SetScript("OnShow", function() LDS:Refresh() end)
+    main:SetScript("OnShow", function() LDS:Freshen(); LDS:Refresh() end)
+    -- Tant que la fenêtre est ouverte : affichage rafraîchi toutes les 5 s, liste de guilde
+    -- toutes les 20 s, stats des autres membres redemandées chaque minute.
+    local tick, tickRoster = 0, 0
+    main:SetScript("OnUpdate", function(_, elapsed)
+        tick, tickRoster = tick + elapsed, tickRoster + elapsed
+        if tickRoster >= 20 then tickRoster = 0; LDS:Freshen() end
+        if tick >= 5 then tick = 0; LDS:Refresh() end
+    end)
     LDS:BuildMinimap()
     LDS:BuildSettingsPanel()
     LDS:ApplyWindowLook()

@@ -1,5 +1,13 @@
 # Lien du Sang <LDS>
 
+## 1.4.7
+**EN** — Faster updates: your stats reach the guild a few seconds after a kill, a death, a level or a sign-up (instead of every 10 minutes), and every 2 minutes otherwise. While the window is open, it refreshes every 5 seconds, the guild roster every 20 seconds, and other members are asked for their latest stats once a minute.
+
+**FR**
+- Mises à jour plus rapides : tes stats partent vers la guilde quelques secondes après une victoire, une mort, un niveau ou une inscription (au lieu de toutes les 10 minutes), et toutes les 2 minutes sinon.
+- Fenêtre ouverte : affichage rafraîchi toutes les 5 secondes, liste de guilde toutes les 20 secondes, et les autres membres renvoient leurs stats à jour une fois par minute.
+- Les membres répondent en 1 à 4 secondes (au lieu de 2 à 12).
+
 ## 1.4.6
 **EN** — Members tab: a small emblem marks the members who have the addon (hover it to see their version), and a new "Show offline" switch lists offline members too, with when they were last seen.
 

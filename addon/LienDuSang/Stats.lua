@@ -100,14 +100,32 @@ function LDS:Count(field, delta)
     delta = delta or 1
     c[field .. "W"] = math.max(0, (c[field .. "W"] or 0) + delta)
     c[field .. "T"] = math.max(0, (c[field .. "T"] or 0) + delta)
+    -- La guilde voit le changement dans les secondes qui suivent.
+    LDS:QueueShare(3)
+    if LDS.Refresh then LDS:Refresh() end
 end
 
 ------------------------------------------------------------------------
 -- Partage avec la guilde
 ------------------------------------------------------------------------
 local lastTitle
+local SHARE_EVERY = 120   -- partage régulier (secondes)
+local SHARE_GAP = 8       -- au plus un envoi toutes les 8 secondes
+local lastShare, sharePending = -SHARE_GAP, false
+
+-- Programme un envoi des stats dans « delay » secondes, sans jamais en empiler plusieurs.
+function LDS:QueueShare(delay)
+    if sharePending or not (IsInGuild() and LDS:IsMember()) then return end
+    sharePending = true
+    local wait = math.max(delay or 3, SHARE_GAP - (GetTime() - lastShare), 0)
+    C_Timer.After(wait, function()
+        sharePending = false
+        if IsInGuild() and LDS:IsMember() then LDS:ShareStats() end
+    end)
+end
 
 function LDS:ShareStats()
+    lastShare = GetTime()
     LDS:CheckWeek()
     local s = LDS:CurrentStats()
     LDS:StoreBoard(s.full, s)
@@ -222,7 +240,7 @@ f:SetScript("OnEvent", function(_, event, arg1)
         end)
         -- Partage régulier avec la guilde.
         C_Timer.After(25, function() if IsInGuild() and LDS:IsMember() then LDS:ShareStats(); LDS:Send("STREQ") end end)
-        C_Timer.NewTicker(600, function() if IsInGuild() and LDS:IsMember() then LDS:ShareStats() end end)
+        C_Timer.NewTicker(SHARE_EVERY, function() LDS:QueueShare(0) end)
 
     elseif event == "PLAYER_LEVEL_UP" then
         local lvl = tonumber(arg1) or UnitLevel("player") or 0
@@ -232,12 +250,13 @@ f:SetScript("OnEvent", function(_, event, arg1)
         if lvl % MAX_LEVEL_STEP == 0 or lvl == maxLvl then
             LDS:Exploit("level", lvl, lvl == maxLvl and ("atteint le niveau maximum (" .. lvl .. ") !") or ("atteint le niveau " .. lvl .. " !"))
         end
-        C_Timer.After(2, function() if IsInGuild() and LDS:IsMember() then LDS:ShareStats() end end)
+        LDS:QueueShare(2)
 
     elseif event == "PLAYER_DEAD" then
         LDS:Count("deaths")
 
     elseif event == "PLAYER_PVP_KILLS_CHANGED" then
+        LDS:QueueShare(3)
         if LDS.Refresh then LDS:Refresh() end
     end
 end)
