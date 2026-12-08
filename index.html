@@ -122,6 +122,8 @@ header .btn{min-height:42px;padding:0 18px;font-size:14px}
 .hon td.w small{display:block;color:var(--sang);font-size:11px;letter-spacing:.04em}
 .hon td b{display:block;font-weight:700;overflow-wrap:anywhere}
 .hon td small{color:#a99;font-size:12px}
+.hon tr.rec td{background:linear-gradient(180deg,#3a0711,transparent)}
+.hon tr.rec td.w{color:#ffb3bd}
 
 /* activité */
 .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,5vw,72px)}
@@ -389,7 +391,7 @@ function goal(){
   const pct = Math.max(2, Math.min(100, Math.round((g.progression||0) / Math.max(1, g.cible) * 100)));
   el.hidden = false;
   el.className = "goal" + (g.atteint ? " done" : "");
-  el.innerHTML = `<div class="gk"><span>Objectif de la guilde cette semaine · ${esc(g.libelle)}${g.atteint ? " · atteint !" : ""}</span><b>${txt(g.progression)} / ${txt(g.cible)}</b></div>
+  el.innerHTML = `<div class="gk"><span>${g.defi ? "Défi de la semaine" : "Objectif de la guilde cette semaine"} · ${esc(g.libelle)}${g.atteint ? (g.defi ? " · réussi !" : " · atteint !") : ""}</span><b>${txt(g.progression)} / ${txt(g.cible)}</b></div>
     <span class="bar"><i style="width:${pct}%"></i></span>`;
 }
 
@@ -398,12 +400,17 @@ function honor(body){
   if (!weeks.length) { body.innerHTML = `<div class="empty">Le tableau d'honneur se remplit au fil des semaines : les vainqueurs de cette semaine y entrent lundi.</div>`; return; }
   const keys = ["pts","lvl","hk","sec","deaths"];
   const head = `<tr><th>Semaine</th>${keys.map(k => `<th>${LABELS[k]}</th>`).join("")}</tr>`;
+  const rec = DATA?.records || {};
+  const recRow = Object.keys(rec).length ? `<tr class="rec"><td class="w">RECORDS<small>MEILLEURE SEMAINE</small></td>${keys.map(k => {
+      const r = rec[k];
+      return r ? `<td title="Record de la guilde, semaine du ${esc(day(r.debut))}"><b style="color:${cls(r.classe)[1]}">${esc(r.nom)}</b><small>${val(k, r.valeur)} · ${day(r.debut)}</small></td>` : `<td><small>–</small></td>`;
+    }).join("")}</tr>` : "";
   const rows = weeks.map(w => `<tr><td class="w">${day(w.debut)} → ${day(w.fin)}${w.en_cours ? "<small>EN COURS</small>" : ""}</td>${keys.map(k => {
       const p = w.podiums?.[k] || [], top = p[0];
       const tip = p.map((e, i) => `${["1er","2e","3e"][i]} ${e.nom} (${val(k, e.valeur)})`).join(" · ");
       return top ? `<td title="${esc(tip)}"><b style="color:${cls(top.classe)[1]}">${esc(top.nom)}</b><small>${val(k, top.valeur)}</small></td>` : `<td><small>–</small></td>`;
     }).join("")}</tr>`).join("");
-  body.innerHTML = `<div class="honor"><table class="hon">${head}${rows}</table></div>`;
+  body.innerHTML = `<div class="honor"><table class="hon">${head}${recRow}${rows}</table></div>`;
 }
 
 function board(){

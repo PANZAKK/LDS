@@ -309,7 +309,7 @@ local DEFAULTS = {
             titleFont = "rocker",-- police des titres : "rocker" (New Rocker), "pirata" (Pirata One) ou "classique"
             scale = .95,         -- taille de la fenêtre
             transparent = true,  -- voir le jeu derrière la fenêtre
-            transAlpha = .80,    -- opacité du fond en mode transparent
+            transAlpha = .20,    -- opacité du fond en mode transparent (très transparent : on voit le jeu)
             minimapButton = true,
             lock = false,
             anim = true,         -- toutes les animations
@@ -706,6 +706,12 @@ f:SetScript("OnEvent", function(_, event, ...)
             LDS_DB.lookVersion = LDS.LOOK_VERSION
         end
         local lk = st.look
+        -- 1.6.0 : l'ancien réglage par défaut (fond papier à 80 %) était trop blanc. Ceux qui ne
+        -- l'avaient pas changé passent au nouveau, très transparent.
+        if not LDS_DB.alpha160 then
+            LDS_DB.alpha160 = true
+            if lk.transparent and math.abs((lk.transAlpha or 0) - .80) < .001 then lk.transAlpha = DEFAULTS.settings.look.transAlpha end
+        end
         if not (LDS.ACCENTS and LDS.ACCENTS[lk.accent]) then lk.accent = "sang" end
         lk.alpha = nil
         lk.displayFont = nil

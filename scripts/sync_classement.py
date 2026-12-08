@@ -88,6 +88,8 @@ def clean_exploits(data, db):
 WEEK, MONDAY = 604800, 345600
 BOARD_KEYS = ["pts", "lvl", "hk", "sec", "deaths"]
 GOAL_DEFAULT = {"key": "pts", "target": 2000}
+# Défi automatique de la semaine (même rotation que l'addon : LDS.CHALLENGES).
+CHALLENGES = [{"key": "pts", "target": 2000}, {"key": "hk", "target": 250}, {"key": "lvl", "target": 25}, {"key": "sec", "target": 100 * 3600}]
 GOAL_LABELS = {"pts": "Général", "lvl": "Leveling", "hk": "PvP", "sec": "Temps de jeu"}
 
 
@@ -120,9 +122,32 @@ def honor_and_goal(data, db, when):
             weeks.append({"semaine": wk, "debut": debut, "fin": fin, "en_cours": wk == cur, "podiums": podiums})
     weeks.sort(key=lambda x: -x["semaine"])
     data["honneur"] = weeks
+    # Records de la guilde (meilleure semaine dans chaque catégorie)
+    records = {}
+    for k, r in (db.get("records") or {}).items():
+        if k in BOARD_KEYS and isinstance(r, dict) and (r.get("v") or 0) > 0:
+            debut, _ = week_dates(int(r.get("wk") or 0))
+            records[k] = {"nom": self_names.get(key(r.get("full") or ""), r.get("n") or B.short(r.get("full") or "?")),
+                          "classe": r.get("c") or "", "valeur": r.get("v"), "debut": debut}
+    # Complète avec le tableau d'honneur (sauvegardes d'avant les records, en 1.5.x)
+    for wk_raw, w in honor.items():
+        try:
+            wk = int(wk_raw)
+        except (TypeError, ValueError):
+            continue
+        for p in ((w or {}).get("players") or {}).values():
+            if not isinstance(p, dict):
+                continue
+            for k in BOARD_KEYS:
+                v = p.get(k) or 0
+                if v > 0 and v > (records.get(k) or {}).get("valeur", 0):
+                    records[k] = {"nom": self_names.get(key(p.get("full") or ""), p.get("n") or B.short(p.get("full") or "?")),
+                                  "classe": p.get("c") or "", "valeur": v, "debut": week_dates(wk)[0]}
+    data["records"] = records
     g = db.get("goal") or {}
-    if not (isinstance(g, dict) and g.get("wk") == cur and g.get("key") in GOAL_LABELS):
-        g = GOAL_DEFAULT
+    auto = not (isinstance(g, dict) and g.get("wk") == cur and g.get("key") in GOAL_LABELS)
+    if auto:
+        g = CHALLENGES[cur % len(CHALLENGES)]
     total = 0
     w = honor.get(cur) or honor.get(str(cur)) or {}
     for p in (w.get("players") or {}).values():
@@ -130,7 +155,7 @@ def honor_and_goal(data, db, when):
             total += p.get(g["key"]) or 0
     target = g.get("target") or 1
     data["objectif"] = {"categorie": g["key"], "libelle": GOAL_LABELS[g["key"]], "cible": target,
-                        "progression": total, "atteint": total >= target}
+                        "progression": total, "atteint": total >= target, "defi": auto}
 
 
 def main():

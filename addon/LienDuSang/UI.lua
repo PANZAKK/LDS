@@ -658,6 +658,7 @@ local TABS = {
 }
 
 local function ShowTab(key)
+    if LDS.HideCard then LDS:HideCard() end
     if not LDS:IsMember() then key = "gate"
     elseif key == "gate" or not pages[key] then key = LDS.lastTab or "home" end
     if key ~= "gate" then LDS.lastTab = key end
@@ -920,6 +921,8 @@ local function BuildRank(p)
         -- Classe, niveau et titre sur la ligne du rang : la valeur (parfois « 11 840 pts ») a toute la place en bas.
         c.meta = Text(c, "body", 9, "muted", true); c.meta:SetPoint("TOPLEFT", 44, -11); c.meta:SetWidth(166); c.meta:SetWordWrap(false)
         c.vl = Text(c, "disp", 22, "white", true, "RIGHT"); c.vl:SetPoint("BOTTOMRIGHT", -14, 12)
+        c:EnableMouse(true)
+        c:SetScript("OnMouseUp", function(self) if self.full then LDS:ShowCard(self.full) end end)
         p.pods[i] = c
     end
 
@@ -935,6 +938,8 @@ local function BuildRank(p)
         r.track = Fill(r, "ARTWORK", "line", true); r.track:SetPoint("LEFT", 380, 0); r.track:SetSize(200, 5)
         r.bar = Fill(r, "OVERLAY", "accent", true); r.bar:SetPoint("LEFT", r.track, "LEFT"); r.bar:SetHeight(5)
         r.vl = Text(r, "disp", 17, "ink", true, "RIGHT"); r.vl:SetPoint("RIGHT", -2, 0)
+        r:EnableMouse(true)
+        r:SetScript("OnMouseUp", function(self) if self.full then LDS:ShowCard(self.full) end end)
         p.rows[i] = r
     end
     -- Tableau d'honneur : le 1er de chaque catégorie, semaine après semaine.
@@ -969,6 +974,7 @@ local function BuildRank(p)
                 GameTooltip:Show()
             end)
             c:SetScript("OnLeave", function() GameTooltip:Hide() end)
+            c:SetScript("OnMouseUp", function(self) if self.pod and self.pod[1] then LDS:ShowCard(self.pod[1].full) end end)
             row.cells[i] = c
         end
         hon.rows[r] = row
@@ -1101,6 +1107,11 @@ local function BuildMembers(p)
         function() return MemberSettings().showOffline end,
         function(v) MemberSettings().showOffline = v; p.offset = 0 end)
     sw:SetWidth(220); sw:SetPoint("TOPRIGHT", -36, -50)
+    -- Officiers : les membres pas vus depuis 2 semaines ou plus, pour faire le ménage.
+    p.inactSw = Switch(p, "Inactifs seulement (14 j +)", nil,
+        function() return MemberSettings().inactive end,
+        function(v) MemberSettings().inactive = v; p.offset = 0 end)
+    p.inactSw:SetWidth(220); p.inactSw:SetPoint("TOPRIGHT", -36, -76)
     p.cols = {}
     for c = 1, 2 do
         p.cols[c] = {}
@@ -1207,9 +1218,9 @@ RefreshNow = function()
         for _, r in ipairs(p.goalParts) do r:SetShown(not editing) end
         p.goalEdit:SetShown(LDS:CanModerate() and not editing)
         -- Objectif de la guilde
-        local gk, target, sum, done = LDS:Goal()
+        local gk, target, sum, done, auto = LDS:Goal()
         local gl = "GÉNÉRAL"; for _, b in ipairs(LDS.BOARDS) do if b.key == gk then gl = Upper(b.label) end end
-        p.goalK:SetText("OBJECTIF DE LA GUILDE · " .. gl .. (done and " · ATTEINT !" or ""))
+        p.goalK:SetText((auto and "DÉFI DE LA SEMAINE · " or "OBJECTIF DE LA GUILDE · ") .. gl .. (done and (auto and " · RÉUSSI !" or " · ATTEINT !") or ""))
         p.goalV:SetText(Upper(LDS:GoalText(gk, sum) .. " / " .. LDS:GoalText(gk, target)))
         local gw = math.max(2, math.min(420, 420 * sum / math.max(1, target)))
         if p.goalW ~= gw then p.goalW = gw; p.goalBar:SetWidth(gw); if AnimOn("Bars") then GrowBar(p.goalBar) end end
@@ -1239,11 +1250,24 @@ RefreshNow = function()
         local cur = LDS:WeekId()
         local weeks = { cur }
         for _, wk in ipairs(LDS:HonorWeeks()) do weeks[#weeks + 1] = wk end
-        p.offset = math.min(p.offset, math.max(0, #weeks - HONOR_ROWS))
         local any = false
+        -- 1re ligne : les records de la guilde (meilleure semaine jamais vue).
+        local recs, recRow = LDS:Records(), p.hon.rows[1]
+        recRow:Show()
+        recRow.wk:SetText("RECORDS")
+        recRow.sub:SetText("MEILLEURE SEMAINE")
+        for i, c in ipairs(recRow.cells) do
+            local r = recs[c.key]
+            if r then any = true end
+            c.pod = r and { { full = r.full, name = LDS:IsMe(r.full) and LDS.Short(LDS:MyDisplay()) or (r.n or LDS.Short(r.full)), class = r.c, value = r.v } } or {}
+            c.when = r and ("record, semaine du " .. date("%d/%m", LDS:WeekStart(r.wk))) or ""
+            c.nm:SetText(r and colored(c.pod[1].name, r.c) or "–")
+            c.vl:SetText(r and Upper(LDS:FormatValue(c.key, r.v) .. " · " .. date("%d/%m", LDS:WeekStart(r.wk))) or "")
+        end
+        p.offset = math.min(p.offset, math.max(0, #weeks - (HONOR_ROWS - 1)))
         for r, row in ipairs(p.hon.rows) do
-            local wk = weeks[r + p.offset]
-            row:SetShown(wk ~= nil)
+            local wk = r > 1 and weeks[r - 1 + p.offset] or nil
+            if r > 1 then row:SetShown(wk ~= nil) end
             if wk then
                 local s0 = LDS:WeekStart(wk)
                 local when = date("%d/%m", s0) .. " → " .. date("%d/%m", s0 + 6 * 86400)
@@ -1263,7 +1287,7 @@ RefreshNow = function()
         p.empty:SetText("Le tableau d'honneur se remplit au fil des semaines : les vainqueurs de cette semaine y entrent lundi.")
         local wins = LDS:HonorWins(LDS:Me())
         p.me:SetText(wins > 0 and ("TES PREMIÈRES PLACES : " .. wins) or "TES PREMIÈRES PLACES : AUCUNE POUR L'INSTANT")
-        p.more:SetText(#weeks > HONOR_ROWS and "MOLETTE POUR REMONTER LE TEMPS" or "")
+        p.more:SetText(#weeks > HONOR_ROWS - 1 and "MOLETTE POUR REMONTER LE TEMPS · CLIC : FICHE" or "CLIC SUR UN NOM : SA FICHE")
 
     elseif current == "rank" then
         local p = pages.rank
@@ -1291,6 +1315,7 @@ RefreshNow = function()
                 c.nm:SetText(colored(e.name, e.class))
                 c.meta:SetText(className(e.class) .. " niv. " .. (e.level or "?") .. " · " .. (e.title or ""))
                 c.vl:SetText(fmtValue(p.key, e.value))
+                c.full = e.full
                 if animate then FadeIn(c, .28, (i - 1) * .07) end
             end
         end
@@ -1309,13 +1334,14 @@ RefreshNow = function()
                 row.bar:SetWidth(math.max(4, 200 * e.value / max))
                 if animate then GrowBar(row.bar) end
                 row.vl:SetText(fmtValue(p.key, e.value))
+                row.full = e.full
             end
         end
         p.empty:SetShown(#list == 0)
         p.empty:SetText("Personne n'est classé ici pour l'instant. Les stats arrivent quand les membres se connectent avec l'addon.")
         local mine = myPos and list[myPos]
         p.me:SetText(mine and string.format("TOI : %s SUR %d · %s", myPos == 1 and "1ER" or (myPos .. "E"), #list, Upper(fmtValue(p.key, mine.value))) or "TOI : PAS ENCORE CLASSÉ")
-        p.more:SetText(#list > RANK_ROWS and "MOLETTE POUR VOIR LA SUITE" or "")
+        p.more:SetText(#list > RANK_ROWS and "MOLETTE POUR LA SUITE · CLIC SUR UN NOM : SA FICHE" or "CLIC SUR UN NOM : SA FICHE")
 
     elseif current == "events" then
         local p = pages.events
@@ -1363,23 +1389,31 @@ RefreshNow = function()
 
     elseif current == "members" then
         local p = pages.members
+        local officer = LDS:CanModerate()
+        p.inactSw:SetShown(officer)
+        local inactive = officer and MemberSettings().inactive
         local showOff = MemberSettings().showOffline
         local list, online, users = {}, 0, 0
         for _, m in ipairs(r.members or {}) do
             m.hasAddon, m.version = LDS:HasAddon(m.full or m.name)
             if m.online then online = online + 1 end
             if m.hasAddon then users = users + 1 end
-            if m.online or showOff then table.insert(list, m) end
+            if inactive then
+                if not m.online and (tonumber(m.away) or 0) >= 14 * 24 then table.insert(list, m) end
+            elseif m.online or showOff then table.insert(list, m) end
         end
-        -- En ligne d'abord (par rang), puis hors ligne (les plus récemment vus d'abord).
+        -- En ligne d'abord (par rang), puis hors ligne (les plus récemment vus d'abord) ;
+        -- inactifs : les plus anciens d'abord.
         table.sort(list, function(a, b)
+            if inactive then return (a.away or 0) > (b.away or 0) end
             if a.online ~= b.online then return a.online end
             if not a.online and (a.away or 1e9) ~= (b.away or 1e9) then return (a.away or 1e9) < (b.away or 1e9) end
             if (a.rankIndex or 9) == (b.rankIndex or 9) then return a.name < b.name end
             return (a.rankIndex or 9) < (b.rankIndex or 9)
         end)
-        p.title:SetText(showOff and "Membres" or "Membres en ligne")
-        p.kicker:SetText(online .. " CONNECTÉS SUR " .. (r.total or 0) .. " · " .. users .. " AVEC L'ADDON")
+        p.title:SetText(inactive and "Membres inactifs" or (showOff and "Membres" or "Membres en ligne"))
+        p.kicker:SetText(inactive and (#list .. " PAS VUS DEPUIS 2 SEMAINES OU PLUS · SUR " .. (r.total or 0))
+            or (online .. " CONNECTÉS SUR " .. (r.total or 0) .. " · " .. users .. " AVEC L'ADDON"))
         local per = MEMBER_ROWS * 2
         p.offset = math.min(p.offset, math.max(0, #list - per))
         for c = 1, 2 do
@@ -1393,7 +1427,7 @@ RefreshNow = function()
                     if m.online then
                         row.info:SetText("niv. " .. (m.level or "?") .. " · " .. (m.class or "") .. " · " .. (m.zone or ""))
                     else
-                        row.info:SetText("niv. " .. (m.level or "?") .. " · " .. Away(m.away))
+                        row.info:SetText("niv. " .. (m.level or "?") .. " · " .. (inactive and ((m.rank or "") .. " · ") or "") .. Away(m.away))
                     end
                     row:SetAlpha(m.online and 1 or .5)
                 end
@@ -1401,8 +1435,72 @@ RefreshNow = function()
         end
         p.more:SetText(#list > per and Upper("Molette pour voir la suite") or "")
         p.empty:SetShown(#list == 0)
-        p.empty:SetText(r.members and "Personne n'est connecté pour l'instant." or "Chargement de la liste de guilde…")
+        p.empty:SetText(not r.members and "Chargement de la liste de guilde…"
+            or (inactive and "Aucun membre absent depuis 2 semaines ou plus." or "Personne n'est connecté pour l'instant."))
     end
+end
+
+-- Fiche d'un joueur (clic sur un nom du classement ou du tableau d'honneur).
+local card
+local function BuildCard()
+    card = CreateFrame("Frame", nil, main); card:SetSize(450, 304); card:SetPoint("CENTER", 0, -14)
+    card:SetFrameLevel(main:GetFrameLevel() + 40); card:EnableMouse(true); card:Hide()
+    local bg = Fill(card, "BACKGROUND", "panel", true); bg:SetAllPoints()
+    Skin(function() bg:SetAlpha(1) end)
+    Border(card, "accent", true)
+    card.close = Button(card, "×", 28, 28, "ghost", true); card.close:SetPoint("TOPRIGHT", -10, -10)
+    card.close:SetScript("OnClick", function() card:Hide() end)
+    local k = Text(card, "mono", 9, "muted", true); k:SetPoint("TOPLEFT", 20, -18); k:SetText("FICHE DU JOUEUR")
+    card.name = Text(card, "disp", 26, "ink", true); card.name:SetPoint("TOPLEFT", 20, -32); card.name:SetWidth(360); card.name:SetWordWrap(false)
+    card.meta = Text(card, "body", 11, "muted", true); card.meta:SetPoint("TOPLEFT", 20, -66); card.meta:SetWidth(410)
+    local hW = Text(card, "mono", 9, "accent", true, "RIGHT"); hW:SetPoint("TOPRIGHT", card, "TOPLEFT", 300, -94); hW:SetText("CETTE SEMAINE")
+    local hT = Text(card, "mono", 9, "accent", true, "RIGHT"); hT:SetPoint("TOPRIGHT", card, "TOPLEFT", 430, -94); hT:SetText("TOTAL")
+    card.lines = {}
+    for i, b in ipairs(LDS.BOARDS) do
+        local y = -112 - (i - 1) * 18
+        local l = Text(card, "body", 11, "muted", true); l:SetPoint("TOPLEFT", 20, y); l:SetText(b.label)
+        local w = Text(card, "bold", 11, "ink", true, "RIGHT"); w:SetPoint("TOPRIGHT", card, "TOPLEFT", 300, y)
+        local t = Text(card, "bold", 11, "ink", true, "RIGHT"); t:SetPoint("TOPRIGHT", card, "TOPLEFT", 430, y)
+        card.lines[i] = { key = b.key, w = w, t = t }
+    end
+    card.wins = Text(card, "mono", 9, "ink", true); card.wins:SetPoint("TOPLEFT", 20, -210)
+    card.best = Text(card, "body", 10, "muted", true); card.best:SetPoint("TOPLEFT", 20, -226); card.best:SetWidth(410)
+    card.recs = Text(card, "body", 10, "accent", true); card.recs:SetPoint("TOPLEFT", 20, -272); card.recs:SetWidth(410)
+end
+
+function LDS:HideCard() if card then card:Hide() end end
+
+function LDS:ShowCard(full)
+    if not main or not full then return end
+    if not card then BuildCard() end
+    local d = LDS:PlayerCard(full)
+    local s = d.stats or {}
+    local thisWeek = tonumber(s.week) == LDS:WeekId()
+    card.name:SetText(colored(d.name, s.class))
+    card.meta:SetText(className(s.class) .. " niv. " .. (s.level or "?") .. ((s.title and s.title ~= "") and (" · " .. s.title) or ""))
+    for _, ln in ipairs(card.lines) do
+        local wv = thisWeek and (tonumber(s[ln.key .. "W"]) or 0) or 0
+        local tv = ln.key == "lvl" and (tonumber(s.level) or 0) or (tonumber(s[ln.key .. "T"]) or 0)
+        ln.w:SetText(ln.key == "lvl" and ("+" .. wv .. " niv.") or fmtValue(ln.key, wv))
+        ln.t:SetText(ln.key == "lvl" and ("niveau " .. tv) or fmtValue(ln.key, tv))
+    end
+    card.wins:SetText("PREMIÈRES PLACES AU TABLEAU D'HONNEUR : " .. d.wins)
+    local parts = {}
+    for i = 1, math.min(3, #d.best) do
+        local b = d.best[i]
+        local lbl; for _, bb in ipairs(LDS.BOARDS) do if bb.key == b.key then lbl = bb.label end end
+        parts[#parts + 1] = (b.rank == 1 and "1er" or (b.rank .. "e")) .. " en " .. (lbl or b.key) .. " la semaine du "
+            .. date("%d/%m", LDS:WeekStart(b.wk)) .. " (" .. LDS:FormatValue(b.key, b.value) .. ")"
+    end
+    card.best:SetText(#parts > 0 and ("Meilleures semaines : " .. table.concat(parts, " · ")) or "Pas encore de podium au tableau d'honneur.")
+    local rec = {}
+    for _, r in ipairs(d.records) do
+        local lbl; for _, bb in ipairs(LDS.BOARDS) do if bb.key == r.key then lbl = bb.label end end
+        rec[#rec + 1] = (lbl or r.key) .. " (" .. LDS:FormatValue(r.key, r.v) .. ")"
+    end
+    card.recs:SetText(#rec > 0 and ("Record de la guilde : " .. table.concat(rec, " · ")) or "")
+    card:Show()
+    if AnimOn("Open") then FadeIn(card, .2, 0, true) end
 end
 
 ------------------------------------------------------------------------
@@ -1483,6 +1581,7 @@ function LDS:BuildUI()
         runner:Run(AnimOn("Border"))
     end)
     main:SetScript("OnHide", function()
+        LDS:HideCard()
         if pages.rank then pages.rank.animSig = nil end
         runner:Run(false)
     end)

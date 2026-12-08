@@ -74,6 +74,18 @@ local function Honor()
     return LDS_DB.honor
 end
 
+-- Records de la guilde : la meilleure semaine jamais vue dans chaque catégorie (gardés pour toujours).
+local function bumpRecord(wk, full, name, class, field, v)
+    LDS_DB.records = LDS_DB.records or {}
+    local r = LDS_DB.records[field]
+    if (tonumber(v) or 0) > 0 and (not r or v > (tonumber(r.v) or 0)) then
+        LDS_DB.records[field] = { v = v, full = full, n = name, c = class, wk = wk }
+        return true
+    end
+end
+
+function LDS:Records() return LDS_DB.records or {} end
+
 -- Les chiffres d'une semaine ne font que monter : pour les autres, on garde le plus grand connu
 -- (une donnée relayée plus ancienne ne fait rien baisser). Pour soi, la valeur actuelle.
 local function record(wk, full, name, class, field, v, exact)
@@ -84,7 +96,11 @@ local function record(wk, full, name, class, field, v, exact)
     p.full, p.n = full, name or p.n or LDS.Short(full)
     if class and class ~= "" then p.c = class end
     v = tonumber(v) or 0
-    if exact or v > (p[field] or 0) then p[field] = v; return true end
+    if exact or v > (p[field] or 0) then
+        p[field] = v
+        bumpRecord(wk, full, p.n, p.c, field, v)
+        return true
+    end
     return false
 end
 
@@ -133,6 +149,14 @@ end
 -- Semaines finies : on ne garde que les joueurs présents sur un podium (moins de place).
 function LDS:CompactHonor()
     local h, cur = Honor(), LDS:WeekId()
+    -- Records : tout ce qui est déjà au tableau d'honneur compte (avant le ménage).
+    for wk, w in pairs(h) do
+        if type(wk) == "number" and type(w) == "table" then
+            for _, p in pairs(w.players or {}) do
+                for _, f in ipairs(FIELDS) do bumpRecord(wk, p.full, p.n, p.c, f, tonumber(p[f]) or 0) end
+            end
+        end
+    end
     for wk, w in pairs(h) do
         if type(wk) ~= "number" or wk < cur - KEEP_WEEKS then h[wk] = nil
         elseif wk < cur and not w.compact then
@@ -241,15 +265,26 @@ local GOAL_KEYS = { general = "pts", ["général"] = "pts", pts = "pts", points 
                     pvp = "hk", victoires = "hk", hk = "hk",
                     temps = "sec", heures = "sec", sec = "sec" }
 
--- Objectif en cours : catégorie, but, progression (somme de la guilde cette semaine), atteint ?
+-- Défi automatique : sans objectif fixé par un officier, un défi différent chaque semaine
+-- (le même pour tout le monde, il dépend seulement du numéro de la semaine).
+LDS.CHALLENGES = {
+    { key = "pts", target = 2000 },
+    { key = "hk",  target = 250 },
+    { key = "lvl", target = 25 },
+    { key = "sec", target = 100 * 3600 },
+}
+
+-- Objectif en cours : catégorie, but, progression (somme de la guilde cette semaine), atteint ?,
+-- et s'il s'agit du défi automatique.
 function LDS:Goal()
     local wk = LDS:WeekId()
     local g = LDS_DB.goal
-    if not (g and g.wk == wk) then g = LDS.GOAL_DEFAULT end
+    local auto = not (g and g.wk == wk)
+    if auto then g = LDS.CHALLENGES[wk % #LDS.CHALLENGES + 1] end
     local sum = 0
     local w = Honor()[wk]
     if w then for _, p in pairs(w.players) do sum = sum + (tonumber(p[g.key]) or 0) end end
-    return g.key, g.target, sum, sum >= g.target
+    return g.key, g.target, sum, sum >= g.target, auto
 end
 
 function LDS:GoalText(key, v)
@@ -258,12 +293,12 @@ function LDS:GoalText(key, v)
 end
 
 function LDS:CheckGoal()
-    local key, target, sum, done = LDS:Goal()
+    local key, target, sum, done, auto = LDS:Goal()
     local wk = LDS:WeekId()
     local quiet = LDS_DB.settings.alerts.rankNotes == false
     if done and LDS_DB.goalDone ~= wk and GetTime() >= LDS.notesFrom and not quiet then
         LDS_DB.goalDone = wk
-        notify("Objectif de guilde atteint : " .. LDS:GoalText(key, target) .. " en " .. label(key) .. " cette semaine !")
+        notify((auto and "Défi de la semaine réussi : " or "Objectif de guilde atteint : ") .. LDS:GoalText(key, target) .. " en " .. label(key) .. " !")
     elseif done and (GetTime() < LDS.notesFrom or quiet) then
         LDS_DB.goalDone = wk   -- déjà atteint avant la connexion : pas d'annonce
     end
@@ -280,8 +315,8 @@ function LDS:GoalCommand(rest)
     local cat, num = (rest or ""):lower():match("^(%S+)%s+(%d+)")
     local key, target = GOAL_KEYS[cat or ""], tonumber(num)
     if not key or not target or target <= 0 then
-        local k, t, sum = LDS:Goal()
-        LDS:Print("Objectif de la semaine : " .. LDS:GoalText(k, sum) .. " sur " .. LDS:GoalText(k, t) .. " en " .. label(k) .. ".")
+        local k, t, sum, _, auto = LDS:Goal()
+        LDS:Print((auto and "Défi de la semaine : " or "Objectif de la semaine : ") .. LDS:GoalText(k, sum) .. " sur " .. LDS:GoalText(k, t) .. " en " .. label(k) .. ".")
         LDS:Print("Pour le changer (officiers) : /lds objectif general 2000 · leveling 40 · pvp 500 · temps 100")
         return
     end
@@ -358,6 +393,66 @@ function LDS:RelayExtras()
 end
 
 ------------------------------------------------------------------------
+-- Rappel de sortie : 30 minutes avant une sortie où l'on est inscrit (ou qu'on organise).
+------------------------------------------------------------------------
+local REMIND_BEFORE = 30 * 60
+
+local function signedUp(e)
+    if LDS:IsMe(e.author) then return true end
+    for who, on in pairs(e.signups or {}) do if on and LDS:IsMe(who) then return true end end
+    return false
+end
+
+function LDS:CheckReminders()
+    local t = now()
+    LDS_DB.reminded = LDS_DB.reminded or {}
+    for id, e in pairs(LDS_DB.events or {}) do
+        local start = tonumber(e.time) or 0
+        if start > t and start - t <= REMIND_BEFORE and not LDS_DB.reminded[id] and signedUp(e) then
+            LDS_DB.reminded[id] = start
+            local mins = math.max(1, math.floor((start - t) / 60 + .5))
+            local text = "Sortie « " .. (e.title or "?") .. " » dans " .. mins .. " min"
+                .. ((e.place and e.place ~= "") and (" · " .. e.place) or "") .. "."
+            LDS:Print(gold(text))
+            if RaidNotice_AddMessage and RaidWarningFrame and ChatTypeInfo then
+                pcall(RaidNotice_AddMessage, RaidWarningFrame, "|c" .. LDS.HEX .. "LDS|r : " .. text, ChatTypeInfo["RAID_WARNING"])
+            end
+            if LDS_DB.settings.alerts.sound and PlaySound and SOUNDKIT then pcall(PlaySound, SOUNDKIT.READY_CHECK, "Master") end
+        end
+    end
+    for id, st in pairs(LDS_DB.reminded) do if (tonumber(st) or 0) < t - 86400 then LDS_DB.reminded[id] = nil end end
+end
+
+------------------------------------------------------------------------
+-- Fiche d'un joueur : ses chiffres, ses meilleures semaines et ses records.
+------------------------------------------------------------------------
+function LDS:PlayerCard(full)
+    local k = LDS:Key(full)
+    local mine = LDS:IsMe(full)
+    if mine then LDS:Ranking("pts", "W") end   -- met ses propres chiffres à jour
+    local s = LDS_DB.board and LDS_DB.board[mine and LDS:Key(LDS:Me()) or k]
+    local best = {}
+    for _, wk in ipairs(LDS:HonorWeeks()) do
+        for _, key in ipairs(FIELDS) do
+            for rank, e in ipairs(LDS:HonorPodium(wk, key)) do
+                if LDS:Key(e.full) == k or (mine and LDS:IsMe(e.full)) then
+                    best[#best + 1] = { wk = wk, key = key, rank = rank, value = e.value }
+                end
+            end
+        end
+    end
+    table.sort(best, function(a, b) if a.rank ~= b.rank then return a.rank < b.rank end return a.wk > b.wk end)
+    local recs = {}
+    for key, r in pairs(LDS:Records()) do
+        if LDS:Key(r.full or "") == k or (mine and LDS:IsMe(r.full)) then recs[#recs + 1] = { key = key, v = r.v, wk = r.wk } end
+    end
+    return {
+        stats = s, wins = LDS:HonorWins(mine and LDS:Me() or full), best = best, records = recs,
+        name = s and s.name or (mine and LDS.Short(LDS:MyDisplay())) or LDS.Short(full),
+    }
+end
+
+------------------------------------------------------------------------
 -- Annonce d'une nouvelle version dans le chat de guilde : faite seulement par le maître de
 -- guilde, à sa connexion, une seule fois par version et les premiers jours après la sortie.
 ------------------------------------------------------------------------
@@ -430,4 +525,6 @@ f:SetScript("OnEvent", function()
     C_Timer.After(45, function() if IsInGuild() and LDS:IsMember() then LDS:ShowRecap() end end)
     -- Nouvelle version : annonce dans le chat de guilde (officiers), une fois la guilde chargée.
     C_Timer.After(40, function() LDS:AnnounceVersion() end)
+    -- Rappels de sortie.
+    C_Timer.NewTicker(30, function() LDS:CheckReminders() end)
 end)
