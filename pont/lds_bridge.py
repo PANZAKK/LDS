@@ -217,6 +217,15 @@ def post_discord(url, payload, tries=3):
     return False
 
 
+def display_name(name):
+    """« Prénom-Nom » (forme interne du jeu) → « Prénom Nom », comme la guilde le voit."""
+    name = name or "?"
+    parts = name.split("-")
+    if len(parts) == 2 and parts[1][:1].isupper() and " " not in name:
+        return parts[0] + " " + parts[1]
+    return short(name)
+
+
 def short(name):
     return (name or "?").split("-")[0]
 
@@ -370,8 +379,10 @@ def build_site_data(db):
         "classements": rankings(players),
         "exploits": exploits,
         "sorties": [{"titre": e.get("title"), "type": e.get("type"), "lieu": e.get("place"),
-                     "date": datetime.fromtimestamp(int(e.get("time", 0))).isoformat(), "organisateur": short(e.get("author")),
-                     "inscrits": len(e.get("signups") or {})} for e in upcoming[:10]],
+                     "date": datetime.fromtimestamp(int(e.get("time", 0))).isoformat(), "organisateur": display_name(e.get("author")),
+                     "inscrits": len(e.get("signups") or {}), "places": e.get("places"),
+                     "roles": {r: sum(1 for v in (e.get("signups") or {}).values() if v == r) for r in ("tank", "heal", "dps")}}
+                    for e in upcoming[:10]],
     }
 
 

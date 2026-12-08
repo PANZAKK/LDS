@@ -158,6 +158,77 @@ def honor_and_goal(data, db, when):
                         "progression": total, "atteint": total >= target, "defi": auto}
 
 
+BADGES = [("centurion", "Centurion", "100 victoires PvP en une semaine"), ("marathon", "Marathon", "20 h de jeu en une semaine"),
+          ("fusee", "Fusée", "5 niveaux gagnés en une semaine"), ("increvable", "Increvable", "Une semaine entière sans mourir"),
+          ("champion", "Champion", "1er du classement Général d'une semaine"), ("pilier", "Pilier", "Sur un podium 4 semaines de suite")]
+
+
+def player_pages(data, db, when):
+    """Page de chaque joueur sur le site : ses 12 dernières semaines, podiums, records et badges."""
+    cur = int((when - MONDAY) // WEEK)
+    honor = db.get("honor") or {}
+    self_names = {k: B.short(v) for k, v in (db.get("selfName") or {}).items()}
+    def nom_of(full, n):
+        return self_names.get(key(full or ""), n or B.short(full or "?"))
+    hist = {}
+    for wk_raw, w in honor.items():
+        try:
+            wk = int(wk_raw)
+        except (TypeError, ValueError):
+            continue
+        if wk > cur or wk < cur - 12 or not isinstance(w, dict):
+            continue
+        for p in (w.get("players") or {}).values():
+            if isinstance(p, dict):
+                hist.setdefault(nom_of(p.get("full"), p.get("n")), {})[wk] = {k: p.get(k) or 0 for k in BOARD_KEYS}
+    badges = {}
+    def give(nom, bid, wk):
+        badges.setdefault(nom, {}).setdefault(bid, wk)
+    for nom, weeks in hist.items():
+        for wk, v in weeks.items():
+            if v["hk"] >= 100: give(nom, "centurion", wk)
+            if v["sec"] >= 20 * 3600: give(nom, "marathon", wk)
+            if v["lvl"] >= 5: give(nom, "fusee", wk)
+            if wk < cur and v["sec"] >= 5 * 3600 and v["deaths"] == 0: give(nom, "increvable", wk)
+    podiums, streak = {}, {}
+    for w in sorted(data.get("honneur") or [], key=lambda x: x["semaine"]):
+        if w.get("en_cours"):
+            continue
+        on = set()
+        for k in ("pts", "lvl", "hk", "sec", "deaths"):
+            for rank, e in enumerate(w["podiums"].get(k) or [], 1):
+                podiums.setdefault(e["nom"], []).append({"debut": w["debut"], "categorie": k, "rang": rank, "valeur": e["valeur"]})
+                if k != "deaths":
+                    on.add(e["nom"])
+                if k == "pts" and rank == 1:
+                    give(e["nom"], "champion", w["semaine"])
+        for nom in on:
+            s = streak.get(nom)
+            streak[nom] = (s[0] + 1 if s and s[1] == w["semaine"] - 1 else 1, w["semaine"])
+            if streak[nom][0] >= 4:
+                give(nom, "pilier", w["semaine"])
+    for k, rec in (db.get("badges") or {}).items():
+        if isinstance(rec, dict):
+            nom = nom_of(rec.get("full") or k, rec.get("n"))
+            for bid, wk in (rec.get("got") or {}).items():
+                give(nom, bid, wk)
+    info = {r["nom"]: r for r in ((data.get("classements") or {}).get("pts") or {}).get("total") or []}
+    totals = {k: {r["nom"]: r["valeur"] for r in ((data.get("classements") or {}).get(k) or {}).get("total") or []} for k in BOARD_KEYS}
+    out = {}
+    for nom in set(info) | set(hist):
+        r = info.get(nom) or {}
+        weeks = hist.get(nom) or {}
+        out[nom] = {
+            "classe": r.get("classe", ""), "niveau": r.get("niveau"), "titre": r.get("titre", ""),
+            "total": {k: totals[k].get(nom) for k in BOARD_KEYS},
+            "semaines": [dict(debut=week_dates(wk)[0], **weeks[wk]) for wk in sorted(weeks)],
+            "podiums": sorted(podiums.get(nom, []), key=lambda x: (x["rang"], x["debut"])),
+            "records": [dict(categorie=k, **v) for k, v in (data.get("records") or {}).items() if v.get("nom") == nom],
+            "badges": [{"id": b, "nom": n, "desc": d} for b, n, d in BADGES if b in badges.get(nom, {})],
+        }
+    data["joueurs"] = out
+
+
 def main():
     args = sys.argv[1:]
     src = args[0]
@@ -175,6 +246,7 @@ def main():
     data = B.build_site_data(db)
     clean_exploits(data, db)
     honor_and_goal(data, db, mtime)
+    player_pages(data, db, mtime)
     data["guilde"] = "Lien du Sang"
     data["mis_a_jour"] = datetime.fromtimestamp(mtime, PARIS).isoformat(timespec="seconds")
     old = None

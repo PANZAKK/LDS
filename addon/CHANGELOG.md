@@ -1,9 +1,14 @@
 # Lien du Sang <LDS>
 
 ## 1.6.0
-**EN** — Player cards (click a name), guild records (best week in each category), an automatic weekly challenge when no officer sets a goal, raid/outing reminders 30 minutes before, an inactive-members list for officers, and a much more transparent window by default. Officers can set the weekly goal from the Home tab. New versions are announced in guild chat only by the guild master. History no longer shows duplicates. Website: Hall of Fame, records and the weekly goal. Discord: achievements, new outings, reached goals and an evening summary are posted automatically.
+**EN** — Direction arrow to an alert (press "On my way"), an on-screen mini bar (weekly rank and guild goal), badges, outings with slots and roles (tank, healer, damage), a private welcome message from the guild master to new members, player cards (click a name), guild records (best week in each category), an automatic weekly challenge when no officer sets a goal, raid/outing reminders 30 minutes before, an inactive-members list for officers, and a much more transparent window by default. Officers can set the weekly goal from the Home tab. New versions are announced in guild chat only by the guild master. History no longer shows duplicates. Website: Hall of Fame, records and the weekly goal. Discord: achievements, new outings, reached goals and an evening summary are posted automatically.
 
 **FR**
+- Flèche de direction : « J'arrive » sur une alerte affiche une flèche qui montre où aller et la distance, jusqu'à l'arrivée (aussi avec /lds fleche).
+- Mini-barre à l'écran : ton rang de la semaine et l'objectif de la guilde, sans ouvrir la fenêtre. Déplaçable, désactivable dans Apparence.
+- Badges : Centurion, Marathon, Fusée, Increvable, Champion et Pilier, sur la fiche du joueur, sur le site et annoncés sur Discord.
+- Sorties avec places et rôles (tank, soin, dégâts) : à l'inscription on choisit son rôle, et la sortie montre ce qui manque.
+- Maître de guilde : message privé de bienvenue aux nouveaux membres, avec le lien de l'addon (rien dans le chat de guilde).
 - Fiche joueur : clique sur un nom du classement ou du tableau d'honneur pour voir ses chiffres de la semaine et au total, ses meilleures semaines et ses records.
 - Records de la guilde : la meilleure semaine jamais vue dans chaque catégorie, en tête du tableau d'honneur (et sur le site).
 - Défi de la semaine : quand aucun officier n'a fixé d'objectif, un défi différent chaque semaine (Général, PvP, Leveling, Temps de jeu), le même pour tous.
@@ -12,7 +17,7 @@
 - Fenêtre beaucoup plus transparente par défaut (on voit le jeu derrière, plus de grand fond blanc). Réglable dans Apparence.
 - L'annonce des nouvelles versions dans le chat de guilde n'est plus faite que par le maître de guilde, une seule fois, à sa connexion.
 - Historique : plus de doublons, et chaque joueur toujours sous le même nom.
-- Site : tableau d'honneur, records et objectif (ou défi) de la semaine.
+- Site : tableau d'honneur, records, objectif (ou défi) de la semaine et page de chaque joueur (12 dernières semaines, podiums, records, badges). Mis à jour toutes les heures.
 - Discord : exploits, nouvelles sorties, objectif atteint et résumé du soir publiés automatiquement.
 
 ## 1.5.1

@@ -617,7 +617,7 @@ function LDS:ShowAlertPopup(a)
     if note ~= "" then h = h + 10 + (popup.note:GetStringHeight() or 16) end
     popup:SetHeight(math.max(200, h + 18 + 34 + 20))
 
-    popup.go:SetScript("OnClick", function() LDS:OnMyWay(a); popup:Hide() end)
+    popup.go:SetScript("OnClick", function() LDS:OnMyWay(a); LDS:StartArrow(a); popup:Hide() end)
     popup.map:SetScript("OnClick", function() LDS:ShowOnMap(a) end)
     popup.map:SetShown(tonumber(a.mapID) ~= nil and tonumber(a.x) ~= nil)
     if AnimOn("Alerts") then
@@ -625,6 +625,155 @@ function LDS:ShowAlertPopup(a)
         popup.pulse:Stop(); popup.pulse:Play()
     end
     C_Timer.After(45, function() if popup.alert == a then popup:Hide() end end)
+end
+
+------------------------------------------------------------------------
+-- Flèche de direction vers une alerte (« J'arrive ») : montre où aller et à quelle distance.
+------------------------------------------------------------------------
+local arrow
+local ARRIVED = 12            -- mètres : considéré arrivé
+local ARROW_MAX_TIME = 10 * 60 -- la flèche disparaît seule au bout de 10 minutes
+
+-- Position de la cible dans la carte du joueur, en mètres : vers l'est (dx) et vers le sud (dy).
+local function targetOffset(t)
+    if not (C_Map and C_Map.GetBestMapForUnit and C_Map.GetPlayerMapPosition) then return end
+    local okM, pmap = pcall(C_Map.GetBestMapForUnit, "player"); if not okM or not pmap then return end
+    local okP, ppos = pcall(C_Map.GetPlayerMapPosition, pmap, "player"); if not okP or not ppos then return end
+    local px, py = ppos:GetXY()
+    if not px or (issecretvalue and issecretvalue(px)) then return end
+    local tx, ty
+    if pmap == t.mapID then
+        tx, ty = t.x, t.y
+    else
+        if not (C_Map.GetWorldPosFromMapPos and C_Map.GetMapPosFromWorldPos and CreateVector2D) then return end
+        local ok1, cont, world = pcall(C_Map.GetWorldPosFromMapPos, t.mapID, CreateVector2D(t.x, t.y))
+        if not ok1 or not cont or not world then return end
+        local ok2, _, mpos = pcall(C_Map.GetMapPosFromWorldPos, cont, world, pmap)
+        if not ok2 or not mpos then return end
+        tx, ty = mpos:GetXY()
+    end
+    local okS, w, h = pcall(C_Map.GetMapWorldSize, pmap)
+    if not okS or not w or w == 0 or not h or h == 0 then return end
+    return (tx - px) * w, (ty - py) * h
+end
+
+local function BuildArrow()
+    arrow = CreateFrame("Frame", "LDSArrow", UIParent)
+    arrow:SetSize(150, 104); arrow:SetFrameStrata("HIGH")
+    arrow:SetMovable(true); arrow:EnableMouse(true); arrow:RegisterForDrag("LeftButton"); arrow:SetClampedToScreen(true)
+    local pos = LDS_DB.settings.look.arrowPos
+    if pos then arrow:SetPoint("CENTER", UIParent, "BOTTOMLEFT", pos[1], pos[2]) else arrow:SetPoint("TOP", 0, -150) end
+    arrow:SetScript("OnDragStart", arrow.StartMoving)
+    arrow:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        local x, y = self:GetCenter(); LDS_DB.settings.look.arrowPos = { x, y }
+    end)
+    arrow:SetScript("OnMouseUp", function(_, btn) if btn == "RightButton" then arrow:Hide() end end)
+    arrow.tex = arrow:CreateTexture(nil, "ARTWORK"); arrow.tex:SetTexture(MEDIA .. "fleche"); arrow.tex:SetSize(56, 56)
+    arrow.tex:SetPoint("TOP", 0, 0)
+    arrow.dist = Text(arrow, "disp", 18, "white", true, "CENTER"); arrow.dist:SetPoint("TOP", arrow.tex, "BOTTOM", 0, -2)
+    arrow.label = Text(arrow, "body", 10, "white", true, "CENTER"); arrow.label:SetPoint("TOP", arrow.dist, "BOTTOM", 0, -2)
+    arrow.label:SetWidth(150); arrow.label:SetWordWrap(false)
+    Skin(function() local a = Pal().accent; arrow.tex:SetVertexColor(a[1], a[2], a[3]) end)
+    local acc = 0
+    arrow:SetScript("OnUpdate", function(self, elapsed)
+        acc = acc + elapsed
+        if acc < .05 then return end
+        acc = 0
+        local t = self.target
+        if not t or GetTime() - t.started > ARROW_MAX_TIME then self:Hide(); return end
+        local dx, dy = targetOffset(t)
+        local facing = GetPlayerFacing and GetPlayerFacing()
+        if not dx or not facing or (issecretvalue and issecretvalue(facing)) then
+            self.tex:SetAlpha(.25); self.tex:SetRotation(0)
+            self.dist:SetText("?"); self.label:SetText("Direction indisponible ici")
+            return
+        end
+        local dist = math.sqrt(dx * dx + dy * dy)
+        if dist <= ARRIVED then
+            self.tex:SetAlpha(1); self.tex:SetRotation(0)
+            self.dist:SetText("Arrivé !"); self.label:SetText(t.who .. " · " .. t.place)
+            if not t.arrivedAt then t.arrivedAt = GetTime() elseif GetTime() - t.arrivedAt > 4 then self:Hide() end
+            return
+        end
+        -- Cap à suivre (sens des aiguilles depuis le nord), moins l'orientation du personnage.
+        local bearing = math.atan2(dx, -dy)
+        self.tex:SetAlpha(1)
+        self.tex:SetRotation(-(bearing + facing))
+        self.dist:SetText(math.floor(dist + .5) .. " m")
+        self.label:SetText(t.who .. " · " .. t.place)
+    end)
+    arrow:Hide()
+end
+
+function LDS:StartArrow(a)
+    local mapID, x, y = tonumber(a.mapID), tonumber(a.x), tonumber(a.y)
+    if not (mapID and x and y) then return LDS:Print("Position exacte inconnue : pas de flèche pour cette alerte.") end
+    if not arrow then BuildArrow() end
+    arrow.target = { mapID = mapID, x = x / 100, y = y / 100, place = (LDS:Place(a)), who = LDS.Short(LDS:DisplayName(a.from)), started = GetTime() }
+    arrow:Show()
+    LDS:Print("Flèche affichée : suis-la jusqu'à " .. arrow.target.who .. ". Clic droit dessus pour la fermer.")
+end
+
+function LDS:StopArrow() if arrow then arrow:Hide() end end
+
+------------------------------------------------------------------------
+-- Mini-barre : ton rang de la semaine et l'objectif de la guilde, sans ouvrir la fenêtre.
+------------------------------------------------------------------------
+local mini
+local function BuildMini()
+    mini = CreateFrame("Button", "LDSMiniBar", UIParent)
+    mini:SetSize(214, 40); mini:SetFrameStrata("MEDIUM")
+    mini:SetMovable(true); mini:EnableMouse(true); mini:RegisterForDrag("LeftButton"); mini:SetClampedToScreen(true)
+    mini:RegisterForClicks("LeftButtonUp")
+    local pos = LDS_DB.settings.look.miniPos
+    if pos then mini:SetPoint("CENTER", UIParent, "BOTTOMLEFT", pos[1], pos[2]) else mini:SetPoint("TOP", 0, -24) end
+    mini:SetScript("OnDragStart", mini.StartMoving)
+    mini:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        local x, y = self:GetCenter(); LDS_DB.settings.look.miniPos = { x, y }
+    end)
+    mini:SetScript("OnClick", function() LDS:OpenTab("rank") end)
+    local bg = Fill(mini, "BACKGROUND", "bg"); bg:SetAllPoints()
+    Skin(function() local pl = Pal(); bg:SetVertexColor(pl.bg[1], pl.bg[2], pl.bg[3], math.max(.35, BgAlpha("page"))) end)
+    Border(mini, "line")
+    mini.rank = Text(mini, "disp", 20, "accent", false, "CENTER"); mini.rank:SetPoint("LEFT", 8, 0); mini.rank:SetWidth(42)
+    mini.top = Text(mini, "mono", 9, "ink"); mini.top:SetPoint("TOPLEFT", 54, -7); mini.top:SetWidth(152); mini.top:SetWordWrap(false)
+    mini.goal = Text(mini, "mono", 8, "muted"); mini.goal:SetPoint("TOPLEFT", 54, -20); mini.goal:SetWidth(152); mini.goal:SetWordWrap(false)
+    mini.track = Fill(mini, "ARTWORK", "line"); mini.track:SetPoint("BOTTOMLEFT", 54, 6); mini.track:SetSize(152, 3)
+    mini.bar = Fill(mini, "OVERLAY", "accent"); mini.bar:SetPoint("LEFT", mini.track, "LEFT"); mini.bar:SetHeight(3)
+    mini:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:AddLine("Lien du Sang")
+        GameTooltip:AddLine("Ton rang au classement Général de la semaine et l'objectif de la guilde.", 1, 1, 1, true)
+        GameTooltip:AddLine("Clic : ouvrir le classement · glisser : déplacer", .8, .8, .8)
+        GameTooltip:Show()
+    end)
+    mini:SetScript("OnLeave", function() GameTooltip:Hide() end)
+end
+
+function LDS:UpdateMiniBar()
+    local on = LDS_DB and LDS_DB.settings and LDS_DB.settings.look.miniBar ~= false and IsInGuild() and LDS:IsMember()
+    if not on then if mini then mini:Hide() end return end
+    if not mini then BuildMini() end
+    local list = LDS:Ranking("pts", "W")
+    local pos, val, n = nil, 0, 0
+    for i, e in ipairs(list) do
+        if (e.value or 0) > 0 then n = n + 1 end
+        if LDS:IsMe(e.full) then pos, val = i, e.value or 0 end
+    end
+    if pos and val > 0 then
+        mini.rank:SetText(pos == 1 and "1er" or (pos .. "e"))
+        mini.top:SetText(Upper("Général · " .. LDS:FormatValue("pts", val) .. " · sur " .. n))
+    else
+        mini.rank:SetText("–")
+        mini.top:SetText(Upper("Pas encore classé cette semaine"))
+    end
+    local gk, target, sum, done, auto = LDS:Goal()
+    local gl = "Général"; for _, b in ipairs(LDS.BOARDS) do if b.key == gk then gl = b.label end end
+    mini.goal:SetText(Upper((auto and "Défi " or "Objectif ") .. gl .. " : " .. LDS:GoalText(gk, sum) .. " / " .. LDS:GoalText(gk, target) .. (done and " ✓" or "")))
+    mini.bar:SetWidth(math.max(2, math.min(152, 152 * sum / math.max(1, target))))
+    mini:Show()
 end
 
 ------------------------------------------------------------------------
@@ -992,14 +1141,24 @@ local EVENT_ROWS = 4
 local function BuildEvents(p)
     Header(p, "Inscriptions en jeu, affichées sur le site", "Prochaines sorties", -24)
     p.offset = 0
-    local title = Input(p, 200, "Titre"); title:SetPoint("TOPLEFT", 36, -114)
-    local place = Input(p, 140, "Lieu"); place:SetPoint("LEFT", title, "RIGHT", 8, 0)
+    local title = Input(p, 170, "Titre"); title:SetPoint("TOPLEFT", 36, -114)
+    local place = Input(p, 118, "Lieu"); place:SetPoint("LEFT", title, "RIGHT", 8, 0)
     local day = Input(p, 70, "Jour (JJ/MM)"); day:SetPoint("LEFT", place, "RIGHT", 8, 0)
     local hour = Input(p, 60, "Heure"); hour:SetPoint("LEFT", day, "RIGHT", 8, 0)
     local typ = Button(p, "PvP", 54, 28, "chip"); typ:SetPoint("LEFT", hour, "RIGHT", 8, 0)
     typ.kind, typ.active = "PvP", true; typ:Paint()
     typ:SetScript("OnClick", function() typ.kind = (typ.kind == "PvP") and "PvE" or "PvP"; typ.text:SetText(typ.kind); typ.active = typ.kind == "PvP"; typ:Paint() end)
-    local add = Button(p, "Publier", 98, 28, "accent"); add:SetPoint("LEFT", typ, "RIGHT", 8, 0)
+    -- Places (donjons, raids) : clic pour changer ; « Libre » = sans limite.
+    local PLACES = { false, 5, 10, 20, 40 }
+    local slots = Button(p, "Libre", 64, 28, "chip"); slots:SetPoint("LEFT", typ, "RIGHT", 8, 0)
+    slots.i = 1
+    slots.label = Text(p, "mono", 9, "muted"); slots.label:SetPoint("BOTTOMLEFT", slots, "TOPLEFT", 0, 4); slots.label:SetText("PLACES")
+    slots:SetScript("OnClick", function()
+        slots.i = slots.i % #PLACES + 1
+        local v = PLACES[slots.i]
+        slots.text:SetText(v and tostring(v) or "Libre"); slots.active = v and true or false; slots:Paint()
+    end)
+    local add = Button(p, "Publier", 90, 28, "accent"); add:SetPoint("LEFT", slots, "RIGHT", 8, 0)
     day:SetText(date("%d/%m")); hour:SetText("21:00")
     add:SetScript("OnClick", function()
         local d, m = day:GetText():match("^(%d+)/(%d+)$")
@@ -1008,8 +1167,9 @@ local function BuildEvents(p)
         local y = tonumber(date("%Y"))
         local when = time({ year = y, month = tonumber(m), day = tonumber(d), hour = tonumber(hh), min = tonumber(mm) })
         if when < time() - 86400 then when = time({ year = y + 1, month = tonumber(m), day = tonumber(d), hour = tonumber(hh), min = tonumber(mm) }) end
-        LDS:CreateEvent(typ.kind, title:GetText(), place:GetText(), when)
+        LDS:CreateEvent(typ.kind, title:GetText(), place:GetText(), when, PLACES[slots.i] or nil)
         title:SetText(""); place:SetText("")
+        slots.i = 1; slots.text:SetText("Libre"); slots.active = false; slots:Paint()
     end)
 
     p.rows = {}
@@ -1026,6 +1186,15 @@ local function BuildEvents(p)
         r.meta = Text(r, "body", 10, "muted"); r.meta:SetPoint("TOPLEFT", 66, -38); r.meta:SetWidth(430); r.meta:SetWordWrap(false)
         r.join = Button(r, "Je viens", 100, 30, "accent"); r.join:SetPoint("RIGHT", -36, -2)
         r.del = Button(r, "×", 28, 30, "ghost"); r.del:SetPoint("RIGHT", 0, -2)
+        -- Choix du rôle (sorties avec places) : remplace « Je viens » le temps de choisir.
+        r.roles = CreateFrame("Frame", nil, r); r.roles:SetSize(220, 30); r.roles:SetPoint("RIGHT", -36, -2); r.roles:Hide()
+        local prevB
+        for _, ro in ipairs(LDS.ROLES) do
+            local b = Button(r.roles, ro.name, 70, 30, "chip")
+            if prevB then b:SetPoint("RIGHT", prevB, "LEFT", -4, 0) else b:SetPoint("RIGHT", 0, 0) end
+            b.role = ro.id
+            r.roles[ro.id] = b; prevB = b
+        end
         p.rows[i] = r
     end
     p.empty = Text(p, "body", 12, "muted"); p.empty:SetPoint("TOPLEFT", 36, -180); p.empty:SetWidth(600)
@@ -1161,6 +1330,8 @@ local function BuildLook(p)
     p.scale:SetPoint("TOPLEFT", 0, -190)
     p.alpha = Slider(left, "Opacité en mode transparent", 0, 1, .05, function() return L().transAlpha end, function(v) L().transAlpha = v end)
     p.alpha:SetPoint("TOPLEFT", 0, -246)
+    Switch(left, "Mini-barre à l'écran", "Ton rang de la semaine et l'objectif de la guilde, sans ouvrir la fenêtre.",
+        function() return L().miniBar ~= false end, function(v) L().miniBar = v; LDS:UpdateMiniBar() end):SetPoint("TOPLEFT", 0, -306)
 
     Switch(right, "Mode transparent", "Le jeu reste visible derrière la fenêtre.",
         function() return L().transparent end, function(v) L().transparent = v end):SetPoint("TOPLEFT", 0, 0)
@@ -1356,6 +1527,7 @@ RefreshNow = function()
             if e then
                 local n, names = 0, {}
                 for who in pairs(e.signups) do n = n + 1; if #names < 3 then table.insert(names, LDS.Short(LDS:DisplayName(who))) end end
+                local _, places, got, missing = LDS:EventNeeds(e)
                 row.day:SetText(date("%d", tonumber(e.time) or 0))
                 row.mon:SetText(MONTHS[tonumber(date("%m", tonumber(e.time) or 0))] or "")
                 local pv = (e.type or "PvP") == "PvP"
@@ -1365,11 +1537,35 @@ RefreshNow = function()
                 row.pillT.role = pv and "white" or "ink"
                 if pv then row.pillT:SetTextColor(1, 1, 1) else row.pillT:SetTextColor(pl.bg[1], pl.bg[2], pl.bg[3]) end
                 row.tt:SetText(e.title)
-                row.meta:SetText(date("%Hh%M", tonumber(e.time) or 0) .. ((e.place or "") ~= "" and (" · " .. e.place) or "") .. " · " .. n .. " inscrit" .. (n > 1 and "s" or "")
-                    .. (#names > 0 and (" : " .. table.concat(names, ", ")) or "") .. " · par " .. LDS.Short(LDS:DisplayName(e.author)))
+                local who = n .. " inscrit" .. (n > 1 and "s" or "") .. (#names > 0 and (" : " .. table.concat(names, ", ")) or "")
+                if places then
+                    local need = {}
+                    for _, ro in ipairs(LDS.ROLES) do
+                        local m = missing[ro.id]
+                        if m > 0 then need[#need + 1] = m .. " " .. (m > 1 and ro.plural or ro.name:lower()) end
+                    end
+                    who = n .. "/" .. places .. " · " .. got.tank .. " tank, " .. got.heal .. " soin, " .. got.dps .. " dégâts"
+                        .. (#need > 0 and (" · manque " .. table.concat(need, ", ")) or (n >= places and " · complet" or ""))
+                end
+                row.meta:SetText(date("%Hh%M", tonumber(e.time) or 0) .. ((e.place or "") ~= "" and (" · " .. e.place) or "") .. " · " .. who
+                    .. " · par " .. LDS.Short(LDS:DisplayName(e.author)))
                 local on = e.signups[me] or e.signups[LDS:Key(me)]
-                row.join.style = on and "ghost" or "accent"; row.join.text:SetText(on and "Inscrit" or "Je viens"); row.join:Paint()
-                row.join:SetScript("OnClick", function() LDS:ToggleSignup(e.id) end)
+                local full = places and n >= places and not on
+                row.join.style = (on or full) and "ghost" or "accent"
+                row.join.text:SetText(on and (type(on) == "string" and ({ tank = "Tank", heal = "Soin", dps = "Dégâts" })[on] or "Inscrit") or (full and "Complet" or "Je viens"))
+                row.join:Paint()
+                row.roles:Hide(); row.join:Show()
+                row.join:SetScript("OnClick", function()
+                    if on then return LDS:ToggleSignup(e.id) end
+                    if full then return LDS:Print("Cette sortie est complète.") end
+                    if places then row.join:Hide(); row.roles:Show(); return end
+                    LDS:ToggleSignup(e.id)
+                end)
+                for _, ro in ipairs(LDS.ROLES) do
+                    local b = row.roles[ro.id]
+                    b.active = (missing and missing[ro.id] or 0) > 0; b:Paint()
+                    b:SetScript("OnClick", function() row.roles:Hide(); LDS:ToggleSignup(e.id, ro.id) end)
+                end
                 row.del:SetShown(LDS:IsMe(e.author) or LDS:CanModerate())
                 row.del:SetScript("OnClick", function() LDS:DeleteEvent(e.id) end)
             end
@@ -1443,7 +1639,7 @@ end
 -- Fiche d'un joueur (clic sur un nom du classement ou du tableau d'honneur).
 local card
 local function BuildCard()
-    card = CreateFrame("Frame", nil, main); card:SetSize(450, 304); card:SetPoint("CENTER", 0, -14)
+    card = CreateFrame("Frame", nil, main); card:SetSize(450, 320); card:SetPoint("CENTER", 0, -14)
     card:SetFrameLevel(main:GetFrameLevel() + 40); card:EnableMouse(true); card:Hide()
     local bg = Fill(card, "BACKGROUND", "panel", true); bg:SetAllPoints()
     -- Fond presque opaque, même en mode transparent : le classement derrière ne gêne pas la lecture.
@@ -1499,7 +1695,10 @@ function LDS:ShowCard(full)
         local lbl; for _, bb in ipairs(LDS.BOARDS) do if bb.key == r.key then lbl = bb.label end end
         rec[#rec + 1] = (lbl or r.key) .. " (" .. LDS:FormatValue(r.key, r.v) .. ")"
     end
-    card.recs:SetText(#rec > 0 and ("Record de la guilde : " .. table.concat(rec, " · ")) or "")
+    local bl = {}
+    for _, b in ipairs(d.badges or {}) do bl[#bl + 1] = b.name end
+    card.recs:SetText((#rec > 0 and ("Record de la guilde : " .. table.concat(rec, " · ")) or "")
+        .. ((#rec > 0 and #bl > 0) and "\n" or "") .. (#bl > 0 and ("Badges : " .. table.concat(bl, " · ")) or ""))
     card:Show()
     if AnimOn("Open") then FadeIn(card, .2, 0, true) end
 end
