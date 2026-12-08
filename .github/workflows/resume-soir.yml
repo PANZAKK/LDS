@@ -1,0 +1,28 @@
+name: Résumé du soir sur Discord
+
+# Chaque soir, après la dernière mise à jour du classement du site (23 h 33),
+# poste qui a joué, les victoires, les niveaux et les exploits du jour.
+on:
+  schedule:
+    - cron: "45 22 * * *"   # 23 h 45 à Paris (0 h 45 à l'heure d'été)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  resume:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 200
+      - name: Comparer avec la veille et poster
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_CLASSEMENT }}
+          TZ: Europe/Paris
+        run: |
+          prev=$(git log -n 1 --before="20 hours ago" --format=%H -- data/classement.json)
+          if [ -z "$prev" ]; then echo "Pas de version de la veille."; exit 0; fi
+          git show "$prev:data/classement.json" > /tmp/veille.json
+          python3 scripts/resume_soir.py /tmp/veille.json data/classement.json

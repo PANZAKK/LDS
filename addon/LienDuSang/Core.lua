@@ -4,9 +4,9 @@
 local ADDON, LDS = ...
 _G.LDS = LDS
 
-LDS.VERSION  = "1.5.1"
+LDS.VERSION  = "1.6.0"
 LDS.RELEASED = "2026-12-07"   -- date de sortie (mise à jour par la publication automatique)
-LDS.WHATSNEW = "annonce des mises à jour en jeu et sur Discord"   -- résumé pour l'annonce en guilde
+LDS.WHATSNEW = "flèche vers les alertes, fiche joueur, records, badges, défi de la semaine"   -- résumé pour l'annonce en guilde
 LDS.PREFIX   = "LDS"
 LDS.DISCORD  = "https://discord.gg/GhUZHfQtsp"
 LDS.SITE     = "https://panzakk.github.io/LDS/"
@@ -193,12 +193,48 @@ function LDS:Freshen()
     end
 end
 
+-- Historique : un même joueur toujours sous le même nom (« Prénom Nom »), et pas deux fois
+-- la même entrée (ancien écho de ses propres messages).
+local NAME_FIELDS = { "from", "who", "author" }
+function LDS:DisplayName(name)
+    if type(name) ~= "string" or name == "" then return name end
+    if LDS:IsMe(name) then return LDS:MyDisplay() end
+    local a, b = name:match("^([^%-%s]+)%-([^%-%s]+)$")
+    if a and LDS_DB.board and LDS_DB.board[LDS:Key(a .. " " .. b)] then return a .. " " .. b end
+    return name
+end
+
+local function sameEntry(x, y)
+    if x.kind ~= y.kind or math.abs((tonumber(x.t) or 0) - (tonumber(y.t) or 0)) > 3 then return false end
+    for _, f in ipairs(NAME_FIELDS) do if (x[f] or "") ~= (y[f] or "") then return false end end
+    for _, f in ipairs({ "note", "title", "event", "text", "zone", "ex", "value" }) do
+        if (x[f] or "") ~= (y[f] or "") then return false end
+    end
+    return true
+end
+
 function LDS:Log(kind, data)
     local log = LDS_DB.log
     if data.id then for _, d in ipairs(log) do if d.id == data.id then return end end end
     data.kind, data.t, data.id = kind, now(), (data.id or (now() .. "-" .. math.random(1000, 9999)))
+    for _, f in ipairs(NAME_FIELDS) do data[f] = LDS:DisplayName(data[f]) end
+    for i = #log, math.max(1, #log - 20), -1 do if sameEntry(log[i], data) then return end end
     table.insert(log, data)
     while #log > MAX_LOG do table.remove(log, 1) end
+end
+
+-- Nettoie l'historique déjà enregistré : noms uniformisés et doublons retirés.
+function LDS:CleanLog()
+    local out = {}
+    for _, d in ipairs(LDS_DB.log or {}) do
+        if type(d) == "table" then
+            for _, f in ipairs(NAME_FIELDS) do d[f] = LDS:DisplayName(d[f]) end
+            local dup = false
+            for i = #out, math.max(1, #out - 20), -1 do if sameEntry(out[i], d) then dup = true; break end end
+            if not dup then out[#out + 1] = d end
+        end
+    end
+    LDS_DB.log = out
 end
 
 ------------------------------------------------------------------------
@@ -263,6 +299,7 @@ local DEFAULTS = {
             events = true,       -- annonce des nouvelles sorties
             exploits = true,     -- annonce des exploits de la guilde
             rankNotes = true,    -- petites notifications du classement (« Zul te dépasse »…)
+            welcome = true,      -- maître de guilde : message privé de bienvenue aux nouveaux membres
         },
         members = {
             showOffline = false, -- onglet Membres : afficher aussi les membres hors ligne
@@ -273,7 +310,7 @@ local DEFAULTS = {
             titleFont = "rocker",-- police des titres : "rocker" (New Rocker), "pirata" (Pirata One) ou "classique"
             scale = .95,         -- taille de la fenêtre
             transparent = true,  -- voir le jeu derrière la fenêtre
-            transAlpha = .80,    -- opacité du fond en mode transparent
+            transAlpha = .20,    -- opacité du fond en mode transparent (très transparent : on voit le jeu)
             minimapButton = true,
             lock = false,
             anim = true,         -- toutes les animations
@@ -282,6 +319,7 @@ local DEFAULTS = {
             animBars = true,     -- barres et podium du classement
             animAlerts = true,   -- alertes qui apparaissent et clignotent
             animBorder = true,   -- lumière qui fait le tour de la fenêtre
+            miniBar = true,      -- mini-barre à l'écran : rang de la semaine et objectif de la guilde
         },
     },
 }
@@ -453,9 +491,28 @@ end
 ------------------------------------------------------------------------
 -- Sorties de guilde
 ------------------------------------------------------------------------
-function LDS:CreateEvent(etype, title, place, when)
+-- Rôles pour les sorties avec un nombre de places (donjons, raids).
+LDS.ROLES = { { id = "tank", name = "Tank", plural = "tanks" }, { id = "heal", name = "Soin", plural = "soins" }, { id = "dps", name = "Dégâts", plural = "dégâts" } }
+local COMPO = { [5] = { tank = 1, heal = 1, dps = 3 }, [10] = { tank = 2, heal = 3, dps = 5 },
+                [20] = { tank = 2, heal = 5, dps = 13 }, [40] = { tank = 4, heal = 10, dps = 26 } }
+
+-- Inscrits, places, rôles pris et rôles qui manquent d'une sortie.
+function LDS:EventNeeds(e)
+    local n, got = 0, { tank = 0, heal = 0, dps = 0 }
+    for _, v in pairs(e.signups or {}) do
+        if v then n = n + 1; if got[v] then got[v] = got[v] + 1 end end
+    end
+    local places = tonumber(e.places)
+    if not places or places <= 0 then return n, nil, got, nil end
+    local want = COMPO[places] or { tank = math.max(1, math.floor(places / 10 + .5)), heal = math.max(1, math.floor(places / 4 + .5)) }
+    want.dps = want.dps or math.max(0, places - want.tank - want.heal)
+    local missing = { tank = math.max(0, want.tank - got.tank), heal = math.max(0, want.heal - got.heal), dps = math.max(0, want.dps - got.dps) }
+    return n, places, got, missing
+end
+
+function LDS:CreateEvent(etype, title, place, when, places)
     local id = now() .. "-" .. math.random(100, 999)
-    local e = { id = id, time = when, type = etype, title = clean(title), place = clean(place), author = LDS:Me(), signups = {} }
+    local e = { id = id, time = when, type = etype, title = clean(title), place = clean(place), author = LDS:Me(), signups = {}, places = tonumber(places) }
     e.signups[LDS:Me()] = true
     LDS_DB.events[id] = e
     if LDS.Count then LDS:Count("org") end
@@ -468,7 +525,7 @@ function LDS:CreateEvent(etype, title, place, when)
 end
 
 function LDS:BroadcastEvent(e)
-    LDS:Send("EVT", e.id, e.time, e.type, e.title, e.place, e.author)
+    LDS:Send("EVT", e.id, e.time, e.type, e.title, e.place, e.author, e.places or "")
 end
 
 function LDS:DeleteEvent(id)
@@ -482,13 +539,17 @@ function LDS:DeleteEvent(id)
     if LDS.Refresh then LDS:Refresh() end
 end
 
-function LDS:ToggleSignup(id)
+function LDS:ToggleSignup(id, role)
     local e = LDS_DB.events[id]
     if not e then return end
     local me = LDS:Me()
     local on = not e.signups[me]
-    e.signups[me] = on or nil
-    LDS:Send("SIGN", id, me, on and "1" or "0")
+    if on and e.places then
+        local n, places = LDS:EventNeeds(e)
+        if places and n >= places then return LDS:Print("Cette sortie est complète.") end
+    end
+    e.signups[me] = on and (role or true) or nil
+    LDS:Send("SIGN", id, me, on and "1" or "0", on and role or "")
     if LDS.Count then LDS:Count("sign", on and 1 or -1) end
     if on then LDS:Log("signup", { event = e.title, who = me }) end
     if LDS.Refresh then LDS:Refresh() end
@@ -519,11 +580,12 @@ handlers.OMW = function(sender, target)
     end
 end
 
-handlers.EVT = function(sender, id, t, etype, title, place, author)
+handlers.EVT = function(sender, id, t, etype, title, place, author, places)
     if not id or not title then return end
     local e = LDS_DB.events[id]
+    if e then e.places = tonumber(places) or e.places end
     if not e then
-        LDS_DB.events[id] = { id = id, time = tonumber(t) or 0, type = etype, title = title, place = place, author = author, signups = {} }
+        LDS_DB.events[id] = { id = id, time = tonumber(t) or 0, type = etype, title = title, place = place, author = author, signups = {}, places = tonumber(places) }
         LDS:Log("event", { id = "evt-" .. id, title = title, place = place, type = etype, when = tonumber(t) or 0, author = author })
         if not LDS:IsMe(sender) and LDS_DB.settings.alerts.events then LDS:Print("Nouvelle sortie : |c" .. LDS.HEX .. title .. "|r (" .. (place or "") .. ")") end
     end
@@ -534,9 +596,15 @@ handlers.EVTDEL = function(sender, id)
     if LDS_DB.events[id] then LDS_DB.events[id] = nil; if LDS.Refresh then LDS:Refresh() end end
 end
 
-handlers.SIGN = function(sender, id, who, on)
+handlers.SIGN = function(sender, id, who, on, role)
     local e = LDS_DB.events[id]
-    if e then e.signups[who] = (on == "1") or nil; if LDS.Refresh then LDS:Refresh() end end
+    if not e then return end
+    if on == "1" then
+        e.signups[who] = (role == "tank" or role == "heal" or role == "dps") and role or true
+    else
+        e.signups[who] = nil
+    end
+    if LDS.Refresh then LDS:Refresh() end
 end
 
 handlers.SYNC = function(sender)
@@ -546,7 +614,7 @@ handlers.SYNC = function(sender)
         for _, e in pairs(LDS_DB.events) do
             if LDS:IsMe(e.author) then
                 LDS:BroadcastEvent(e)
-                for who in pairs(e.signups) do LDS:Send("SIGN", e.id, who, "1") end
+                for who, v in pairs(e.signups) do LDS:Send("SIGN", e.id, who, "1", type(v) == "string" and v or "") end
             end
         end
     end)
@@ -670,6 +738,12 @@ f:SetScript("OnEvent", function(_, event, ...)
             LDS_DB.lookVersion = LDS.LOOK_VERSION
         end
         local lk = st.look
+        -- 1.6.0 : l'ancien réglage par défaut (fond papier à 80 %) était trop blanc. Ceux qui ne
+        -- l'avaient pas changé passent au nouveau, très transparent.
+        if not LDS_DB.alpha160 then
+            LDS_DB.alpha160 = true
+            if lk.transparent and math.abs((lk.transAlpha or 0) - .80) < .001 then lk.transAlpha = DEFAULTS.settings.look.transAlpha end
+        end
         if not (LDS.ACCENTS and LDS.ACCENTS[lk.accent]) then lk.accent = "sang" end
         lk.alpha = nil
         lk.displayFont = nil
@@ -678,6 +752,7 @@ f:SetScript("OnEvent", function(_, event, ...)
 
     elseif event == "PLAYER_LOGIN" then
         LDS:MergeDuplicates()
+        LDS:CleanLog()
         LDS:PruneEvents()
         requestRoster()
         -- Laisse au jeu le temps de charger la guilde avant de décider quoi que ce soit.
@@ -788,13 +863,20 @@ SlashCmdList.LDS = function(input)
         LDS:Print("Personnage : " .. LDS:Me() .. " · vu par la guilde : " .. LDS:MyDisplay())
     elseif cmd == "objectif" or cmd == "but" then
         LDS:GoalCommand(rest)
+    elseif cmd == "fleche" or cmd == "flèche" then
+        -- Flèche vers la dernière alerte reçue (ou arrêt de la flèche : /lds fleche stop).
+        if rest == "stop" then if LDS.StopArrow then LDS:StopArrow() end
+        else
+            local a = LDS_DB.alerts and LDS_DB.alerts[1]
+            if a and LDS.StartArrow then LDS:StartArrow(a) else LDS:Print("Aucune alerte reçue pour l'instant.") end
+        end
     elseif cmd == "honneur" or cmd == "bilan" then
         LDS:ShowRecap(true)
         if LDS.OpenHonor then LDS:OpenHonor() end
     elseif cmd == "sync" then
         LDS:Send("SYNC"); LDS:Print("Synchronisation des sorties demandée.")
     elseif cmd == "?" or cmd == "commandes" then
-        LDS:Print("/lds — ouvrir · /lds aide [note] — appeler la guilde · /lds msg [texte] — message guilde + Discord · /lds classement · /lds honneur · /lds objectif · /lds alertes [on|off] · /lds son · /lds transparent · /lds options · /lds discord · /lds site · /lds sync")
+        LDS:Print("/lds — ouvrir · /lds aide [note] — appeler la guilde · /lds msg [texte] — message guilde + Discord · /lds classement · /lds honneur · /lds objectif · /lds fleche · /lds alertes [on|off] · /lds son · /lds transparent · /lds options · /lds discord · /lds site · /lds sync")
     else
         if LDS.Toggle then LDS:Toggle() end
     end

@@ -163,7 +163,8 @@ class LuaParser:
                     arr.append(self.value())
         if arr and not d:
             return arr
-        if d and all(isinstance(k, int) for k in d) and not arr:
+        # Clés 1, 2, 3… : une liste. Autres clés numériques (ex. numéros de semaine) : on les garde.
+        if d and all(isinstance(k, int) for k in d) and not arr and sorted(d) == list(range(1, len(d) + 1)):
             return [d[k] for k in sorted(d)]
         for idx, v in enumerate(arr, 1):
             d[idx] = v
@@ -214,6 +215,15 @@ def post_discord(url, payload, tries=3):
             print(f"[Discord] Connexion impossible : {e.reason}")
             time.sleep(3)
     return False
+
+
+def display_name(name):
+    """« Prénom-Nom » (forme interne du jeu) → « Prénom Nom », comme la guilde le voit."""
+    name = name or "?"
+    parts = name.split("-")
+    if len(parts) == 2 and parts[1][:1].isupper() and " " not in name:
+        return parts[0] + " " + parts[1]
+    return short(name)
 
 
 def short(name):
@@ -369,8 +379,10 @@ def build_site_data(db):
         "classements": rankings(players),
         "exploits": exploits,
         "sorties": [{"titre": e.get("title"), "type": e.get("type"), "lieu": e.get("place"),
-                     "date": datetime.fromtimestamp(int(e.get("time", 0))).isoformat(), "organisateur": short(e.get("author")),
-                     "inscrits": len(e.get("signups") or {})} for e in upcoming[:10]],
+                     "date": datetime.fromtimestamp(int(e.get("time", 0))).isoformat(), "organisateur": display_name(e.get("author")),
+                     "inscrits": len(e.get("signups") or {}), "places": e.get("places"),
+                     "roles": {r: sum(1 for v in (e.get("signups") or {}).values() if v == r) for r in ("tank", "heal", "dps")}}
+                    for e in upcoming[:10]],
     }
 
 
