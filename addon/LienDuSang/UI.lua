@@ -596,7 +596,7 @@ function LDS:ShowAlertPopup(a)
 
     -- Nom : une seule ligne, police réduite si le nom est long.
     local size = 30
-    popup.name:SetText(LDS.Short(a.from))
+    popup.name:SetText(LDS.Short(LDS:DisplayName(a.from)))
     SetFont(popup.name, "disp", size)
     while size > 16 and (popup.name:GetStringWidth() or 0) > PW - 120 do
         size = size - 2; SetFont(popup.name, "disp", size)
@@ -775,6 +775,50 @@ local function BuildHome(p)
     p.titleL = Text(p, "mono", 9, "muted"); p.titleL:SetPoint("TOPLEFT", 36, -350); p.titleL:SetWidth(420); p.titleL:SetWordWrap(false)
     p.titleTrack = Fill(p, "ARTWORK", "line"); p.titleTrack:SetPoint("TOPLEFT", 36, -365); p.titleTrack:SetSize(420, 3)
     p.titleBar = Fill(p, "OVERLAY", "accent"); p.titleBar:SetPoint("LEFT", p.titleTrack, "LEFT"); p.titleBar:SetHeight(3)
+    p.goalParts = { p.goalK, p.goalV, p.goalTrack, p.goalBar, p.titleL, p.titleTrack, p.titleBar }
+
+    -- Officiers : régler l'objectif de la semaine sans commande.
+    p.goalEdit = Button(p, "Modifier l'objectif", 130, 22, "ghost"); p.goalEdit:SetPoint("TOPLEFT", 470, -312)
+    local ed = CreateFrame("Frame", nil, p); ed:SetSize(708, 40); ed:SetPoint("TOPLEFT", 36, -312); ed:Hide()
+    p.goalEditor = ed
+    local GOAL_CHOICES = { { "pts", "Général", "PTS" }, { "lvl", "Leveling", "NIVEAUX" }, { "hk", "PvP", "VICTOIRES" }, { "sec", "Temps de jeu", "HEURES" } }
+    ed.chips, ed.key = {}, "pts"
+    local prev
+    for _, c in ipairs(GOAL_CHOICES) do
+        local b = Button(ed, c[2], 80, 26, "chip")
+        b:SetWidth(math.max(70, math.floor((b.text:GetStringWidth() or 50) + 26)))
+        if prev then b:SetPoint("LEFT", prev, "RIGHT", 4, 0) else b:SetPoint("LEFT", ed, "LEFT", 0, 0) end
+        b:SetScript("OnClick", function() ed.key = c[1]; ed:Paint() end)
+        b.key, b.unit = c[1], c[3]
+        ed.chips[#ed.chips + 1] = b; prev = b
+    end
+    ed.num = Input(ed, 76, nil); ed.num:SetPoint("LEFT", prev, "RIGHT", 10, 0); ed.num:SetNumeric(true); ed.num:SetMaxLetters(6)
+    ed.unit = Text(ed, "mono", 9, "muted"); ed.unit:SetPoint("LEFT", ed.num, "RIGHT", 6, 0)
+    ed.ok = Button(ed, "Valider", 70, 26, "accent"); ed.ok:SetPoint("LEFT", ed.num, "RIGHT", 70, 0)
+    ed.cancel = Button(ed, "Annuler", 64, 26, "ghost"); ed.cancel:SetPoint("LEFT", ed.ok, "RIGHT", 4, 0)
+    function ed:Paint()
+        for _, b in ipairs(self.chips) do
+            b.active = (b.key == self.key); b:Paint()
+            if b.active then self.unit:SetText(b.unit) end
+        end
+    end
+    local function closeEditor() ed:Hide(); ed.num:ClearFocus(); RefreshNow() end
+    p.goalEdit:SetScript("OnClick", function()
+        local k, target = LDS:Goal()
+        ed.key = k
+        ed.num:SetText(tostring(k == "sec" and math.floor(target / 3600) or target))
+        ed:Paint(); ed:Show(); ed.num:SetFocus(); RefreshNow()
+    end)
+    ed.cancel:SetScript("OnClick", closeEditor)
+    local function validate()
+        local n = tonumber(ed.num:GetText())
+        if not n or n <= 0 then return LDS:Print("Entre un nombre plus grand que 0.") end
+        LDS:SetGoal(ed.key, ed.key == "sec" and n * 3600 or n)
+        LDS:Print("Nouvel objectif de la semaine : " .. LDS:GoalText(ed.key, ed.key == "sec" and n * 3600 or n) .. ".")
+        closeEditor()
+    end
+    ed.ok:SetScript("OnClick", validate)
+    ed.num:SetScript("OnEnterPressed", validate)
 
     -- Bande de chiffres
     local band = CreateFrame("Frame", nil, p); band:SetPoint("BOTTOMLEFT"); band:SetPoint("BOTTOMRIGHT"); band:SetHeight(92)
@@ -1159,6 +1203,9 @@ RefreshNow = function()
         p.stats[2]:SetText(ranked)
         p.stats[3]:SetText(pos and (pos == 1 and "1er" or (pos .. "e")) or "–")
         p.newer:SetText(LDS.newer and ("NOUVELLE VERSION DISPONIBLE : " .. LDS.newer .. " · /LDS SITE") or "")
+        local editing = p.goalEditor:IsShown()
+        for _, r in ipairs(p.goalParts) do r:SetShown(not editing) end
+        p.goalEdit:SetShown(LDS:CanModerate() and not editing)
         -- Objectif de la guilde
         local gk, target, sum, done = LDS:Goal()
         local gl = "GÉNÉRAL"; for _, b in ipairs(LDS.BOARDS) do if b.key == gk then gl = Upper(b.label) end end
@@ -1282,7 +1329,7 @@ RefreshNow = function()
             row:SetShown(e ~= nil)
             if e then
                 local n, names = 0, {}
-                for who in pairs(e.signups) do n = n + 1; if #names < 3 then table.insert(names, LDS.Short(who)) end end
+                for who in pairs(e.signups) do n = n + 1; if #names < 3 then table.insert(names, LDS.Short(LDS:DisplayName(who))) end end
                 row.day:SetText(date("%d", tonumber(e.time) or 0))
                 row.mon:SetText(MONTHS[tonumber(date("%m", tonumber(e.time) or 0))] or "")
                 local pv = (e.type or "PvP") == "PvP"
@@ -1293,7 +1340,7 @@ RefreshNow = function()
                 if pv then row.pillT:SetTextColor(1, 1, 1) else row.pillT:SetTextColor(pl.bg[1], pl.bg[2], pl.bg[3]) end
                 row.tt:SetText(e.title)
                 row.meta:SetText(date("%Hh%M", tonumber(e.time) or 0) .. ((e.place or "") ~= "" and (" · " .. e.place) or "") .. " · " .. n .. " inscrit" .. (n > 1 and "s" or "")
-                    .. (#names > 0 and (" : " .. table.concat(names, ", ")) or "") .. " · par " .. LDS.Short(e.author))
+                    .. (#names > 0 and (" : " .. table.concat(names, ", ")) or "") .. " · par " .. LDS.Short(LDS:DisplayName(e.author)))
                 local on = e.signups[me] or e.signups[LDS:Key(me)]
                 row.join.style = on and "ghost" or "accent"; row.join.text:SetText(on and "Inscrit" or "Je viens"); row.join:Paint()
                 row.join:SetScript("OnClick", function() LDS:ToggleSignup(e.id) end)
@@ -1310,7 +1357,7 @@ RefreshNow = function()
         for i, l in ipairs(pages.alerts.lines) do
             local a = db.alerts[i]
             local placeMain = a and (LDS:Place(a)) or ""
-            l:SetText(a and string.format("|c%s%s|r  %s · %s", acc, date("%d/%m %Hh%M", a.t), LDS.Short(a.from), placeMain)
+            l:SetText(a and string.format("|c%s%s|r  %s · %s", acc, date("%d/%m %Hh%M", a.t), LDS.Short(LDS:DisplayName(a.from)), placeMain)
                 or (i == 1 and "Aucune alerte pour l'instant." or ""))
         end
 

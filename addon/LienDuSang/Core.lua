@@ -193,12 +193,48 @@ function LDS:Freshen()
     end
 end
 
+-- Historique : un même joueur toujours sous le même nom (« Prénom Nom »), et pas deux fois
+-- la même entrée (ancien écho de ses propres messages).
+local NAME_FIELDS = { "from", "who", "author" }
+function LDS:DisplayName(name)
+    if type(name) ~= "string" or name == "" then return name end
+    if LDS:IsMe(name) then return LDS:MyDisplay() end
+    local a, b = name:match("^([^%-%s]+)%-([^%-%s]+)$")
+    if a and LDS_DB.board and LDS_DB.board[LDS:Key(a .. " " .. b)] then return a .. " " .. b end
+    return name
+end
+
+local function sameEntry(x, y)
+    if x.kind ~= y.kind or math.abs((tonumber(x.t) or 0) - (tonumber(y.t) or 0)) > 3 then return false end
+    for _, f in ipairs(NAME_FIELDS) do if (x[f] or "") ~= (y[f] or "") then return false end end
+    for _, f in ipairs({ "note", "title", "event", "text", "zone", "ex", "value" }) do
+        if (x[f] or "") ~= (y[f] or "") then return false end
+    end
+    return true
+end
+
 function LDS:Log(kind, data)
     local log = LDS_DB.log
     if data.id then for _, d in ipairs(log) do if d.id == data.id then return end end end
     data.kind, data.t, data.id = kind, now(), (data.id or (now() .. "-" .. math.random(1000, 9999)))
+    for _, f in ipairs(NAME_FIELDS) do data[f] = LDS:DisplayName(data[f]) end
+    for i = #log, math.max(1, #log - 20), -1 do if sameEntry(log[i], data) then return end end
     table.insert(log, data)
     while #log > MAX_LOG do table.remove(log, 1) end
+end
+
+-- Nettoie l'historique déjà enregistré : noms uniformisés et doublons retirés.
+function LDS:CleanLog()
+    local out = {}
+    for _, d in ipairs(LDS_DB.log or {}) do
+        if type(d) == "table" then
+            for _, f in ipairs(NAME_FIELDS) do d[f] = LDS:DisplayName(d[f]) end
+            local dup = false
+            for i = #out, math.max(1, #out - 20), -1 do if sameEntry(out[i], d) then dup = true; break end end
+            if not dup then out[#out + 1] = d end
+        end
+    end
+    LDS_DB.log = out
 end
 
 ------------------------------------------------------------------------
@@ -678,6 +714,7 @@ f:SetScript("OnEvent", function(_, event, ...)
 
     elseif event == "PLAYER_LOGIN" then
         LDS:MergeDuplicates()
+        LDS:CleanLog()
         LDS:PruneEvents()
         requestRoster()
         -- Laisse au jeu le temps de charger la guilde avant de décider quoi que ce soit.
