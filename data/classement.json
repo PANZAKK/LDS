@@ -1,22 +1,29 @@
 {
   "guilde": "Lien du Sang",
-  "mis_a_jour": "2026-12-07T23:42:29+01:00",
+  "mis_a_jour": "2026-12-08T18:46:46+01:00",
   "semaine": {
     "debut": "2026-12-07",
     "fin": "2026-12-13"
   },
   "membres": 38,
   "en_ligne": 9,
-  "joueurs_classes": 8,
+  "joueurs_classes": 10,
   "classements": {
     "pts": {
       "semaine": [
         {
           "nom": "Grim Hoarfrost",
           "classe": "MAGE",
-          "niveau": 45,
+          "niveau": 46,
           "titre": "Croc",
-          "valeur": 78
+          "valeur": 138
+        },
+        {
+          "nom": "Ala Pasbien",
+          "classe": "PRIEST",
+          "niveau": 59,
+          "titre": "Recrue de sang",
+          "valeur": 84
         },
         {
           "nom": "Esrash Aktar",
@@ -40,25 +47,32 @@
           "valeur": 17
         },
         {
-          "nom": "Ala Pasbien",
-          "classe": "PRIEST",
-          "niveau": 57,
-          "titre": "Recrue de sang",
-          "valeur": 0
-        },
-        {
           "nom": "Calyptus Druide",
           "classe": "DRUID",
           "niveau": 60,
           "titre": "Recrue de sang",
-          "valeur": 0
+          "valeur": 15
         },
         {
           "nom": "Par Mamere",
           "classe": "PALADIN",
           "niveau": 33,
           "titre": "Recrue de sang",
-          "valeur": 0
+          "valeur": 10
+        },
+        {
+          "nom": "Yarnus Lebrave",
+          "classe": "PALADIN",
+          "niveau": 44,
+          "titre": "Lame",
+          "valeur": 10
+        },
+        {
+          "nom": "Eldrak Lightbane",
+          "classe": "PALADIN",
+          "niveau": 45,
+          "titre": "Lame",
+          "valeur": 1
         },
         {
           "nom": "Targha Croctempête",
@@ -79,9 +93,23 @@
         {
           "nom": "Grim Hoarfrost",
           "classe": "MAGE",
-          "niveau": 45,
+          "niveau": 46,
           "titre": "Croc",
-          "valeur": 1606
+          "valeur": 1661
+        },
+        {
+          "nom": "Yarnus Lebrave",
+          "classe": "PALADIN",
+          "niveau": 44,
+          "titre": "Lame",
+          "valeur": 1485
+        },
+        {
+          "nom": "Eldrak Lightbane",
+          "classe": "PALADIN",
+          "niveau": 45,
+          "titre": "Lame",
+          "valeur": 1426
         },
         {
           "nom": "Targha Croctempête",
@@ -93,16 +121,16 @@
         {
           "nom": "Ala Pasbien",
           "classe": "PRIEST",
-          "niveau": 57,
+          "niveau": 59,
           "titre": "Recrue de sang",
-          "valeur": 136
+          "valeur": 221
         },
         {
           "nom": "Calyptus Druide",
           "classe": "DRUID",
           "niveau": 60,
           "titre": "Recrue de sang",
-          "valeur": 51
+          "valeur": 66
         },
         {
           "nom": "Shino Aa",
@@ -123,7 +151,7 @@
           "classe": "PALADIN",
           "niveau": 33,
           "titre": "Recrue de sang",
-          "valeur": 0
+          "valeur": 15
         }
       ]
     },
@@ -132,8 +160,15 @@
         {
           "nom": "Grim Hoarfrost",
           "classe": "MAGE",
-          "niveau": 45,
+          "niveau": 46,
           "titre": "Croc",
+          "valeur": 3
+        },
+        {
+          "nom": "Ala Pasbien",
+          "classe": "PRIEST",
+          "niveau": 59,
+          "titre": "Recrue de sang",
           "valeur": 2
         },
         {
@@ -144,17 +179,17 @@
           "valeur": 1
         },
         {
-          "nom": "Ala Pasbien",
-          "classe": "PRIEST",
-          "niveau": 57,
-          "titre": "Recrue de sang",
-          "valeur": 0
-        },
-        {
           "nom": "Calyptus Druide",
           "classe": "DRUID",
           "niveau": 60,
           "titre": "Recrue de sang",
+          "valeur": 0
+        },
+        {
+          "nom": "Eldrak Lightbane",
+          "classe": "PALADIN",
+          "niveau": 45,
+          "titre": "Lame",
           "valeur": 0
         },
         {
@@ -184,6 +219,13 @@
           "niveau": 54,
           "titre": "Recrue de sang",
           "valeur": 0
+        },
+        {
+          "nom": "Yarnus Lebrave",
+          "classe": "PALADIN",
+          "niveau": 44,
+          "titre": "Lame",
+          "valeur": 0
         }
       ],
       "total": [
@@ -197,9 +239,9 @@
         {
           "nom": "Ala Pasbien",
           "classe": "PRIEST",
-          "niveau": 57,
+          "niveau": 59,
           "titre": "Recrue de sang",
-          "valeur": 57
+          "valeur": 59
         },
         {
           "nom": "Targha Croctempête",
@@ -218,9 +260,23 @@
         {
           "nom": "Grim Hoarfrost",
           "classe": "MAGE",
-          "niveau": 45,
+          "niveau": 46,
           "titre": "Croc",
+          "valeur": 46
+        },
+        {
+          "nom": "Eldrak Lightbane",
+          "classe": "PALADIN",
+          "niveau": 45,
+          "titre": "Lame",
           "valeur": 45
+        },
+        {
+          "nom": "Yarnus Lebrave",
+          "classe": "PALADIN",
+          "niveau": 44,
+          "titre": "Lame",
+          "valeur": 44
         },
         {
           "nom": "Shino Aa",
@@ -255,6 +311,13 @@
           "valeur": 12
         },
         {
+          "nom": "Ala Pasbien",
+          "classe": "PRIEST",
+          "niveau": 59,
+          "titre": "Recrue de sang",
+          "valeur": 9
+        },
+        {
           "nom": "Esrash Aktar",
           "classe": "HUNTER",
           "niveau": 46,
@@ -264,16 +327,16 @@
         {
           "nom": "Grim Hoarfrost",
           "classe": "MAGE",
-          "niveau": 45,
+          "niveau": 46,
           "titre": "Croc",
-          "valeur": 3
+          "valeur": 8
         },
         {
-          "nom": "Ala Pasbien",
-          "classe": "PRIEST",
-          "niveau": 57,
-          "titre": "Recrue de sang",
-          "valeur": 0
+          "nom": "Eldrak Lightbane",
+          "classe": "PALADIN",
+          "niveau": 45,
+          "titre": "Lame",
+          "valeur": 1
         },
         {
           "nom": "Calyptus Druide",
@@ -301,6 +364,13 @@
           "classe": "SHAMAN",
           "niveau": 54,
           "titre": "Recrue de sang",
+          "valeur": 0
+        },
+        {
+          "nom": "Yarnus Lebrave",
+          "classe": "PALADIN",
+          "niveau": 44,
+          "titre": "Lame",
           "valeur": 0
         }
       ],
@@ -329,9 +399,16 @@
         {
           "nom": "Grim Hoarfrost",
           "classe": "MAGE",
-          "niveau": 45,
+          "niveau": 46,
           "titre": "Croc",
-          "valeur": 131
+          "valeur": 136
+        },
+        {
+          "nom": "Ala Pasbien",
+          "classe": "PRIEST",
+          "niveau": 59,
+          "titre": "Recrue de sang",
+          "valeur": 130
         },
         {
           "nom": "Seikkel Bloodfang",
@@ -341,13 +418,6 @@
           "valeur": 121
         },
         {
-          "nom": "Ala Pasbien",
-          "classe": "PRIEST",
-          "niveau": 57,
-          "titre": "Recrue de sang",
-          "valeur": 120
-        },
-        {
           "nom": "Par Mamere",
           "classe": "PALADIN",
           "niveau": 33,
@@ -355,11 +425,25 @@
           "valeur": 73
         },
         {
+          "nom": "Eldrak Lightbane",
+          "classe": "PALADIN",
+          "niveau": 45,
+          "titre": "Lame",
+          "valeur": 46
+        },
+        {
           "nom": "Shino Aa",
           "classe": "MAGE",
           "niveau": 39,
           "titre": "Recrue de sang",
           "valeur": 22
+        },
+        {
+          "nom": "Yarnus Lebrave",
+          "classe": "PALADIN",
+          "niveau": 44,
+          "titre": "Lame",
+          "valeur": 20
         }
       ]
     },
@@ -368,23 +452,51 @@
         {
           "nom": "Grim Hoarfrost",
           "classe": "MAGE",
-          "niveau": 45,
+          "niveau": 46,
           "titre": "Croc",
-          "valeur": 27622
+          "valeur": 50832
+        },
+        {
+          "nom": "Ala Pasbien",
+          "classe": "PRIEST",
+          "niveau": 59,
+          "titre": "Recrue de sang",
+          "valeur": 28620
         },
         {
           "nom": "Esrash Aktar",
           "classe": "HUNTER",
           "niveau": 46,
           "titre": "Croc",
-          "valeur": 16240
+          "valeur": 17987
+        },
+        {
+          "nom": "Calyptus Druide",
+          "classe": "DRUID",
+          "niveau": 60,
+          "titre": "Recrue de sang",
+          "valeur": 12600
         },
         {
           "nom": "Shino Aa",
           "classe": "MAGE",
           "niveau": 39,
           "titre": "Recrue de sang",
-          "valeur": 10140
+          "valeur": 10740
+        },
+        {
+          "nom": "Par Mamere",
+          "classe": "PALADIN",
+          "niveau": 33,
+          "titre": "Recrue de sang",
+          "valeur": 8460
+        },
+        {
+          "nom": "Yarnus Lebrave",
+          "classe": "PALADIN",
+          "niveau": 44,
+          "titre": "Lame",
+          "valeur": 7880
         },
         {
           "nom": "Seikkel Bloodfang",
@@ -394,25 +506,11 @@
           "valeur": 4020
         },
         {
-          "nom": "Calyptus Druide",
-          "classe": "DRUID",
-          "niveau": 60,
-          "titre": "Recrue de sang",
-          "valeur": 2760
-        },
-        {
-          "nom": "Ala Pasbien",
-          "classe": "PRIEST",
-          "niveau": 57,
-          "titre": "Recrue de sang",
-          "valeur": 0
-        },
-        {
-          "nom": "Par Mamere",
+          "nom": "Eldrak Lightbane",
           "classe": "PALADIN",
-          "niveau": 33,
-          "titre": "Recrue de sang",
-          "valeur": 0
+          "niveau": 45,
+          "titre": "Lame",
+          "valeur": 2814
         },
         {
           "nom": "Targha Croctempête",
@@ -428,42 +526,63 @@
           "classe": "HUNTER",
           "niveau": 46,
           "titre": "Croc",
-          "valeur": 512731
+          "valeur": 514478
         },
         {
           "nom": "Grim Hoarfrost",
           "classe": "MAGE",
-          "niveau": 45,
+          "niveau": 46,
           "titre": "Croc",
-          "valeur": 429737
+          "valeur": 452947
+        },
+        {
+          "nom": "Yarnus Lebrave",
+          "classe": "PALADIN",
+          "niveau": 44,
+          "titre": "Lame",
+          "valeur": 438457
+        },
+        {
+          "nom": "Eldrak Lightbane",
+          "classe": "PALADIN",
+          "niveau": 45,
+          "titre": "Lame",
+          "valeur": 362299
         },
         {
           "nom": "Targha Croctempête",
           "classe": "SHAMAN",
           "niveau": 54,
           "titre": "Recrue de sang",
-          "valeur": 134460
+          "valeur": 135060
         },
         {
           "nom": "Ala Pasbien",
           "classe": "PRIEST",
-          "niveau": 57,
+          "niveau": 59,
           "titre": "Recrue de sang",
-          "valeur": 50460
+          "valeur": 79560
         },
         {
           "nom": "Calyptus Druide",
           "classe": "DRUID",
           "niveau": 60,
           "titre": "Recrue de sang",
-          "valeur": 22800
+          "valeur": 32640
+        },
+        {
+          "nom": "Par Mamere",
+          "classe": "PALADIN",
+          "niveau": 33,
+          "titre": "Recrue de sang",
+          "valeur": 12060
         },
         {
           "nom": "Shino Aa",
           "classe": "MAGE",
           "niveau": 39,
           "titre": "Recrue de sang",
-          "valeur": 10140
+          "valeur": 10740
         },
         {
           "nom": "Seikkel Bloodfang",
@@ -471,13 +590,6 @@
           "niveau": 36,
           "titre": "Recrue de sang",
           "valeur": 4020
-        },
-        {
-          "nom": "Par Mamere",
-          "classe": "PALADIN",
-          "niveau": 33,
-          "titre": "Recrue de sang",
-          "valeur": 3540
         }
       ]
     },
@@ -489,6 +601,13 @@
           "niveau": 46,
           "titre": "Croc",
           "valeur": 17
+        },
+        {
+          "nom": "Grim Hoarfrost",
+          "classe": "MAGE",
+          "niveau": 46,
+          "titre": "Croc",
+          "valeur": 13
         },
         {
           "nom": "Shino Aa",
@@ -505,31 +624,31 @@
           "valeur": 6
         },
         {
-          "nom": "Grim Hoarfrost",
-          "classe": "MAGE",
-          "niveau": 45,
-          "titre": "Croc",
-          "valeur": 2
-        },
-        {
-          "nom": "Ala Pasbien",
-          "classe": "PRIEST",
-          "niveau": 57,
-          "titre": "Recrue de sang",
-          "valeur": 0
-        },
-        {
           "nom": "Calyptus Druide",
           "classe": "DRUID",
           "niveau": 60,
           "titre": "Recrue de sang",
-          "valeur": 0
+          "valeur": 3
+        },
+        {
+          "nom": "Ala Pasbien",
+          "classe": "PRIEST",
+          "niveau": 59,
+          "titre": "Recrue de sang",
+          "valeur": 2
         },
         {
           "nom": "Par Mamere",
           "classe": "PALADIN",
           "niveau": 33,
           "titre": "Recrue de sang",
+          "valeur": 1
+        },
+        {
+          "nom": "Eldrak Lightbane",
+          "classe": "PALADIN",
+          "niveau": 45,
+          "titre": "Lame",
           "valeur": 0
         },
         {
@@ -537,6 +656,13 @@
           "classe": "SHAMAN",
           "niveau": 54,
           "titre": "Recrue de sang",
+          "valeur": 0
+        },
+        {
+          "nom": "Yarnus Lebrave",
+          "classe": "PALADIN",
+          "niveau": 44,
+          "titre": "Lame",
           "valeur": 0
         }
       ],
@@ -551,9 +677,23 @@
         {
           "nom": "Grim Hoarfrost",
           "classe": "MAGE",
-          "niveau": 45,
+          "niveau": 46,
           "titre": "Croc",
-          "valeur": 131
+          "valeur": 142
+        },
+        {
+          "nom": "Yarnus Lebrave",
+          "classe": "PALADIN",
+          "niveau": 44,
+          "titre": "Lame",
+          "valeur": 130
+        },
+        {
+          "nom": "Eldrak Lightbane",
+          "classe": "PALADIN",
+          "niveau": 45,
+          "titre": "Lame",
+          "valeur": 80
         },
         {
           "nom": "Targha Croctempête",
@@ -565,16 +705,16 @@
         {
           "nom": "Ala Pasbien",
           "classe": "PRIEST",
-          "niveau": 57,
+          "niveau": 59,
           "titre": "Recrue de sang",
-          "valeur": 27
+          "valeur": 29
         },
         {
           "nom": "Calyptus Druide",
           "classe": "DRUID",
           "niveau": 60,
           "titre": "Recrue de sang",
-          "valeur": 11
+          "valeur": 14
         },
         {
           "nom": "Shino Aa",
@@ -595,7 +735,7 @@
           "classe": "PALADIN",
           "niveau": 33,
           "titre": "Recrue de sang",
-          "valeur": 2
+          "valeur": 3
         }
       ]
     }
