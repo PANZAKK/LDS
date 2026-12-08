@@ -163,7 +163,8 @@ class LuaParser:
                     arr.append(self.value())
         if arr and not d:
             return arr
-        if d and all(isinstance(k, int) for k in d) and not arr:
+        # Clés 1, 2, 3… : une liste. Autres clés numériques (ex. numéros de semaine) : on les garde.
+        if d and all(isinstance(k, int) for k in d) and not arr and sorted(d) == list(range(1, len(d) + 1)):
             return [d[k] for k in sorted(d)]
         for idx, v in enumerate(arr, 1):
             d[idx] = v

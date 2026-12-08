@@ -85,6 +85,54 @@ def clean_exploits(data, db):
     data["exploits"] = out
 
 
+WEEK, MONDAY = 604800, 345600
+BOARD_KEYS = ["pts", "lvl", "hk", "sec", "deaths"]
+GOAL_DEFAULT = {"key": "pts", "target": 2000}
+GOAL_LABELS = {"pts": "Général", "lvl": "Leveling", "hk": "PvP", "sec": "Temps de jeu"}
+
+
+def week_dates(wk):
+    start = datetime.fromtimestamp(MONDAY + wk * WEEK, PARIS)
+    return start.date().isoformat(), datetime.fromtimestamp(MONDAY + wk * WEEK + 6 * 86400, PARIS).date().isoformat()
+
+
+def honor_and_goal(data, db, when):
+    """Tableau d'honneur (podiums des 12 dernières semaines) et objectif de guilde de la semaine."""
+    cur = int((when - MONDAY) // WEEK)
+    honor = db.get("honor") or {}
+    self_names = {k: B.short(v) for k, v in (db.get("selfName") or {}).items()}
+    weeks = []
+    for wk_raw, w in honor.items():
+        try:
+            wk = int(wk_raw)
+        except (TypeError, ValueError):
+            continue
+        if wk > cur or wk < cur - 12 or not isinstance(w, dict):
+            continue
+        players = [p for p in (w.get("players") or {}).values() if isinstance(p, dict)]
+        podiums = {}
+        for k in BOARD_KEYS:
+            ranked = sorted((p for p in players if (p.get(k) or 0) > 0), key=lambda p: (-(p.get(k) or 0), p.get("n") or ""))[:3]
+            podiums[k] = [{"nom": self_names.get(key(p.get("full") or ""), p.get("n") or B.short(p.get("full") or "?")),
+                           "classe": p.get("c") or "", "valeur": p.get(k) or 0} for p in ranked]
+        if any(podiums.values()):
+            debut, fin = week_dates(wk)
+            weeks.append({"semaine": wk, "debut": debut, "fin": fin, "en_cours": wk == cur, "podiums": podiums})
+    weeks.sort(key=lambda x: -x["semaine"])
+    data["honneur"] = weeks
+    g = db.get("goal") or {}
+    if not (isinstance(g, dict) and g.get("wk") == cur and g.get("key") in GOAL_LABELS):
+        g = GOAL_DEFAULT
+    total = 0
+    w = honor.get(cur) or honor.get(str(cur)) or {}
+    for p in (w.get("players") or {}).values():
+        if isinstance(p, dict):
+            total += p.get(g["key"]) or 0
+    target = g.get("target") or 1
+    data["objectif"] = {"categorie": g["key"], "libelle": GOAL_LABELS[g["key"]], "cible": target,
+                        "progression": total, "atteint": total >= target}
+
+
 def main():
     args = sys.argv[1:]
     src = args[0]
@@ -101,6 +149,7 @@ def main():
     db = merge_aliases(db)
     data = B.build_site_data(db)
     clean_exploits(data, db)
+    honor_and_goal(data, db, mtime)
     data["guilde"] = "Lien du Sang"
     data["mis_a_jour"] = datetime.fromtimestamp(mtime, PARIS).isoformat(timespec="seconds")
     old = None

@@ -1,11 +1,14 @@
 # Lien du Sang <LDS>
 
 ## 1.5.2
-**EN** — New versions are now announced in guild chat only by the guild master, once, when they log in. Members still on 1.5.1 are quietly told the announcement is already done, so officers no longer repeat it.
+**EN** — New versions are now announced in guild chat only by the guild master, once, when they log in (members still on 1.5.1 are quietly told it is already done). Officers can set the weekly guild goal from the Home tab. History no longer shows the same alert twice and always uses the same name for a player. Website: Hall of Fame and guild goal. Discord: new guild achievements and reached goals are posted automatically.
 
 **FR**
-- L'annonce des nouvelles versions dans le chat de guilde n'est plus faite que par le maître de guilde, une seule fois, à sa connexion.
-- Les officiers encore en 1.5.1 ne répètent plus l'annonce : un membre à jour leur signale qu'elle est déjà faite.
+- L'annonce des nouvelles versions dans le chat de guilde n'est plus faite que par le maître de guilde, une seule fois, à sa connexion. Les officiers encore en 1.5.1 ne la répètent plus.
+- Officiers : bouton « Modifier l'objectif » sur l'Accueil pour régler l'objectif de la semaine (catégorie et nombre), sans commande.
+- Historique : plus de doublons, et chaque joueur toujours sous le même nom (« Prénom Nom »).
+- Site : tableau d'honneur (bouton « Honneur ») et objectif de la guilde avec sa barre.
+- Discord : les exploits de la guilde (nouveau titre, paliers de niveau) et l'objectif atteint sont publiés automatiquement.
 
 ## 1.5.1
 **EN** — New versions are now announced in guild chat (once, by an officer who already has the update) and on Discord.
