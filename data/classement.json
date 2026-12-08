@@ -1,12 +1,12 @@
 {
   "guilde": "Lien du Sang",
-  "mis_a_jour": "2026-12-08T18:46:46+01:00",
+  "mis_a_jour": "2026-12-08T22:20:41+01:00",
   "semaine": {
     "debut": "2026-12-07",
     "fin": "2026-12-13"
   },
-  "membres": 38,
-  "en_ligne": 9,
+  "membres": 36,
+  "en_ligne": 12,
   "joueurs_classes": 10,
   "classements": {
     "pts": {
@@ -26,32 +26,46 @@
           "valeur": 84
         },
         {
-          "nom": "Esrash Aktar",
-          "classe": "HUNTER",
-          "niveau": 46,
-          "titre": "Croc",
-          "valeur": 39
-        },
-        {
           "nom": "Shino Aa",
           "classe": "MAGE",
           "niveau": 39,
           "titre": "Recrue de sang",
+          "valeur": 53
+        },
+        {
+          "nom": "Esrash Aktar",
+          "classe": "HUNTER",
+          "niveau": 46,
+          "titre": "Croc",
+          "valeur": 49
+        },
+        {
+          "nom": "Targha Croctempête",
+          "classe": "SHAMAN",
+          "niveau": 55,
+          "titre": "Croc",
+          "valeur": 37
+        },
+        {
+          "nom": "Calyptus Druide",
+          "classe": "DRUID",
+          "niveau": 60,
+          "titre": "Croc",
           "valeur": 30
         },
         {
           "nom": "Seikkel Bloodfang",
           "classe": "ROGUE",
           "niveau": 36,
-          "titre": "Recrue de sang",
-          "valeur": 17
+          "titre": "Lame",
+          "valeur": 27
         },
         {
-          "nom": "Calyptus Druide",
-          "classe": "DRUID",
-          "niveau": 60,
-          "titre": "Recrue de sang",
-          "valeur": 15
+          "nom": "Eldrak Lightbane",
+          "classe": "PALADIN",
+          "niveau": 45,
+          "titre": "Lame",
+          "valeur": 12
         },
         {
           "nom": "Par Mamere",
@@ -65,58 +79,58 @@
           "classe": "PALADIN",
           "niveau": 44,
           "titre": "Lame",
-          "valeur": 10
-        },
-        {
-          "nom": "Eldrak Lightbane",
-          "classe": "PALADIN",
-          "niveau": 45,
-          "titre": "Lame",
-          "valeur": 1
-        },
-        {
-          "nom": "Targha Croctempête",
-          "classe": "SHAMAN",
-          "niveau": 54,
-          "titre": "Recrue de sang",
           "valeur": 0
         }
       ],
       "total": [
         {
+          "nom": "Calyptus Druide",
+          "classe": "DRUID",
+          "niveau": 60,
+          "titre": "Croc",
+          "valeur": 2487
+        },
+        {
+          "nom": "Targha Croctempête",
+          "classe": "SHAMAN",
+          "niveau": 55,
+          "titre": "Croc",
+          "valeur": 2311
+        },
+        {
           "nom": "Esrash Aktar",
           "classe": "HUNTER",
           "niveau": 46,
           "titre": "Croc",
-          "valeur": 2250
+          "valeur": 2260
         },
         {
           "nom": "Grim Hoarfrost",
           "classe": "MAGE",
           "niveau": 46,
           "titre": "Croc",
-          "valeur": 1661
+          "valeur": 1666
         },
         {
           "nom": "Yarnus Lebrave",
           "classe": "PALADIN",
           "niveau": 44,
           "titre": "Lame",
-          "valeur": 1485
+          "valeur": 1490
         },
         {
           "nom": "Eldrak Lightbane",
           "classe": "PALADIN",
           "niveau": 45,
           "titre": "Lame",
-          "valeur": 1426
+          "valeur": 1437
         },
         {
-          "nom": "Targha Croctempête",
-          "classe": "SHAMAN",
-          "niveau": 54,
-          "titre": "Recrue de sang",
-          "valeur": 366
+          "nom": "Seikkel Bloodfang",
+          "classe": "ROGUE",
+          "niveau": 36,
+          "titre": "Lame",
+          "valeur": 1246
         },
         {
           "nom": "Ala Pasbien",
@@ -126,25 +140,11 @@
           "valeur": 221
         },
         {
-          "nom": "Calyptus Druide",
-          "classe": "DRUID",
-          "niveau": 60,
-          "titre": "Recrue de sang",
-          "valeur": 66
-        },
-        {
           "nom": "Shino Aa",
           "classe": "MAGE",
           "niveau": 39,
           "titre": "Recrue de sang",
-          "valeur": 30
-        },
-        {
-          "nom": "Seikkel Bloodfang",
-          "classe": "ROGUE",
-          "niveau": 36,
-          "titre": "Recrue de sang",
-          "valeur": 17
+          "valeur": 53
         },
         {
           "nom": "Par Mamere",
@@ -179,10 +179,17 @@
           "valeur": 1
         },
         {
+          "nom": "Targha Croctempête",
+          "classe": "SHAMAN",
+          "niveau": 55,
+          "titre": "Croc",
+          "valeur": 1
+        },
+        {
           "nom": "Calyptus Druide",
           "classe": "DRUID",
           "niveau": 60,
-          "titre": "Recrue de sang",
+          "titre": "Croc",
           "valeur": 0
         },
         {
@@ -210,14 +217,7 @@
           "nom": "Seikkel Bloodfang",
           "classe": "ROGUE",
           "niveau": 36,
-          "titre": "Recrue de sang",
-          "valeur": 0
-        },
-        {
-          "nom": "Targha Croctempête",
-          "classe": "SHAMAN",
-          "niveau": 54,
-          "titre": "Recrue de sang",
+          "titre": "Lame",
           "valeur": 0
         },
         {
@@ -233,7 +233,7 @@
           "nom": "Calyptus Druide",
           "classe": "DRUID",
           "niveau": 60,
-          "titre": "Recrue de sang",
+          "titre": "Croc",
           "valeur": 60
         },
         {
@@ -246,9 +246,9 @@
         {
           "nom": "Targha Croctempête",
           "classe": "SHAMAN",
-          "niveau": 54,
-          "titre": "Recrue de sang",
-          "valeur": 54
+          "niveau": 55,
+          "titre": "Croc",
+          "valeur": 55
         },
         {
           "nom": "Esrash Aktar",
@@ -289,7 +289,7 @@
           "nom": "Seikkel Bloodfang",
           "classe": "ROGUE",
           "niveau": 36,
-          "titre": "Recrue de sang",
+          "titre": "Lame",
           "valeur": 36
         },
         {
@@ -307,7 +307,7 @@
           "nom": "Seikkel Bloodfang",
           "classe": "ROGUE",
           "niveau": 36,
-          "titre": "Recrue de sang",
+          "titre": "Lame",
           "valeur": 12
         },
         {
@@ -332,37 +332,37 @@
           "valeur": 8
         },
         {
+          "nom": "Shino Aa",
+          "classe": "MAGE",
+          "niveau": 39,
+          "titre": "Recrue de sang",
+          "valeur": 3
+        },
+        {
           "nom": "Eldrak Lightbane",
           "classe": "PALADIN",
           "niveau": 45,
           "titre": "Lame",
-          "valeur": 1
+          "valeur": 2
+        },
+        {
+          "nom": "Targha Croctempête",
+          "classe": "SHAMAN",
+          "niveau": 55,
+          "titre": "Croc",
+          "valeur": 2
         },
         {
           "nom": "Calyptus Druide",
           "classe": "DRUID",
           "niveau": 60,
-          "titre": "Recrue de sang",
+          "titre": "Croc",
           "valeur": 0
         },
         {
           "nom": "Par Mamere",
           "classe": "PALADIN",
           "niveau": 33,
-          "titre": "Recrue de sang",
-          "valeur": 0
-        },
-        {
-          "nom": "Shino Aa",
-          "classe": "MAGE",
-          "niveau": 39,
-          "titre": "Recrue de sang",
-          "valeur": 0
-        },
-        {
-          "nom": "Targha Croctempête",
-          "classe": "SHAMAN",
-          "niveau": 54,
           "titre": "Recrue de sang",
           "valeur": 0
         },
@@ -385,15 +385,15 @@
         {
           "nom": "Targha Croctempête",
           "classe": "SHAMAN",
-          "niveau": 54,
-          "titre": "Recrue de sang",
-          "valeur": 304
+          "niveau": 55,
+          "titre": "Croc",
+          "valeur": 306
         },
         {
           "nom": "Calyptus Druide",
           "classe": "DRUID",
           "niveau": 60,
-          "titre": "Recrue de sang",
+          "titre": "Croc",
           "valeur": 142
         },
         {
@@ -414,7 +414,7 @@
           "nom": "Seikkel Bloodfang",
           "classe": "ROGUE",
           "niveau": 36,
-          "titre": "Recrue de sang",
+          "titre": "Lame",
           "valeur": 121
         },
         {
@@ -429,14 +429,14 @@
           "classe": "PALADIN",
           "niveau": 45,
           "titre": "Lame",
-          "valeur": 46
+          "valeur": 47
         },
         {
           "nom": "Shino Aa",
           "classe": "MAGE",
           "niveau": 39,
           "titre": "Recrue de sang",
-          "valeur": 22
+          "valeur": 25
         },
         {
           "nom": "Yarnus Lebrave",
@@ -454,7 +454,7 @@
           "classe": "MAGE",
           "niveau": 46,
           "titre": "Croc",
-          "valeur": 50832
+          "valeur": 51977
         },
         {
           "nom": "Ala Pasbien",
@@ -468,21 +468,35 @@
           "classe": "HUNTER",
           "niveau": 46,
           "titre": "Croc",
-          "valeur": 17987
-        },
-        {
-          "nom": "Calyptus Druide",
-          "classe": "DRUID",
-          "niveau": 60,
-          "titre": "Recrue de sang",
-          "valeur": 12600
+          "valeur": 22686
         },
         {
           "nom": "Shino Aa",
           "classe": "MAGE",
           "niveau": 39,
           "titre": "Recrue de sang",
-          "valeur": 10740
+          "valeur": 22680
+        },
+        {
+          "nom": "Calyptus Druide",
+          "classe": "DRUID",
+          "niveau": 60,
+          "titre": "Croc",
+          "valeur": 21776
+        },
+        {
+          "nom": "Seikkel Bloodfang",
+          "classe": "ROGUE",
+          "niveau": 36,
+          "titre": "Lame",
+          "valeur": 13584
+        },
+        {
+          "nom": "Targha Croctempête",
+          "classe": "SHAMAN",
+          "niveau": 55,
+          "titre": "Croc",
+          "valeur": 11430
         },
         {
           "nom": "Par Mamere",
@@ -492,69 +506,69 @@
           "valeur": 8460
         },
         {
-          "nom": "Yarnus Lebrave",
-          "classe": "PALADIN",
-          "niveau": 44,
-          "titre": "Lame",
-          "valeur": 7880
-        },
-        {
-          "nom": "Seikkel Bloodfang",
-          "classe": "ROGUE",
-          "niveau": 36,
-          "titre": "Recrue de sang",
-          "valeur": 4020
-        },
-        {
           "nom": "Eldrak Lightbane",
           "classe": "PALADIN",
           "niveau": 45,
           "titre": "Lame",
-          "valeur": 2814
+          "valeur": 8459
+        },
+        {
+          "nom": "Yarnus Lebrave",
+          "classe": "PALADIN",
+          "niveau": 44,
+          "titre": "Lame",
+          "valeur": 1256
+        }
+      ],
+      "total": [
+        {
+          "nom": "Calyptus Druide",
+          "classe": "DRUID",
+          "niveau": 60,
+          "titre": "Croc",
+          "valeur": 828783
         },
         {
           "nom": "Targha Croctempête",
           "classe": "SHAMAN",
-          "niveau": 54,
-          "titre": "Recrue de sang",
-          "valeur": 0
-        }
-      ],
-      "total": [
+          "niveau": 55,
+          "titre": "Croc",
+          "valeur": 662231
+        },
         {
           "nom": "Esrash Aktar",
           "classe": "HUNTER",
           "niveau": 46,
           "titre": "Croc",
-          "valeur": 514478
+          "valeur": 519177
         },
         {
           "nom": "Grim Hoarfrost",
           "classe": "MAGE",
           "niveau": 46,
           "titre": "Croc",
-          "valeur": 452947
+          "valeur": 454092
         },
         {
           "nom": "Yarnus Lebrave",
           "classe": "PALADIN",
           "niveau": 44,
           "titre": "Lame",
-          "valeur": 438457
+          "valeur": 439753
         },
         {
           "nom": "Eldrak Lightbane",
           "classe": "PALADIN",
           "niveau": 45,
           "titre": "Lame",
-          "valeur": 362299
+          "valeur": 367944
         },
         {
-          "nom": "Targha Croctempête",
-          "classe": "SHAMAN",
-          "niveau": 54,
-          "titre": "Recrue de sang",
-          "valeur": 135060
+          "nom": "Seikkel Bloodfang",
+          "classe": "ROGUE",
+          "niveau": 36,
+          "titre": "Lame",
+          "valeur": 307944
         },
         {
           "nom": "Ala Pasbien",
@@ -564,11 +578,11 @@
           "valeur": 79560
         },
         {
-          "nom": "Calyptus Druide",
-          "classe": "DRUID",
-          "niveau": 60,
+          "nom": "Shino Aa",
+          "classe": "MAGE",
+          "niveau": 39,
           "titre": "Recrue de sang",
-          "valeur": 32640
+          "valeur": 22680
         },
         {
           "nom": "Par Mamere",
@@ -576,20 +590,6 @@
           "niveau": 33,
           "titre": "Recrue de sang",
           "valeur": 12060
-        },
-        {
-          "nom": "Shino Aa",
-          "classe": "MAGE",
-          "niveau": 39,
-          "titre": "Recrue de sang",
-          "valeur": 10740
-        },
-        {
-          "nom": "Seikkel Bloodfang",
-          "classe": "ROGUE",
-          "niveau": 36,
-          "titre": "Recrue de sang",
-          "valeur": 4020
         }
       ]
     },
@@ -600,7 +600,14 @@
           "classe": "HUNTER",
           "niveau": 46,
           "titre": "Croc",
-          "valeur": 17
+          "valeur": 19
+        },
+        {
+          "nom": "Shino Aa",
+          "classe": "MAGE",
+          "niveau": 39,
+          "titre": "Recrue de sang",
+          "valeur": 14
         },
         {
           "nom": "Grim Hoarfrost",
@@ -610,31 +617,31 @@
           "valeur": 13
         },
         {
-          "nom": "Shino Aa",
-          "classe": "MAGE",
-          "niveau": 39,
-          "titre": "Recrue de sang",
-          "valeur": 8
-        },
-        {
           "nom": "Seikkel Bloodfang",
           "classe": "ROGUE",
           "niveau": 36,
-          "titre": "Recrue de sang",
-          "valeur": 6
+          "titre": "Lame",
+          "valeur": 9
         },
         {
           "nom": "Calyptus Druide",
           "classe": "DRUID",
           "niveau": 60,
-          "titre": "Recrue de sang",
-          "valeur": 3
+          "titre": "Croc",
+          "valeur": 6
         },
         {
           "nom": "Ala Pasbien",
           "classe": "PRIEST",
           "niveau": 59,
           "titre": "Recrue de sang",
+          "valeur": 2
+        },
+        {
+          "nom": "Targha Croctempête",
+          "classe": "SHAMAN",
+          "niveau": 55,
+          "titre": "Croc",
           "valeur": 2
         },
         {
@@ -652,13 +659,6 @@
           "valeur": 0
         },
         {
-          "nom": "Targha Croctempête",
-          "classe": "SHAMAN",
-          "niveau": 54,
-          "titre": "Recrue de sang",
-          "valeur": 0
-        },
-        {
           "nom": "Yarnus Lebrave",
           "classe": "PALADIN",
           "niveau": 44,
@@ -668,11 +668,25 @@
       ],
       "total": [
         {
+          "nom": "Calyptus Druide",
+          "classe": "DRUID",
+          "niveau": 60,
+          "titre": "Croc",
+          "valeur": 301
+        },
+        {
+          "nom": "Targha Croctempête",
+          "classe": "SHAMAN",
+          "niveau": 55,
+          "titre": "Croc",
+          "valeur": 299
+        },
+        {
           "nom": "Esrash Aktar",
           "classe": "HUNTER",
           "niveau": 46,
           "titre": "Croc",
-          "valeur": 206
+          "valeur": 207
         },
         {
           "nom": "Grim Hoarfrost",
@@ -689,18 +703,18 @@
           "valeur": 130
         },
         {
+          "nom": "Seikkel Bloodfang",
+          "classe": "ROGUE",
+          "niveau": 36,
+          "titre": "Lame",
+          "valeur": 111
+        },
+        {
           "nom": "Eldrak Lightbane",
           "classe": "PALADIN",
           "niveau": 45,
           "titre": "Lame",
           "valeur": 80
-        },
-        {
-          "nom": "Targha Croctempête",
-          "classe": "SHAMAN",
-          "niveau": 54,
-          "titre": "Recrue de sang",
-          "valeur": 57
         },
         {
           "nom": "Ala Pasbien",
@@ -710,25 +724,11 @@
           "valeur": 29
         },
         {
-          "nom": "Calyptus Druide",
-          "classe": "DRUID",
-          "niveau": 60,
-          "titre": "Recrue de sang",
-          "valeur": 14
-        },
-        {
           "nom": "Shino Aa",
           "classe": "MAGE",
           "niveau": 39,
           "titre": "Recrue de sang",
-          "valeur": 8
-        },
-        {
-          "nom": "Seikkel Bloodfang",
-          "classe": "ROGUE",
-          "niveau": 36,
-          "titre": "Recrue de sang",
-          "valeur": 6
+          "valeur": 14
         },
         {
           "nom": "Par Mamere",
