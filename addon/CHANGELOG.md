@@ -1,5 +1,12 @@
 # Lien du Sang <LDS>
 
+## 1.5.2
+**EN** — New versions are now announced in guild chat only by the guild master, once, when they log in. Members still on 1.5.1 are quietly told the announcement is already done, so officers no longer repeat it.
+
+**FR**
+- L'annonce des nouvelles versions dans le chat de guilde n'est plus faite que par le maître de guilde, une seule fois, à sa connexion.
+- Les officiers encore en 1.5.1 ne répètent plus l'annonce : un membre à jour leur signale qu'elle est déjà faite.
+
 ## 1.5.1
 **EN** — New versions are now announced in guild chat (once, by an officer who already has the update) and on Discord.
 

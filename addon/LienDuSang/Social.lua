@@ -358,14 +358,38 @@ function LDS:RelayExtras()
 end
 
 ------------------------------------------------------------------------
--- Annonce d'une nouvelle version dans le chat de guilde : faite par un officier qui a déjà
--- la mise à jour, une seule fois par version et seulement les premiers jours après la sortie.
+-- Annonce d'une nouvelle version dans le chat de guilde : faite seulement par le maître de
+-- guilde, à sa connexion, une seule fois par version et les premiers jours après la sortie.
 ------------------------------------------------------------------------
 local ANNOUNCE_DAYS = 3
+local lastVann = -math.huge
 
 H.VANN = function(sender, version)
-    if LDS:IsMe(sender) or type(version) ~= "string" then return end
+    if type(version) ~= "string" then return end
+    lastVann = GetTime()
+    if LDS:IsMe(sender) then return end
     if version == LDS.VERSION or LDS.NewerVersion(version, LDS.VERSION) then LDS_DB.versionAnnounced = LDS.VERSION end
+end
+
+function LDS:IsGuildMaster()
+    if not IsInGuild() then return false end
+    local ok, _, _, rankIndex = pcall(GetGuildInfo, "player")
+    return ok and rankIndex == 0
+end
+
+-- La 1.5.1 faisait annoncer chaque officier à sa connexion. Quand un membre en 1.5.1 se connecte,
+-- un membre à jour lui signale (message invisible) que l'annonce est déjà faite : il se tait.
+do
+    local helloOrig = H.HELLO
+    H.HELLO = function(sender, version, ...)
+        helloOrig(sender, version, ...)
+        if version ~= "1.5.1" or LDS:IsMe(sender) then return end
+        local asked = GetTime()
+        C_Timer.After(2 + math.random() * 8, function()
+            if lastVann >= asked then return end   -- un autre membre l'a déjà fait taire
+            LDS:Send("VANN", LDS.VERSION)
+        end)
+    end
 end
 
 local function released()
@@ -377,7 +401,7 @@ end
 function LDS:AnnounceVersion(tries)
     tries = tries or 0
     if LDS_DB.versionAnnounced == LDS.VERSION then return end
-    if not (IsInGuild() and LDS:IsMember() and LDS:CanModerate()) then return end
+    if not (IsInGuild() and LDS:IsMember() and LDS:IsGuildMaster()) then return end
     local rel = released()
     if not rel or now() - rel > ANNOUNCE_DAYS * 86400 then LDS_DB.versionAnnounced = LDS.VERSION; return end
     -- Pas en combat ni en instance : on réessaie plus tard (10 minutes au plus).
@@ -386,8 +410,7 @@ function LDS:AnnounceVersion(tries)
         if tries < 10 then C_Timer.After(60, function() LDS:AnnounceVersion(tries + 1) end) end
         return
     end
-    -- Délai au hasard : si un autre officier connecté annonce d'abord, on se tait.
-    C_Timer.After(math.random() * 8, function()
+    C_Timer.After(2, function()
         if LDS_DB.versionAnnounced == LDS.VERSION then return end
         LDS_DB.versionAnnounced = LDS.VERSION
         LDS:Send("VANN", LDS.VERSION)
