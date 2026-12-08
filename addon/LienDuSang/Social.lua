@@ -586,6 +586,232 @@ function LDS:AnnounceVersion(tries)
 end
 
 ------------------------------------------------------------------------
+-- Inviter les inscrits d'une sortie en un clic (organisateur ou officier). Au-delà de 5,
+-- le groupe passe en raid dès que le premier invité l'a rejoint.
+------------------------------------------------------------------------
+local pendingInvites, sentInvites = {}, 0
+
+-- Nom du personnage tel que le jeu l'attend (« Prénom-Nom » interne → « Prénom Nom »).
+function LDS:CharName(who)
+    if type(who) ~= "string" or who == "" or LDS:IsMe(who) then return nil end
+    local a, b = who:match("^([^%-%s]+)%-([^%-%s]+)$")
+    if a and b:sub(1, 1):match("%u") then return a .. " " .. b end
+    return who
+end
+
+local function invite(name)
+    local fn = (C_PartyInfo and C_PartyInfo.InviteUnit) or InviteUnit
+    if fn then pcall(fn, name) end
+    sentInvites = sentInvites + 1
+end
+
+-- Un groupe compte 5 places (soi + 4). S'il en faut plus : on invite d'abord 4 joueurs,
+-- on passe en raid dès que l'un d'eux a rejoint, puis on invite le reste.
+local function pumpInvites()
+    if #pendingInvites == 0 then return end
+    if IsInRaid and IsInRaid() then
+        while #pendingInvites > 0 do invite(table.remove(pendingInvites, 1)) end
+        return
+    end
+    local members = (GetNumGroupMembers and GetNumGroupMembers()) or 0
+    if math.max(members, 1) + sentInvites + #pendingInvites > 5 and members >= 2 then
+        local conv = (C_PartyInfo and C_PartyInfo.ConvertToRaid) or ConvertToRaid
+        if conv then pcall(conv) end
+        return   -- la suite part quand le groupe est devenu un raid
+    end
+    while #pendingInvites > 0 and math.max(members, 1) + sentInvites < 5 do invite(table.remove(pendingInvites, 1)) end
+end
+
+function LDS:InviteSignups(id)
+    local e = LDS_DB.events and LDS_DB.events[id]
+    if not e then return end
+    if not (LDS:IsMe(e.author) or LDS:CanModerate()) then return LDS:Print("Seul l'organisateur ou un officier peut inviter les inscrits.") end
+    pendingInvites, sentInvites = {}, 0
+    for who in pairs(e.signups or {}) do
+        local n = LDS:CharName(who)
+        if n then pendingInvites[#pendingInvites + 1] = n end
+    end
+    if #pendingInvites == 0 then return LDS:Print("Personne d'autre n'est inscrit à cette sortie.") end
+    LDS:Print("Invitation des " .. #pendingInvites .. " inscrits à « " .. (e.title or "?") .. " »…")
+    pumpInvites()
+end
+
+local grp = CreateFrame("Frame")
+LDS.SafeRegister(grp, "GROUP_ROSTER_UPDATE")
+grp:SetScript("OnEvent", function() if #pendingInvites > 0 then C_Timer.After(.5, pumpInvites) end end)
+
+------------------------------------------------------------------------
+-- Défi 1 contre 1 : « le plus de victoires PvP ce soir », etc. Lancé depuis la fiche d'un joueur.
+------------------------------------------------------------------------
+LDS.DUEL_METRICS = { { key = "hk", name = "PvP", what = "victoires PvP" }, { key = "sec", name = "Temps de jeu", what = "temps de jeu" },
+                     { key = "lvl", name = "Leveling", what = "niveaux" }, { key = "pts", name = "Général", what = "points" } }
+LDS.DUEL_DURATIONS = { { id = "soir", name = "Ce soir" }, { id = "24h", name = "24 h" }, { id = "7j", name = "7 jours" } }
+local DUEL_ASK_TIMEOUT = 10 * 60
+
+local function metricOf(key) for _, m in ipairs(LDS.DUEL_METRICS) do if m.key == key then return m end end end
+
+local function duelEnd(dur)
+    local t = now()
+    if dur == "24h" then return t + 86400 end
+    if dur == "7j" then return t + 7 * 86400 end
+    local d = date("*t", t); d.hour, d.min, d.sec = 23, 59, 0
+    local e = time(d)
+    return (e > t + 1800) and e or e + 86400   -- après 23 h 30 : jusqu'à demain soir
+end
+
+-- Total actuel d'un joueur dans une catégorie (soi : chiffres en direct ; les autres : dernier connu).
+function LDS:TotalOf(full, key)
+    local s
+    if LDS:IsMe(full) then s = LDS:CurrentStats()
+    else s = LDS_DB.board and LDS_DB.board[LDS:Key(full)] end
+    if not s then return nil end
+    if key == "lvl" then return tonumber(s.level) end
+    return tonumber(s[key .. "T"])
+end
+
+local function duels() LDS_DB.duels = LDS_DB.duels or {}; return LDS_DB.duels end
+
+function LDS:ChallengeDuel(target, key, dur)
+    local m = metricOf(key)
+    if not m or not target or LDS:IsMe(target) then return end
+    local base = LDS:TotalOf(LDS:Me(), key)
+    if not base then return LDS:Print("Tes chiffres ne sont pas encore prêts, réessaie dans un instant.") end
+    local id = now() .. "-" .. math.random(100, 999)
+    local d = { id = id, from = LDS:MyDisplay(), to = target, key = key, ends = duelEnd(dur), base = { from = base }, state = "ask", asked = now() }
+    duels()[id] = d
+    LDS:Send("DUEL", id, d.from, d.to, d.key, d.ends, base)
+    LDS:Print("Défi envoyé à " .. target .. " : le plus de " .. m.what .. " jusqu'à " .. date("%d/%m %Hh%M", d.ends) .. ".")
+end
+
+function LDS:AnswerDuel(id, ok)
+    local d = duels()[id]
+    if not d or d.state ~= "ask" then return end
+    if ok then
+        local base = LDS:TotalOf(LDS:Me(), d.key)
+        d.base.to, d.state = base or 0, "on"
+        LDS:Send("DUELOK", id, base or 0)
+        LDS:Print("Défi accepté contre " .. d.from .. ". Bonne chance !")
+    else
+        d.state = "no"
+        LDS:Send("DUELNO", id)
+    end
+end
+
+-- Progression d'un défi : gain de chacun depuis le début.
+function LDS:DuelScore(d)
+    local a = (LDS:TotalOf(d.from, d.key) or d.base.from or 0) - (d.base.from or 0)
+    local b = (LDS:TotalOf(d.to, d.key) or d.base.to or 0) - (d.base.to or 0)
+    return math.max(0, a), math.max(0, b)
+end
+
+function LDS:ActiveDuels()
+    local list = {}
+    for _, d in pairs(duels()) do if d.state == "on" then list[#list + 1] = d end end
+    table.sort(list, function(a, b) return a.ends < b.ends end)
+    return list
+end
+
+-- Résultat : qui (affiché devant), suite de la phrase, phrase complète.
+local function duelText(d, a, b)
+    local m = metricOf(d.key)
+    local fa, fb = LDS:FormatValue(d.key, a), LDS:FormatValue(d.key, b)
+    if a == b then
+        local rest = "et " .. d.to .. " font égalité à leur défi « " .. m.name .. " » (" .. fa .. ")."
+        return d.from, rest, d.from .. " " .. rest
+    end
+    local w, l, fw, fl = d.from, d.to, fa, fb
+    if b > a then w, l, fw, fl = d.to, d.from, fb, fa end
+    local rest = "remporte son défi « " .. m.name .. " » contre " .. l .. " (" .. fw .. " contre " .. fl .. ") !"
+    return w, rest, w .. " " .. rest
+end
+
+function LDS:CheckDuels()
+    local t = now()
+    for id, d in pairs(duels()) do
+        if d.state == "ask" and t - (d.asked or t) > DUEL_ASK_TIMEOUT then d.state = "expired" end
+        -- Fin du défi : le lanceur annonce le résultat ; l'adversaire seulement si le lanceur ne l'a pas fait.
+        local mineFrom, mineTo = LDS:IsMe(d.from), LDS:IsMe(d.to)
+        if d.state == "on" and ((mineFrom and t >= d.ends) or (mineTo and t >= d.ends + 60)) then
+            d.state = "done"
+            local a, b = LDS:DuelScore(d)
+            local who, rest, text = duelText(d, a, b)
+            if mineFrom or not d.endHeard then
+                LDS:Send("DUELEND", id, a, b)
+                LDS:Log("exploit", { id = "duel-" .. id, from = who, ex = "duel", value = id, text = rest })
+            end
+            LDS:Print("|cffffd200" .. text .. "|r")
+        end
+        if (d.state == "done" or d.state == "no" or d.state == "expired") and t - (d.ends or d.asked or t) > 7 * 86400 then duels()[id] = nil end
+    end
+end
+
+H.DUEL = function(sender, id, from, to, key, ends, base)
+    if not (id and from and to and metricOf(key)) or LDS:IsMe(sender) then return end
+    local d = { id = id, from = from, to = to, key = key, ends = tonumber(ends) or now(), base = { from = tonumber(base) or 0 }, state = "ask", asked = now() }
+    duels()[id] = d
+    if LDS:IsMe(to) then
+        local m = metricOf(key)
+        local text = from .. " te défie : le plus de " .. m.what .. " jusqu'à " .. date("%d/%m %Hh%M", d.ends) .. "."
+        LDS:Print("|cffffd200" .. text .. "|r Réponds avec la fenêtre qui s'affiche ou /lds defi oui (ou non).")
+        LDS.lastDuelAsk = id
+        if StaticPopupDialogs and StaticPopup_Show then
+            StaticPopupDialogs["LDS_DUEL"] = StaticPopupDialogs["LDS_DUEL"] or {
+                text = "%s", button1 = "Accepter", button2 = "Refuser", timeout = 120, whileDead = true, hideOnEscape = true,
+                OnAccept = function() LDS:AnswerDuel(LDS.lastDuelAsk, true) end,
+                OnCancel = function(_, _, reason) if reason == "clicked" then LDS:AnswerDuel(LDS.lastDuelAsk, false) end end,
+            }
+            pcall(StaticPopup_Show, "LDS_DUEL", "Lien du Sang : " .. text)
+        end
+    end
+end
+
+H.DUELOK = function(sender, id, base)
+    local d = duels()[id]
+    if not d then return end
+    d.base.to, d.state = tonumber(base) or 0, "on"
+    if LDS:IsMe(d.from) then LDS:Print("|cffffd200" .. d.to .. " accepte ton défi. Que le meilleur gagne !|r") end
+end
+
+H.DUELNO = function(sender, id)
+    local d = duels()[id]
+    if not d then return end
+    d.state = "no"
+    if LDS:IsMe(d.from) then LDS:Print(d.to .. " refuse ton défi.") end
+end
+
+H.DUELEND = function(sender, id, a, b)
+    local d = duels()[id]
+    if not d then return end
+    d.endHeard = true
+    if d.state == "done" then return end
+    d.state = "done"
+    local who, rest, text = duelText(d, tonumber(a) or 0, tonumber(b) or 0)
+    LDS:Log("exploit", { id = "duel-" .. id, from = who, ex = "duel", value = id, text = rest })
+    if LDS:IsMe(d.from) or LDS:IsMe(d.to) then LDS:Print("|cffffd200" .. text .. "|r") end
+end
+
+-- Défi en cours avec ce joueur (pour sa fiche).
+function LDS:DuelWith(full)
+    for _, d in ipairs(LDS:ActiveDuels()) do
+        if (LDS:IsMe(d.from) and LDS:Key(d.to) == LDS:Key(full)) or (LDS:IsMe(d.to) and LDS:Key(d.from) == LDS:Key(full)) then return d end
+    end
+end
+
+function LDS:DuelCommand(rest)
+    rest = (rest or ""):lower()
+    if rest == "oui" or rest == "accepter" then return LDS:AnswerDuel(LDS.lastDuelAsk, true) end
+    if rest == "non" or rest == "refuser" then return LDS:AnswerDuel(LDS.lastDuelAsk, false) end
+    local list = LDS:ActiveDuels()
+    if #list == 0 then return LDS:Print("Aucun défi en cours. Pour défier quelqu'un : clique sur son nom au classement, puis « Défier ».") end
+    for _, d in ipairs(list) do
+        local a, b = LDS:DuelScore(d)
+        local m = metricOf(d.key)
+        LDS:Print("Défi " .. m.name .. " : " .. d.from .. " " .. LDS:FormatValue(d.key, a) .. " · " .. d.to .. " " .. LDS:FormatValue(d.key, b)
+            .. " · fin " .. date("%d/%m %Hh%M", d.ends))
+    end
+end
+
+------------------------------------------------------------------------
 -- Accueil des nouveaux : un message privé du maître de guilde au nouveau membre (rien dans le
 -- chat de guilde), avec le lien de l'addon.
 ------------------------------------------------------------------------
@@ -639,8 +865,8 @@ f:SetScript("OnEvent", function()
     C_Timer.After(45, function() if IsInGuild() and LDS:IsMember() then LDS:ShowRecap() end end)
     -- Nouvelle version : annonce dans le chat de guilde (officiers), une fois la guilde chargée.
     C_Timer.After(40, function() LDS:AnnounceVersion() end)
-    -- Rappels de sortie.
-    C_Timer.NewTicker(30, function() LDS:CheckReminders() end)
+    -- Rappels de sortie et fin des défis.
+    C_Timer.NewTicker(30, function() LDS:CheckReminders(); LDS:CheckDuels() end)
     -- Mini-barre (le temps de jeu et l'objectif bougent : mise à jour chaque minute en plus des changements).
     C_Timer.After(12, function() if LDS.UpdateMiniBar then LDS:UpdateMiniBar() end end)
     C_Timer.NewTicker(60, function() if LDS.UpdateMiniBar then LDS:UpdateMiniBar() end end)

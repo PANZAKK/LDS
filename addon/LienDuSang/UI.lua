@@ -1185,6 +1185,7 @@ local function BuildEvents(p)
         r.tt = Text(r, "bold", 13, "ink"); r.tt:SetPoint("LEFT", r.pill, "RIGHT", 8, 0); r.tt:SetWidth(330); r.tt:SetWordWrap(false)
         r.meta = Text(r, "body", 10, "muted"); r.meta:SetPoint("TOPLEFT", 66, -38); r.meta:SetWidth(430); r.meta:SetWordWrap(false)
         r.join = Button(r, "Je viens", 100, 30, "accent"); r.join:SetPoint("RIGHT", -36, -2)
+        r.inv = Button(r, "Inviter", 70, 30, "ghost"); r.inv:SetPoint("RIGHT", r.join, "LEFT", -6, 0)
         r.del = Button(r, "×", 28, 30, "ghost"); r.del:SetPoint("RIGHT", 0, -2)
         -- Choix du rôle (sorties avec places) : remplace « Je viens » le temps de choisir.
         r.roles = CreateFrame("Frame", nil, r); r.roles:SetSize(220, 30); r.roles:SetPoint("RIGHT", -36, -2); r.roles:Hide()
@@ -1555,10 +1556,12 @@ RefreshNow = function()
                 row.join.text:SetText(on and (type(on) == "string" and ({ tank = "Tank", heal = "Soin", dps = "Dégâts" })[on] or "Inscrit") or (full and "Complet" or "Je viens"))
                 row.join:Paint()
                 row.roles:Hide(); row.join:Show()
+                row.inv:SetShown((LDS:IsMe(e.author) or LDS:CanModerate()) and n > 1)
+                row.inv:SetScript("OnClick", function() LDS:InviteSignups(e.id) end)
                 row.join:SetScript("OnClick", function()
                     if on then return LDS:ToggleSignup(e.id) end
                     if full then return LDS:Print("Cette sortie est complète.") end
-                    if places then row.join:Hide(); row.roles:Show(); return end
+                    if places then row.join:Hide(); row.inv:Hide(); row.roles:Show(); return end
                     LDS:ToggleSignup(e.id)
                 end)
                 for _, ro in ipairs(LDS.ROLES) do
@@ -1663,6 +1666,45 @@ local function BuildCard()
     card.wins = Text(card, "mono", 9, "ink", true); card.wins:SetPoint("TOPLEFT", 20, -210)
     card.best = Text(card, "body", 10, "muted", true); card.best:SetPoint("TOPLEFT", 20, -226); card.best:SetWidth(410)
     card.recs = Text(card, "body", 10, "accent", true); card.recs:SetPoint("TOPLEFT", 20, -272); card.recs:SetWidth(410)
+    -- Défi 1 contre 1
+    card.duelBtn = Button(card, "Défier", 80, 28, "accent", true); card.duelBtn:SetPoint("TOPRIGHT", -46, -10)
+    local ch = CreateFrame("Frame", nil, card); ch:SetSize(450, 78); ch:SetPoint("TOP", card, "BOTTOM", 0, -6); ch:Hide()
+    ch:EnableMouse(true)
+    local chbg = Fill(ch, "BACKGROUND", "panel", true); chbg:SetAllPoints()
+    Skin(function() local pl = Pal(true); chbg:SetVertexColor(pl.panel[1], pl.panel[2], pl.panel[3], .96) end)
+    Border(ch, "accent", true)
+    card.chooser = ch
+    local k1 = Text(ch, "mono", 9, "muted", true); k1:SetPoint("TOPLEFT", 14, -12); k1:SetText("LE PLUS DE")
+    local k2 = Text(ch, "mono", 9, "muted", true); k2:SetPoint("TOPLEFT", 14, -50); k2:SetText("JUSQU'À")
+    ch.metric, ch.dur, ch.mb, ch.db = "hk", "soir", {}, {}
+    local prev
+    for _, m in ipairs(LDS.DUEL_METRICS) do
+        local b = Button(ch, m.name, 84, 24, "chip", true)
+        if prev then b:SetPoint("LEFT", prev, "RIGHT", 4, 0) else b:SetPoint("TOPLEFT", 84, -6) end
+        b:SetScript("OnClick", function() ch.metric = m.key; ch:Paint() end)
+        b.key = m.key; ch.mb[#ch.mb + 1] = b; prev = b
+    end
+    prev = nil
+    for _, du in ipairs(LDS.DUEL_DURATIONS) do
+        local b = Button(ch, du.name, 74, 24, "chip", true)
+        if prev then b:SetPoint("LEFT", prev, "RIGHT", 4, 0) else b:SetPoint("TOPLEFT", 84, -44) end
+        b:SetScript("OnClick", function() ch.dur = du.id; ch:Paint() end)
+        b.key = du.id; ch.db[#ch.db + 1] = b; prev = b
+    end
+    ch.send = Button(ch, "Envoyer le défi", 112, 24, "accent", true); ch.send:SetPoint("TOPLEFT", 326, -44)
+    function ch:Paint()
+        for _, b in ipairs(self.mb) do b.active = b.key == self.metric; b:Paint() end
+        for _, b in ipairs(self.db) do b.active = b.key == self.dur; b:Paint() end
+    end
+    ch.send:SetScript("OnClick", function()
+        if card.full then LDS:ChallengeDuel(card.full, ch.metric, ch.dur) end
+        ch:Hide()
+    end)
+    -- Le choix s'ouvre sous la fiche : on remonte la fiche pour que tout tienne dans la fenêtre.
+    local function place(open) card:ClearAllPoints(); card:SetPoint("CENTER", 0, open and 36 or -14) end
+    card.duelBtn:SetScript("OnClick", function() local open = not ch:IsShown(); ch:SetShown(open); place(open); ch:Paint() end)
+    ch:SetScript("OnHide", function() place(false) end)
+    card:SetScript("OnHide", function() ch:Hide() end)
 end
 
 function LDS:HideCard() if card then card:Hide() end end
@@ -1681,7 +1723,24 @@ function LDS:ShowCard(full)
         ln.w:SetText(ln.key == "lvl" and ("+" .. wv .. " niv.") or fmtValue(ln.key, wv))
         ln.t:SetText(ln.key == "lvl" and ("niveau " .. tv) or fmtValue(ln.key, tv))
     end
-    card.wins:SetText("PREMIÈRES PLACES AU TABLEAU D'HONNEUR : " .. d.wins)
+    card.full = full
+    local mine = LDS:IsMe(full)
+    local du = not mine and LDS.DuelWith and LDS:DuelWith(full)
+    local canDuel = not mine and not du and LDS:HasAddon(full)
+    card.duelBtn:SetShown(canDuel)
+    card.name:SetWidth(canDuel and 296 or 360)
+    card.chooser:Hide()
+    local wins = "PREMIÈRES PLACES AU TABLEAU D'HONNEUR : " .. d.wins
+    if du then
+        local a, b = LDS:DuelScore(du)
+        local me, him = a, b
+        if LDS:IsMe(du.to) then me, him = b, a end
+        local first = (LDS:DisplayName(full) or full):match("^(%S+)") or full
+        local m = LDS.DUEL_METRICS and select(2, pcall(function() for _, x in ipairs(LDS.DUEL_METRICS) do if x.key == du.key then return x end end end))
+        wins = "1ER AU TABLEAU D'HONNEUR : " .. d.wins .. " FOIS · DÉFI " .. Upper(m and m.name or "") .. " : TOI " .. Upper(LDS:FormatValue(du.key, me))
+            .. " · " .. Upper(first) .. " " .. Upper(LDS:FormatValue(du.key, him))
+    end
+    card.wins:SetText(wins)
     local parts = {}
     for i = 1, math.min(3, #d.best) do
         local b = d.best[i]

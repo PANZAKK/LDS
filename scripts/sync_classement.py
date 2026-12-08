@@ -122,6 +122,23 @@ def honor_and_goal(data, db, when):
             weeks.append({"semaine": wk, "debut": debut, "fin": fin, "en_cours": wk == cur, "podiums": podiums})
     weeks.sort(key=lambda x: -x["semaine"])
     data["honneur"] = weeks
+    # Activité de la guilde semaine après semaine (membres qui ont joué, heures, victoires)
+    act = []
+    for wk_raw, w in honor.items():
+        try:
+            wk = int(wk_raw)
+        except (TypeError, ValueError):
+            continue
+        if wk > cur or wk < cur - 12 or not isinstance(w, dict):
+            continue
+        players = [p for p in (w.get("players") or {}).values() if isinstance(p, dict)]
+        actifs = sum(1 for p in players if (p.get("sec") or 0) > 0)
+        if actifs:
+            debut, _ = week_dates(wk)
+            act.append({"debut": debut, "en_cours": wk == cur, "actifs": actifs,
+                        "heures": round(sum(p.get("sec") or 0 for p in players) / 3600, 1),
+                        "victoires": sum(p.get("hk") or 0 for p in players)})
+    data["activite"] = sorted(act, key=lambda x: x["debut"])
     # Records de la guilde (meilleure semaine dans chaque catégorie)
     records = {}
     for k, r in (db.get("records") or {}).items():

@@ -4,9 +4,9 @@
 local ADDON, LDS = ...
 _G.LDS = LDS
 
-LDS.VERSION  = "1.6.0"
+LDS.VERSION  = "1.7.0"
 LDS.RELEASED = "2026-12-07"   -- date de sortie (mise à jour par la publication automatique)
-LDS.WHATSNEW = "flèche vers les alertes, fiche joueur, records, badges, défi de la semaine"   -- résumé pour l'annonce en guilde
+LDS.WHATSNEW = "défi 1 contre 1, invitations des inscrits en un clic"   -- résumé pour l'annonce en guilde
 LDS.PREFIX   = "LDS"
 LDS.DISCORD  = "https://discord.gg/GhUZHfQtsp"
 LDS.SITE     = "https://panzakk.github.io/LDS/"
@@ -863,6 +863,15 @@ SlashCmdList.LDS = function(input)
         LDS:Print("Personnage : " .. LDS:Me() .. " · vu par la guilde : " .. LDS:MyDisplay())
     elseif cmd == "objectif" or cmd == "but" then
         LDS:GoalCommand(rest)
+    elseif cmd == "defi" or cmd == "défi" then
+        LDS:DuelCommand(rest)
+    elseif cmd == "inviter" then
+        -- Invite les inscrits de la prochaine sortie qu'on organise.
+        local best
+        for _, e in pairs(LDS_DB.events or {}) do
+            if (LDS:IsMe(e.author) or LDS:CanModerate()) and (tonumber(e.time) or 0) > time() - 3 * 3600 and (not best or e.time < best.time) then best = e end
+        end
+        if best then LDS:InviteSignups(best.id) else LDS:Print("Aucune sortie à venir que tu organises.") end
     elseif cmd == "fleche" or cmd == "flèche" then
         -- Flèche vers la dernière alerte reçue (ou arrêt de la flèche : /lds fleche stop).
         if rest == "stop" then if LDS.StopArrow then LDS:StopArrow() end
@@ -876,7 +885,7 @@ SlashCmdList.LDS = function(input)
     elseif cmd == "sync" then
         LDS:Send("SYNC"); LDS:Print("Synchronisation des sorties demandée.")
     elseif cmd == "?" or cmd == "commandes" then
-        LDS:Print("/lds — ouvrir · /lds aide [note] — appeler la guilde · /lds msg [texte] — message guilde + Discord · /lds classement · /lds honneur · /lds objectif · /lds fleche · /lds alertes [on|off] · /lds son · /lds transparent · /lds options · /lds discord · /lds site · /lds sync")
+        LDS:Print("/lds — ouvrir · /lds aide [note] — appeler la guilde · /lds msg [texte] — message guilde + Discord · /lds classement · /lds honneur · /lds objectif · /lds defi · /lds inviter · /lds fleche · /lds alertes [on|off] · /lds son · /lds transparent · /lds options · /lds discord · /lds site · /lds sync")
     else
         if LDS.Toggle then LDS:Toggle() end
     end

@@ -1,5 +1,13 @@
 # Lien du Sang <LDS>
 
+## 1.7.0
+**EN** — 1v1 challenges: open a member's card and press "Challenge" (most PvP kills, time played, levels or overall points, tonight, 24 h or 7 days). The other player accepts or declines, the live score shows on the player card and with /lds defi, and the winner is announced in game, on the website and on Discord. Outings: the organizer or an officer can invite every signed-up player in one click (the group becomes a raid when needed), also with /lds inviter. Website: "Add to my calendar" (.ics file or Google Calendar) on each outing, and a guild activity chart (players who played each week).
+
+**FR**
+- Défi 1 contre 1 : sur la fiche d'un membre (clic sur son nom), bouton « Défier ». On choisit la catégorie (PvP, Temps de jeu, Leveling ou Général) et la durée (ce soir, 24 h ou 7 jours). L'autre accepte ou refuse, le score en direct s'affiche sur sa fiche et avec /lds defi, et le gagnant est annoncé en jeu, sur le site et sur Discord.
+- Sorties : l'organisateur ou un officier invite tous les inscrits en un clic (bouton « Inviter », ou /lds inviter). Le groupe passe en raid au-delà de 5.
+- Site : bouton « Ajouter à mon agenda » (fichier .ics ou Google Agenda) sur chaque sortie, et courbe de l'activité de la guilde (joueurs qui ont joué chaque semaine).
+
 ## 1.6.0
 **EN** — Direction arrow to an alert (press "On my way"), an on-screen mini bar (weekly rank and guild goal), badges, outings with slots and roles (tank, healer, damage), a private welcome message from the guild master to new members, player cards (click a name), guild records (best week in each category), an automatic weekly challenge when no officer sets a goal, raid/outing reminders 30 minutes before, an inactive-members list for officers, and a much more transparent window by default. Officers can set the weekly goal from the Home tab. New versions are announced in guild chat only by the guild master. History no longer shows duplicates. Website: Hall of Fame, records and the weekly goal. Discord: achievements, new outings, reached goals and an evening summary are posted automatically.
 

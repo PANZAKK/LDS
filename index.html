@@ -155,6 +155,11 @@ dialog.pj::backdrop{background:rgba(0,0,0,.6)}
 .when span{font:700 11px/1.2 'Space Mono',monospace;text-transform:uppercase}
 .pill{display:inline-block;font:700 11px/1 'Space Mono',monospace;background:var(--encre);color:var(--papier);padding:4px 7px;margin-right:8px;vertical-align:2px}
 .pill.pvp{background:var(--sang)}
+.cal{display:inline-flex;gap:12px;margin-top:6px;font-size:13px}
+.cal a{color:var(--sang);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.act{margin-top:clamp(34px,5vw,56px)}
+.act svg{width:100%;height:auto;display:block;margin-top:14px}
+.act .s{font-size:13px;color:var(--gris);margin-top:8px}
 .muted{color:var(--gris);font-size:15px;padding:16px 0;border-top:1.5px solid var(--encre)}
 
 /* guilde + addon */
@@ -307,6 +312,11 @@ footer a{color:#cfc4c2}
       <h2 class="disp h2">Prochaines sorties</h2>
       <ul class="feed" id="sorties"></ul>
     </div>
+  </div>
+  <div class="wrap act reveal" id="act-wrap" hidden>
+    <p class="kicker">Membres avec l'addon qui ont joué, semaine après semaine</p>
+    <h2 class="disp h2">Activité de la guilde</h2>
+    <div id="activite-chart"></div>
   </div>
 </section>
 
@@ -490,6 +500,45 @@ function board(){
   body.innerHTML = `<div class="podium">${pod}</div><ol class="rows">${rows}</ol>`;
 }
 
+// Ajout à l'agenda : heure de Paris, durée 2 h.
+const pad = n => String(n).padStart(2, "0");
+function stamp(iso, plusH){
+  const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  if (!m) return "";
+  const t = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4] + (plusH || 0), +m[5]));
+  return `${t.getUTCFullYear()}${pad(t.getUTCMonth() + 1)}${pad(t.getUTCDate())}T${pad(t.getUTCHours())}${pad(t.getUTCMinutes())}00`;
+}
+function ics(s){
+  const now = new Date(), dtstamp = `${now.getUTCFullYear()}${pad(now.getUTCMonth()+1)}${pad(now.getUTCDate())}T${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}00Z`;
+  const clean = v => String(v || "").replace(/[\\,;]/g, m => "\\" + m).replace(/\n/g, " ");
+  const lines = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Lien du Sang//Sorties//FR","BEGIN:VEVENT",
+    `UID:lds-${stamp(s.date)}-${encodeURIComponent(s.titre || "").slice(0, 40)}@panzakk.github.io`, `DTSTAMP:${dtstamp}`,
+    `DTSTART;TZID=Europe/Paris:${stamp(s.date)}`, `DTEND;TZID=Europe/Paris:${stamp(s.date, 2)}`,
+    `SUMMARY:LDS · ${clean(s.titre)}`, `LOCATION:${clean(s.lieu || "")}`,
+    `DESCRIPTION:Sortie ${clean(s.type || "PvP")} de la guilde Lien du Sang. Inscription en jeu : /lds\\, onglet Sorties.`,
+    "END:VEVENT","END:VCALENDAR"];
+  return "data:text/calendar;charset=utf-8," + encodeURIComponent(lines.join("\r\n"));
+}
+function gcal(s){
+  const q = new URLSearchParams({action:"TEMPLATE", text:`LDS · ${s.titre || ""}`, dates:`${stamp(s.date)}/${stamp(s.date, 2)}`,
+    ctz:"Europe/Paris", location:s.lieu || "", details:"Sortie de la guilde Lien du Sang. Inscription en jeu : /lds, onglet Sorties."});
+  return "https://calendar.google.com/calendar/render?" + q.toString();
+}
+
+function activity(){
+  const a = DATA?.activite || [], wrap = document.getElementById("act-wrap");
+  if (!a.length) { wrap.hidden = true; return; }
+  wrap.hidden = false;
+  const W = 760, H = 150, n = a.length, step = (W - 20) / n, bw = Math.min(54, step - 12), max = Math.max(...a.map(x => x.actifs), 1);
+  const bars = a.map((x, i) => { const h = Math.max(3, Math.round(x.actifs / max * H)), X = 10 + i * step + (step - bw) / 2;
+    return `<rect x="${X}" y="${H - h + 24}" width="${bw}" height="${h}" fill="${x.en_cours ? "#e8a0aa" : "#C8102E"}"><title>${day(x.debut)} : ${x.actifs} joueurs · ${String(x.heures).replace(".", ",")} h · ${x.victoires} victoires</title></rect>
+      <text x="${X + bw / 2}" y="${H - h + 18}" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">${x.actifs}</text>
+      <text x="${X + bw / 2}" y="${H + 42}" text-anchor="middle" font-size="11" fill="#7d6c6e" font-family="Space Mono,monospace">${day(x.debut)}</text>`; }).join("");
+  const last = a[a.length - 1];
+  document.getElementById("activite-chart").innerHTML = `<svg viewBox="0 0 ${W} ${H + 50}" role="img" aria-label="Joueurs actifs par semaine">${bars}</svg>
+    <p class="s">Semaine ${last.en_cours ? "en cours" : "du " + day(last.debut)} : ${last.actifs} joueurs, ${String(last.heures).replace(".", ",")} h de jeu, ${last.victoires} victoires PvP.</p>`;
+}
+
 function rest(){
   const x = DATA || {};
   document.getElementById("s-membres").textContent = x.membres || "–";
@@ -509,7 +558,8 @@ function rest(){
   document.getElementById("sorties").innerHTML = so.length ? so.map(s => `<li>
       <span class="when"><b>${fmt(s.date,{day:"numeric"})}</b><span>${fmt(s.date,{month:"short"}).replace(".","")}</span></span>
       <span><span class="pill ${String(s.type).toLowerCase() === "pvp" ? "pvp" : ""}">${esc(s.type || "PvP")}</span><span class="t">${esc(s.titre)}</span><br>
-      <span class="s">${fmt(s.date,{weekday:"long",hour:"2-digit",minute:"2-digit"})} · ${esc(s.lieu || "lieu à préciser")} · ${s.places ? `${s.inscrits}/${s.places} inscrits (${s.roles?.tank||0} tank, ${s.roles?.heal||0} soin, ${s.roles?.dps||0} dégâts)` : `${s.inscrits} inscrit${s.inscrits > 1 ? "s" : ""}`} · par ${esc(s.organisateur)}</span></span></li>`).join("")
+      <span class="s">${fmt(s.date,{weekday:"long",hour:"2-digit",minute:"2-digit"})} · ${esc(s.lieu || "lieu à préciser")} · ${s.places ? `${s.inscrits}/${s.places} inscrits (${s.roles?.tank||0} tank, ${s.roles?.heal||0} soin, ${s.roles?.dps||0} dégâts)` : `${s.inscrits} inscrit${s.inscrits > 1 ? "s" : ""}`} · par ${esc(s.organisateur)}</span>
+      <span class="cal"><a href="${ics(s)}" download="sortie-lds.ics">Ajouter à mon agenda</a><a href="${gcal(s)}" target="_blank" rel="noopener">Google Agenda</a></span></span></li>`).join("")
     : `<li class="muted" style="display:block">Aucune sortie prévue. Pour en proposer une : /lds, onglet Sorties.</li>`;
 }
 
@@ -522,7 +572,7 @@ document.querySelectorAll(".reveal").forEach(el => io.observe(el));
 async function load(){
   try { DATA = await (await fetch("data/classement.json?t=" + Date.now(), {cache:"no-store"})).json(); }
   catch (e) { DATA = null; }
-  board(); rest(); goal();
+  board(); rest(); goal(); activity();
 }
 load();
 setInterval(load, 5 * 60 * 1000);

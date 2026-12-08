@@ -263,7 +263,7 @@ def embed_for(entry, cfg):
         return "", {"author": {"name": f"{short(entry.get('from'))} · en jeu"}, "description": entry.get("text", ""), "color": RED,
                     "footer": {"text": "Message envoyé depuis WoW · /lds msg"}}
     if kind == "exploit":
-        icon = {"level": "⬆️", "title": "🩸"}.get(entry.get("ex"), "🏆")
+        icon = {"level": "⬆️", "title": "🩸", "duel": "⚔️"}.get(entry.get("ex"), "🏆")
         return "", {"description": f"{icon} **{short(entry.get('from'))}** {entry.get('text', '')}", "color": RED}
     if kind == "signup":
         return "", {"description": f"✅ **{short(entry.get('who'))}** vient à **{entry.get('event')}**", "color": RED}
