@@ -1,6 +1,6 @@
 {
   "guilde": "Lien du Sang",
-  "mis_a_jour": "2026-12-07T23:28:19+01:00",
+  "mis_a_jour": "2026-12-07T23:42:29+01:00",
   "semaine": {
     "debut": "2026-12-07",
     "fin": "2026-12-13"
@@ -26,18 +26,18 @@
           "valeur": 39
         },
         {
+          "nom": "Shino Aa",
+          "classe": "MAGE",
+          "niveau": 39,
+          "titre": "Recrue de sang",
+          "valeur": 30
+        },
+        {
           "nom": "Seikkel Bloodfang",
           "classe": "ROGUE",
           "niveau": 36,
           "titre": "Recrue de sang",
           "valeur": 17
-        },
-        {
-          "nom": "Shino Aa",
-          "classe": "MAGE",
-          "niveau": 38,
-          "titre": "Recrue de sang",
-          "valeur": 10
         },
         {
           "nom": "Ala Pasbien",
@@ -105,18 +105,18 @@
           "valeur": 51
         },
         {
+          "nom": "Shino Aa",
+          "classe": "MAGE",
+          "niveau": 39,
+          "titre": "Recrue de sang",
+          "valeur": 30
+        },
+        {
           "nom": "Seikkel Bloodfang",
           "classe": "ROGUE",
           "niveau": 36,
           "titre": "Recrue de sang",
           "valeur": 17
-        },
-        {
-          "nom": "Shino Aa",
-          "classe": "MAGE",
-          "niveau": 38,
-          "titre": "Recrue de sang",
-          "valeur": 10
         },
         {
           "nom": "Par Mamere",
@@ -135,6 +135,13 @@
           "niveau": 45,
           "titre": "Croc",
           "valeur": 2
+        },
+        {
+          "nom": "Shino Aa",
+          "classe": "MAGE",
+          "niveau": 39,
+          "titre": "Recrue de sang",
+          "valeur": 1
         },
         {
           "nom": "Ala Pasbien",
@@ -168,13 +175,6 @@
           "nom": "Seikkel Bloodfang",
           "classe": "ROGUE",
           "niveau": 36,
-          "titre": "Recrue de sang",
-          "valeur": 0
-        },
-        {
-          "nom": "Shino Aa",
-          "classe": "MAGE",
-          "niveau": 38,
           "titre": "Recrue de sang",
           "valeur": 0
         },
@@ -225,9 +225,9 @@
         {
           "nom": "Shino Aa",
           "classe": "MAGE",
-          "niveau": 38,
+          "niveau": 39,
           "titre": "Recrue de sang",
-          "valeur": 38
+          "valeur": 39
         },
         {
           "nom": "Seikkel Bloodfang",
@@ -292,7 +292,7 @@
         {
           "nom": "Shino Aa",
           "classe": "MAGE",
-          "niveau": 38,
+          "niveau": 39,
           "titre": "Recrue de sang",
           "valeur": 0
         },
@@ -357,7 +357,7 @@
         {
           "nom": "Shino Aa",
           "classe": "MAGE",
-          "niveau": 38,
+          "niveau": 39,
           "titre": "Recrue de sang",
           "valeur": 22
         }
@@ -370,21 +370,21 @@
           "classe": "MAGE",
           "niveau": 45,
           "titre": "Croc",
-          "valeur": 27359
+          "valeur": 27622
         },
         {
           "nom": "Esrash Aktar",
           "classe": "HUNTER",
           "niveau": 46,
           "titre": "Croc",
-          "valeur": 15368
+          "valeur": 16240
         },
         {
           "nom": "Shino Aa",
           "classe": "MAGE",
-          "niveau": 38,
+          "niveau": 39,
           "titre": "Recrue de sang",
-          "valeur": 9420
+          "valeur": 10140
         },
         {
           "nom": "Seikkel Bloodfang",
@@ -428,14 +428,14 @@
           "classe": "HUNTER",
           "niveau": 46,
           "titre": "Croc",
-          "valeur": 511859
+          "valeur": 512731
         },
         {
           "nom": "Grim Hoarfrost",
           "classe": "MAGE",
           "niveau": 45,
           "titre": "Croc",
-          "valeur": 429474
+          "valeur": 429737
         },
         {
           "nom": "Targha Croctempête",
@@ -461,9 +461,9 @@
         {
           "nom": "Shino Aa",
           "classe": "MAGE",
-          "niveau": 38,
+          "niveau": 39,
           "titre": "Recrue de sang",
-          "valeur": 9420
+          "valeur": 10140
         },
         {
           "nom": "Seikkel Bloodfang",
@@ -491,16 +491,16 @@
           "valeur": 17
         },
         {
+          "nom": "Shino Aa",
+          "classe": "MAGE",
+          "niveau": 39,
+          "titre": "Recrue de sang",
+          "valeur": 8
+        },
+        {
           "nom": "Seikkel Bloodfang",
           "classe": "ROGUE",
           "niveau": 36,
-          "titre": "Recrue de sang",
-          "valeur": 6
-        },
-        {
-          "nom": "Shino Aa",
-          "classe": "MAGE",
-          "niveau": 38,
           "titre": "Recrue de sang",
           "valeur": 6
         },
@@ -577,16 +577,16 @@
           "valeur": 11
         },
         {
+          "nom": "Shino Aa",
+          "classe": "MAGE",
+          "niveau": 39,
+          "titre": "Recrue de sang",
+          "valeur": 8
+        },
+        {
           "nom": "Seikkel Bloodfang",
           "classe": "ROGUE",
           "niveau": 36,
-          "titre": "Recrue de sang",
-          "valeur": 6
-        },
-        {
-          "nom": "Shino Aa",
-          "classe": "MAGE",
-          "niveau": 38,
           "titre": "Recrue de sang",
           "valeur": 6
         },
