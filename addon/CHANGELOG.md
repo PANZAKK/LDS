@@ -1,14 +1,19 @@
 # Lien du Sang <LDS>
 
-## 1.5.2
-**EN** — New versions are now announced in guild chat only by the guild master, once, when they log in (members still on 1.5.1 are quietly told it is already done). Officers can set the weekly guild goal from the Home tab. History no longer shows the same alert twice and always uses the same name for a player. Website: Hall of Fame and guild goal. Discord: new guild achievements and reached goals are posted automatically.
+## 1.6.0
+**EN** — Player cards (click a name), guild records (best week in each category), an automatic weekly challenge when no officer sets a goal, raid/outing reminders 30 minutes before, an inactive-members list for officers, and a much more transparent window by default. Officers can set the weekly goal from the Home tab. New versions are announced in guild chat only by the guild master. History no longer shows duplicates. Website: Hall of Fame, records and the weekly goal. Discord: achievements, new outings, reached goals and an evening summary are posted automatically.
 
 **FR**
-- L'annonce des nouvelles versions dans le chat de guilde n'est plus faite que par le maître de guilde, une seule fois, à sa connexion. Les officiers encore en 1.5.1 ne la répètent plus.
-- Officiers : bouton « Modifier l'objectif » sur l'Accueil pour régler l'objectif de la semaine (catégorie et nombre), sans commande.
-- Historique : plus de doublons, et chaque joueur toujours sous le même nom (« Prénom Nom »).
-- Site : tableau d'honneur (bouton « Honneur ») et objectif de la guilde avec sa barre.
-- Discord : les exploits de la guilde (nouveau titre, paliers de niveau) et l'objectif atteint sont publiés automatiquement.
+- Fiche joueur : clique sur un nom du classement ou du tableau d'honneur pour voir ses chiffres de la semaine et au total, ses meilleures semaines et ses records.
+- Records de la guilde : la meilleure semaine jamais vue dans chaque catégorie, en tête du tableau d'honneur (et sur le site).
+- Défi de la semaine : quand aucun officier n'a fixé d'objectif, un défi différent chaque semaine (Général, PvP, Leveling, Temps de jeu), le même pour tous.
+- Rappel de sortie : 30 minutes avant une sortie où tu es inscrit, un rappel s'affiche (avec un son si les sons d'alerte sont activés).
+- Officiers : bouton « Modifier l'objectif » sur l'Accueil, et interrupteur « Inactifs seulement (14 j +) » dans l'onglet Membres.
+- Fenêtre beaucoup plus transparente par défaut (on voit le jeu derrière, plus de grand fond blanc). Réglable dans Apparence.
+- L'annonce des nouvelles versions dans le chat de guilde n'est plus faite que par le maître de guilde, une seule fois, à sa connexion.
+- Historique : plus de doublons, et chaque joueur toujours sous le même nom.
+- Site : tableau d'honneur, records et objectif (ou défi) de la semaine.
+- Discord : exploits, nouvelles sorties, objectif atteint et résumé du soir publiés automatiquement.
 
 ## 1.5.1
 **EN** — New versions are now announced in guild chat (once, by an officer who already has the update) and on Discord.

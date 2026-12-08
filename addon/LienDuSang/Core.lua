@@ -4,9 +4,9 @@
 local ADDON, LDS = ...
 _G.LDS = LDS
 
-LDS.VERSION  = "1.5.2"
+LDS.VERSION  = "1.6.0"
 LDS.RELEASED = "2026-12-07"   -- date de sortie (mise à jour par la publication automatique)
-LDS.WHATSNEW = "objectif réglable dans la fenêtre, historique sans doublons"   -- résumé pour l'annonce en guilde
+LDS.WHATSNEW = "fiche joueur, records, défi de la semaine, rappels de sortie"   -- résumé pour l'annonce en guilde
 LDS.PREFIX   = "LDS"
 LDS.DISCORD  = "https://discord.gg/GhUZHfQtsp"
 LDS.SITE     = "https://panzakk.github.io/LDS/"
