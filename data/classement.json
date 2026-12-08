@@ -1,12 +1,12 @@
 {
   "guilde": "Lien du Sang",
-  "mis_a_jour": "2026-12-08T22:20:41+01:00",
+  "mis_a_jour": "2026-12-08T23:14:15+01:00",
   "semaine": {
     "debut": "2026-12-07",
     "fin": "2026-12-13"
   },
   "membres": 36,
-  "en_ligne": 12,
+  "en_ligne": 11,
   "joueurs_classes": 10,
   "classements": {
     "pts": {
@@ -16,7 +16,7 @@
           "classe": "MAGE",
           "niveau": 46,
           "titre": "Croc",
-          "valeur": 138
+          "valeur": 187
         },
         {
           "nom": "Ala Pasbien",
@@ -30,21 +30,28 @@
           "classe": "MAGE",
           "niveau": 39,
           "titre": "Recrue de sang",
-          "valeur": 53
+          "valeur": 58
         },
         {
           "nom": "Esrash Aktar",
           "classe": "HUNTER",
           "niveau": 46,
           "titre": "Croc",
-          "valeur": 49
+          "valeur": 54
+        },
+        {
+          "nom": "Seikkel Bloodfang",
+          "classe": "ROGUE",
+          "niveau": 37,
+          "titre": "Lame",
+          "valeur": 52
         },
         {
           "nom": "Targha Croctempête",
           "classe": "SHAMAN",
           "niveau": 55,
           "titre": "Croc",
-          "valeur": 37
+          "valeur": 42
         },
         {
           "nom": "Calyptus Druide",
@@ -52,13 +59,6 @@
           "niveau": 60,
           "titre": "Croc",
           "valeur": 30
-        },
-        {
-          "nom": "Seikkel Bloodfang",
-          "classe": "ROGUE",
-          "niveau": 36,
-          "titre": "Lame",
-          "valeur": 27
         },
         {
           "nom": "Eldrak Lightbane",
@@ -88,28 +88,28 @@
           "classe": "DRUID",
           "niveau": 60,
           "titre": "Croc",
-          "valeur": 2487
+          "valeur": 2492
         },
         {
           "nom": "Targha Croctempête",
           "classe": "SHAMAN",
           "niveau": 55,
           "titre": "Croc",
-          "valeur": 2311
+          "valeur": 2316
         },
         {
           "nom": "Esrash Aktar",
           "classe": "HUNTER",
           "niveau": 46,
           "titre": "Croc",
-          "valeur": 2260
+          "valeur": 2265
         },
         {
           "nom": "Grim Hoarfrost",
           "classe": "MAGE",
           "niveau": 46,
           "titre": "Croc",
-          "valeur": 1666
+          "valeur": 1710
         },
         {
           "nom": "Yarnus Lebrave",
@@ -128,9 +128,9 @@
         {
           "nom": "Seikkel Bloodfang",
           "classe": "ROGUE",
-          "niveau": 36,
+          "niveau": 37,
           "titre": "Lame",
-          "valeur": 1246
+          "valeur": 1271
         },
         {
           "nom": "Ala Pasbien",
@@ -144,7 +144,7 @@
           "classe": "MAGE",
           "niveau": 39,
           "titre": "Recrue de sang",
-          "valeur": 53
+          "valeur": 58
         },
         {
           "nom": "Par Mamere",
@@ -170,6 +170,13 @@
           "niveau": 59,
           "titre": "Recrue de sang",
           "valeur": 2
+        },
+        {
+          "nom": "Seikkel Bloodfang",
+          "classe": "ROGUE",
+          "niveau": 37,
+          "titre": "Lame",
+          "valeur": 1
         },
         {
           "nom": "Shino Aa",
@@ -211,13 +218,6 @@
           "classe": "PALADIN",
           "niveau": 33,
           "titre": "Recrue de sang",
-          "valeur": 0
-        },
-        {
-          "nom": "Seikkel Bloodfang",
-          "classe": "ROGUE",
-          "niveau": 36,
-          "titre": "Lame",
           "valeur": 0
         },
         {
@@ -288,9 +288,9 @@
         {
           "nom": "Seikkel Bloodfang",
           "classe": "ROGUE",
-          "niveau": 36,
+          "niveau": 37,
           "titre": "Lame",
-          "valeur": 36
+          "valeur": 37
         },
         {
           "nom": "Par Mamere",
@@ -304,9 +304,16 @@
     "hk": {
       "semaine": [
         {
+          "nom": "Grim Hoarfrost",
+          "classe": "MAGE",
+          "niveau": 46,
+          "titre": "Croc",
+          "valeur": 52
+        },
+        {
           "nom": "Seikkel Bloodfang",
           "classe": "ROGUE",
-          "niveau": 36,
+          "niveau": 37,
           "titre": "Lame",
           "valeur": 12
         },
@@ -323,13 +330,6 @@
           "niveau": 46,
           "titre": "Croc",
           "valeur": 9
-        },
-        {
-          "nom": "Grim Hoarfrost",
-          "classe": "MAGE",
-          "niveau": 46,
-          "titre": "Croc",
-          "valeur": 8
         },
         {
           "nom": "Shino Aa",
@@ -390,18 +390,18 @@
           "valeur": 306
         },
         {
+          "nom": "Grim Hoarfrost",
+          "classe": "MAGE",
+          "niveau": 46,
+          "titre": "Croc",
+          "valeur": 180
+        },
+        {
           "nom": "Calyptus Druide",
           "classe": "DRUID",
           "niveau": 60,
           "titre": "Croc",
           "valeur": 142
-        },
-        {
-          "nom": "Grim Hoarfrost",
-          "classe": "MAGE",
-          "niveau": 46,
-          "titre": "Croc",
-          "valeur": 136
         },
         {
           "nom": "Ala Pasbien",
@@ -413,7 +413,7 @@
         {
           "nom": "Seikkel Bloodfang",
           "classe": "ROGUE",
-          "niveau": 36,
+          "niveau": 37,
           "titre": "Lame",
           "valeur": 121
         },
@@ -454,7 +454,7 @@
           "classe": "MAGE",
           "niveau": 46,
           "titre": "Croc",
-          "valeur": 51977
+          "valeur": 54918
         },
         {
           "nom": "Ala Pasbien",
@@ -468,35 +468,35 @@
           "classe": "HUNTER",
           "niveau": 46,
           "titre": "Croc",
-          "valeur": 22686
+          "valeur": 25912
         },
         {
           "nom": "Shino Aa",
           "classe": "MAGE",
           "niveau": 39,
           "titre": "Recrue de sang",
-          "valeur": 22680
+          "valeur": 25620
         },
         {
           "nom": "Calyptus Druide",
           "classe": "DRUID",
           "niveau": 60,
           "titre": "Croc",
-          "valeur": 21776
+          "valeur": 25035
         },
         {
           "nom": "Seikkel Bloodfang",
           "classe": "ROGUE",
-          "niveau": 36,
+          "niveau": 37,
           "titre": "Lame",
-          "valeur": 13584
+          "valeur": 16814
         },
         {
           "nom": "Targha Croctempête",
           "classe": "SHAMAN",
           "niveau": 55,
           "titre": "Croc",
-          "valeur": 11430
+          "valeur": 14694
         },
         {
           "nom": "Par Mamere",
@@ -526,28 +526,28 @@
           "classe": "DRUID",
           "niveau": 60,
           "titre": "Croc",
-          "valeur": 828783
+          "valeur": 832042
         },
         {
           "nom": "Targha Croctempête",
           "classe": "SHAMAN",
           "niveau": 55,
           "titre": "Croc",
-          "valeur": 662231
+          "valeur": 665495
         },
         {
           "nom": "Esrash Aktar",
           "classe": "HUNTER",
           "niveau": 46,
           "titre": "Croc",
-          "valeur": 519177
+          "valeur": 522403
         },
         {
           "nom": "Grim Hoarfrost",
           "classe": "MAGE",
           "niveau": 46,
           "titre": "Croc",
-          "valeur": 454092
+          "valeur": 457033
         },
         {
           "nom": "Yarnus Lebrave",
@@ -566,9 +566,9 @@
         {
           "nom": "Seikkel Bloodfang",
           "classe": "ROGUE",
-          "niveau": 36,
+          "niveau": 37,
           "titre": "Lame",
-          "valeur": 307944
+          "valeur": 311174
         },
         {
           "nom": "Ala Pasbien",
@@ -582,7 +582,7 @@
           "classe": "MAGE",
           "niveau": 39,
           "titre": "Recrue de sang",
-          "valeur": 22680
+          "valeur": 25620
         },
         {
           "nom": "Par Mamere",
@@ -596,30 +596,30 @@
     "deaths": {
       "semaine": [
         {
+          "nom": "Grim Hoarfrost",
+          "classe": "MAGE",
+          "niveau": 46,
+          "titre": "Croc",
+          "valeur": 30
+        },
+        {
           "nom": "Esrash Aktar",
           "classe": "HUNTER",
           "niveau": 46,
           "titre": "Croc",
-          "valeur": 19
+          "valeur": 21
         },
         {
           "nom": "Shino Aa",
           "classe": "MAGE",
           "niveau": 39,
           "titre": "Recrue de sang",
-          "valeur": 14
-        },
-        {
-          "nom": "Grim Hoarfrost",
-          "classe": "MAGE",
-          "niveau": 46,
-          "titre": "Croc",
-          "valeur": 13
+          "valeur": 18
         },
         {
           "nom": "Seikkel Bloodfang",
           "classe": "ROGUE",
-          "niveau": 36,
+          "niveau": 37,
           "titre": "Lame",
           "valeur": 9
         },
@@ -686,14 +686,14 @@
           "classe": "HUNTER",
           "niveau": 46,
           "titre": "Croc",
-          "valeur": 207
+          "valeur": 208
         },
         {
           "nom": "Grim Hoarfrost",
           "classe": "MAGE",
           "niveau": 46,
           "titre": "Croc",
-          "valeur": 142
+          "valeur": 159
         },
         {
           "nom": "Yarnus Lebrave",
@@ -705,7 +705,7 @@
         {
           "nom": "Seikkel Bloodfang",
           "classe": "ROGUE",
-          "niveau": 36,
+          "niveau": 37,
           "titre": "Lame",
           "valeur": 111
         },
@@ -728,7 +728,7 @@
           "classe": "MAGE",
           "niveau": 39,
           "titre": "Recrue de sang",
-          "valeur": 14
+          "valeur": 18
         },
         {
           "nom": "Par Mamere",
@@ -749,8 +749,530 @@
     {
       "joueur": "Esrash Aktar",
       "texte": "devient Lame !",
-      "date": "2026-12-02T21:03:18"
+      "date": "2026-12-02T21:03:17"
     }
   ],
-  "sorties": []
+  "sorties": [],
+  "honneur": [
+    {
+      "semaine": 2970,
+      "debut": "2026-12-07",
+      "fin": "2026-12-13",
+      "en_cours": true,
+      "podiums": {
+        "pts": [
+          {
+            "nom": "Grim Hoarfrost",
+            "classe": "MAGE",
+            "valeur": 187
+          },
+          {
+            "nom": "Ala Pasbien",
+            "classe": "PRIEST",
+            "valeur": 84
+          },
+          {
+            "nom": "Shino Aa",
+            "classe": "MAGE",
+            "valeur": 58
+          }
+        ],
+        "lvl": [
+          {
+            "nom": "Grim Hoarfrost",
+            "classe": "MAGE",
+            "valeur": 3
+          },
+          {
+            "nom": "Ala Pasbien",
+            "classe": "PRIEST",
+            "valeur": 2
+          },
+          {
+            "nom": "Seikkel Bloodfang",
+            "classe": "ROGUE",
+            "valeur": 1
+          }
+        ],
+        "hk": [
+          {
+            "nom": "Grim Hoarfrost",
+            "classe": "MAGE",
+            "valeur": 52
+          },
+          {
+            "nom": "Seikkel Bloodfang",
+            "classe": "ROGUE",
+            "valeur": 12
+          },
+          {
+            "nom": "Ala Pasbien",
+            "classe": "PRIEST",
+            "valeur": 9
+          }
+        ],
+        "sec": [
+          {
+            "nom": "Grim Hoarfrost",
+            "classe": "MAGE",
+            "valeur": 54918
+          },
+          {
+            "nom": "Ala Pasbien",
+            "classe": "PRIEST",
+            "valeur": 28620
+          },
+          {
+            "nom": "Esrash Aktar",
+            "classe": "HUNTER",
+            "valeur": 25912
+          }
+        ],
+        "deaths": [
+          {
+            "nom": "Grim Hoarfrost",
+            "classe": "MAGE",
+            "valeur": 30
+          },
+          {
+            "nom": "Esrash Aktar",
+            "classe": "HUNTER",
+            "valeur": 21
+          },
+          {
+            "nom": "Shino Aa",
+            "classe": "MAGE",
+            "valeur": 18
+          }
+        ]
+      }
+    },
+    {
+      "semaine": 2969,
+      "debut": "2026-11-30",
+      "fin": "2026-12-06",
+      "en_cours": false,
+      "podiums": {
+        "pts": [
+          {
+            "nom": "Targha Croctempête",
+            "classe": "SHAMAN",
+            "valeur": 366
+          }
+        ],
+        "lvl": [
+          {
+            "nom": "Targha Croctempête",
+            "classe": "SHAMAN",
+            "valeur": 7
+          }
+        ],
+        "hk": [
+          {
+            "nom": "Targha Croctempête",
+            "classe": "SHAMAN",
+            "valeur": 31
+          }
+        ],
+        "sec": [
+          {
+            "nom": "Targha Croctempête",
+            "classe": "SHAMAN",
+            "valeur": 135060
+          }
+        ],
+        "deaths": [
+          {
+            "nom": "Targha Croctempête",
+            "classe": "SHAMAN",
+            "valeur": 57
+          }
+        ]
+      }
+    }
+  ],
+  "records": {
+    "deaths": {
+      "nom": "Targha Croctempête",
+      "classe": "SHAMAN",
+      "valeur": 57,
+      "debut": "2026-11-30"
+    },
+    "lvl": {
+      "nom": "Targha Croctempête",
+      "classe": "SHAMAN",
+      "valeur": 7,
+      "debut": "2026-11-30"
+    },
+    "sec": {
+      "nom": "Targha Croctempête",
+      "classe": "SHAMAN",
+      "valeur": 135060,
+      "debut": "2026-11-30"
+    },
+    "pts": {
+      "nom": "Targha Croctempête",
+      "classe": "SHAMAN",
+      "valeur": 366,
+      "debut": "2026-11-30"
+    },
+    "hk": {
+      "nom": "Grim Hoarfrost",
+      "classe": "MAGE",
+      "valeur": 52,
+      "debut": "2026-12-07"
+    }
+  },
+  "objectif": {
+    "categorie": "hk",
+    "libelle": "PvP",
+    "cible": 25,
+    "progression": 89,
+    "atteint": true,
+    "defi": false
+  },
+  "joueurs": {
+    "Calyptus Druide": {
+      "classe": "DRUID",
+      "niveau": 60,
+      "titre": "Croc",
+      "total": {
+        "pts": 2492,
+        "lvl": 60,
+        "hk": 142,
+        "sec": 832042,
+        "deaths": 301
+      },
+      "semaines": [
+        {
+          "debut": "2026-12-07",
+          "pts": 30,
+          "lvl": 0,
+          "hk": 0,
+          "sec": 25035,
+          "deaths": 6
+        }
+      ],
+      "podiums": [],
+      "records": [],
+      "badges": []
+    },
+    "Yarnus Lebrave": {
+      "classe": "PALADIN",
+      "niveau": 44,
+      "titre": "Lame",
+      "total": {
+        "pts": 1490,
+        "lvl": 44,
+        "hk": 20,
+        "sec": 439753,
+        "deaths": 130
+      },
+      "semaines": [
+        {
+          "debut": "2026-12-07",
+          "pts": 10,
+          "lvl": 0,
+          "hk": 0,
+          "sec": 7880,
+          "deaths": 0
+        }
+      ],
+      "podiums": [],
+      "records": [],
+      "badges": []
+    },
+    "Eldrak Lightbane": {
+      "classe": "PALADIN",
+      "niveau": 45,
+      "titre": "Lame",
+      "total": {
+        "pts": 1437,
+        "lvl": 45,
+        "hk": 47,
+        "sec": 367944,
+        "deaths": 80
+      },
+      "semaines": [
+        {
+          "debut": "2026-12-07",
+          "pts": 12,
+          "lvl": 0,
+          "hk": 2,
+          "sec": 8459,
+          "deaths": 0
+        }
+      ],
+      "podiums": [],
+      "records": [],
+      "badges": []
+    },
+    "Esrash Aktar": {
+      "classe": "HUNTER",
+      "niveau": 46,
+      "titre": "Croc",
+      "total": {
+        "pts": 2265,
+        "lvl": 46,
+        "hk": 545,
+        "sec": 522403,
+        "deaths": 208
+      },
+      "semaines": [
+        {
+          "debut": "2026-12-07",
+          "pts": 54,
+          "lvl": 0,
+          "hk": 9,
+          "sec": 25912,
+          "deaths": 21
+        }
+      ],
+      "podiums": [],
+      "records": [],
+      "badges": []
+    },
+    "Par Mamere": {
+      "classe": "PALADIN",
+      "niveau": 33,
+      "titre": "Recrue de sang",
+      "total": {
+        "pts": 15,
+        "lvl": 33,
+        "hk": 73,
+        "sec": 12060,
+        "deaths": 3
+      },
+      "semaines": [
+        {
+          "debut": "2026-12-07",
+          "pts": 10,
+          "lvl": 0,
+          "hk": 0,
+          "sec": 8460,
+          "deaths": 1
+        }
+      ],
+      "podiums": [],
+      "records": [],
+      "badges": []
+    },
+    "Targha Croctempête": {
+      "classe": "SHAMAN",
+      "niveau": 55,
+      "titre": "Croc",
+      "total": {
+        "pts": 2316,
+        "lvl": 55,
+        "hk": 306,
+        "sec": 665495,
+        "deaths": 299
+      },
+      "semaines": [
+        {
+          "debut": "2026-11-30",
+          "pts": 366,
+          "lvl": 7,
+          "hk": 31,
+          "sec": 135060,
+          "deaths": 57
+        },
+        {
+          "debut": "2026-12-07",
+          "pts": 42,
+          "lvl": 1,
+          "hk": 2,
+          "sec": 14694,
+          "deaths": 2
+        }
+      ],
+      "podiums": [
+        {
+          "debut": "2026-11-30",
+          "categorie": "pts",
+          "rang": 1,
+          "valeur": 366
+        },
+        {
+          "debut": "2026-11-30",
+          "categorie": "lvl",
+          "rang": 1,
+          "valeur": 7
+        },
+        {
+          "debut": "2026-11-30",
+          "categorie": "hk",
+          "rang": 1,
+          "valeur": 31
+        },
+        {
+          "debut": "2026-11-30",
+          "categorie": "sec",
+          "rang": 1,
+          "valeur": 135060
+        },
+        {
+          "debut": "2026-11-30",
+          "categorie": "deaths",
+          "rang": 1,
+          "valeur": 57
+        }
+      ],
+      "records": [
+        {
+          "categorie": "deaths",
+          "nom": "Targha Croctempête",
+          "classe": "SHAMAN",
+          "valeur": 57,
+          "debut": "2026-11-30"
+        },
+        {
+          "categorie": "lvl",
+          "nom": "Targha Croctempête",
+          "classe": "SHAMAN",
+          "valeur": 7,
+          "debut": "2026-11-30"
+        },
+        {
+          "categorie": "sec",
+          "nom": "Targha Croctempête",
+          "classe": "SHAMAN",
+          "valeur": 135060,
+          "debut": "2026-11-30"
+        },
+        {
+          "categorie": "pts",
+          "nom": "Targha Croctempête",
+          "classe": "SHAMAN",
+          "valeur": 366,
+          "debut": "2026-11-30"
+        }
+      ],
+      "badges": [
+        {
+          "id": "marathon",
+          "nom": "Marathon",
+          "desc": "20 h de jeu en une semaine"
+        },
+        {
+          "id": "fusee",
+          "nom": "Fusée",
+          "desc": "5 niveaux gagnés en une semaine"
+        },
+        {
+          "id": "champion",
+          "nom": "Champion",
+          "desc": "1er du classement Général d'une semaine"
+        }
+      ]
+    },
+    "Ala Pasbien": {
+      "classe": "PRIEST",
+      "niveau": 59,
+      "titre": "Recrue de sang",
+      "total": {
+        "pts": 221,
+        "lvl": 59,
+        "hk": 130,
+        "sec": 79560,
+        "deaths": 29
+      },
+      "semaines": [
+        {
+          "debut": "2026-12-07",
+          "pts": 84,
+          "lvl": 2,
+          "hk": 9,
+          "sec": 28620,
+          "deaths": 2
+        }
+      ],
+      "podiums": [],
+      "records": [],
+      "badges": []
+    },
+    "Seikkel Bloodfang": {
+      "classe": "ROGUE",
+      "niveau": 37,
+      "titre": "Lame",
+      "total": {
+        "pts": 1271,
+        "lvl": 37,
+        "hk": 121,
+        "sec": 311174,
+        "deaths": 111
+      },
+      "semaines": [
+        {
+          "debut": "2026-12-07",
+          "pts": 52,
+          "lvl": 1,
+          "hk": 12,
+          "sec": 16814,
+          "deaths": 9
+        }
+      ],
+      "podiums": [],
+      "records": [],
+      "badges": []
+    },
+    "Shino Aa": {
+      "classe": "MAGE",
+      "niveau": 39,
+      "titre": "Recrue de sang",
+      "total": {
+        "pts": 58,
+        "lvl": 39,
+        "hk": 25,
+        "sec": 25620,
+        "deaths": 18
+      },
+      "semaines": [
+        {
+          "debut": "2026-12-07",
+          "pts": 58,
+          "lvl": 1,
+          "hk": 3,
+          "sec": 25620,
+          "deaths": 18
+        }
+      ],
+      "podiums": [],
+      "records": [],
+      "badges": []
+    },
+    "Grim Hoarfrost": {
+      "classe": "MAGE",
+      "niveau": 46,
+      "titre": "Croc",
+      "total": {
+        "pts": 1710,
+        "lvl": 46,
+        "hk": 180,
+        "sec": 457033,
+        "deaths": 159
+      },
+      "semaines": [
+        {
+          "debut": "2026-12-07",
+          "pts": 187,
+          "lvl": 3,
+          "hk": 52,
+          "sec": 54918,
+          "deaths": 30
+        }
+      ],
+      "podiums": [],
+      "records": [
+        {
+          "categorie": "hk",
+          "nom": "Grim Hoarfrost",
+          "classe": "MAGE",
+          "valeur": 52,
+          "debut": "2026-12-07"
+        }
+      ],
+      "badges": []
+    }
+  }
 }
