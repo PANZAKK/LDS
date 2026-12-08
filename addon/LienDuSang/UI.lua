@@ -779,7 +779,7 @@ local function BuildHome(p)
 
     -- Officiers : régler l'objectif de la semaine sans commande.
     p.goalEdit = Button(p, "Modifier l'objectif", 130, 22, "ghost"); p.goalEdit:SetPoint("TOPLEFT", 470, -312)
-    local ed = CreateFrame("Frame", nil, p); ed:SetSize(708, 40); ed:SetPoint("TOPLEFT", 36, -312); ed:Hide()
+    local ed = CreateFrame("Frame", nil, p); ed:SetSize(708, 40); ed:SetPoint("TOPLEFT", 36, -320); ed:Hide()
     p.goalEditor = ed
     local GOAL_CHOICES = { { "pts", "Général", "PTS" }, { "lvl", "Leveling", "NIVEAUX" }, { "hk", "PvP", "VICTOIRES" }, { "sec", "Temps de jeu", "HEURES" } }
     ed.chips, ed.key = {}, "pts"
