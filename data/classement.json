@@ -1,13 +1,13 @@
 {
   "guilde": "Lien du Sang",
-  "mis_a_jour": "2026-12-08T23:14:15+01:00",
+  "mis_a_jour": "2026-12-09T00:35:52+01:00",
   "semaine": {
     "debut": "2026-12-07",
     "fin": "2026-12-13"
   },
   "membres": 36,
-  "en_ligne": 11,
-  "joueurs_classes": 10,
+  "en_ligne": 12,
+  "joueurs_classes": 11,
   "classements": {
     "pts": {
       "semaine": [
@@ -16,7 +16,7 @@
           "classe": "MAGE",
           "niveau": 46,
           "titre": "Croc",
-          "valeur": 187
+          "valeur": 375
         },
         {
           "nom": "Ala Pasbien",
@@ -26,39 +26,39 @@
           "valeur": 84
         },
         {
+          "nom": "Esrash Aktar",
+          "classe": "HUNTER",
+          "niveau": 47,
+          "titre": "Croc",
+          "valeur": 81
+        },
+        {
           "nom": "Shino Aa",
           "classe": "MAGE",
           "niveau": 39,
           "titre": "Recrue de sang",
-          "valeur": 58
-        },
-        {
-          "nom": "Esrash Aktar",
-          "classe": "HUNTER",
-          "niveau": 46,
-          "titre": "Croc",
-          "valeur": 54
+          "valeur": 63
         },
         {
           "nom": "Seikkel Bloodfang",
           "classe": "ROGUE",
           "niveau": 37,
           "titre": "Lame",
-          "valeur": 52
+          "valeur": 57
         },
         {
           "nom": "Targha Croctempête",
           "classe": "SHAMAN",
           "niveau": 55,
           "titre": "Croc",
-          "valeur": 42
+          "valeur": 47
         },
         {
           "nom": "Calyptus Druide",
           "classe": "DRUID",
           "niveau": 60,
           "titre": "Croc",
-          "valeur": 30
+          "valeur": 40
         },
         {
           "nom": "Eldrak Lightbane",
@@ -75,41 +75,48 @@
           "valeur": 10
         },
         {
-          "nom": "Yarnus Lebrave",
-          "classe": "PALADIN",
-          "niveau": 44,
-          "titre": "Lame",
+          "nom": "Seymour Guadø",
+          "classe": "SHAMAN",
+          "niveau": 60,
+          "titre": "Croc",
           "valeur": 0
         }
       ],
       "total": [
         {
+          "nom": "Seymour Guadø",
+          "classe": "SHAMAN",
+          "niveau": 60,
+          "titre": "Croc",
+          "valeur": 3158
+        },
+        {
           "nom": "Calyptus Druide",
           "classe": "DRUID",
           "niveau": 60,
           "titre": "Croc",
-          "valeur": 2492
+          "valeur": 2497
         },
         {
           "nom": "Targha Croctempête",
           "classe": "SHAMAN",
           "niveau": 55,
           "titre": "Croc",
-          "valeur": 2316
+          "valeur": 2326
         },
         {
           "nom": "Esrash Aktar",
           "classe": "HUNTER",
-          "niveau": 46,
+          "niveau": 47,
           "titre": "Croc",
-          "valeur": 2265
+          "valeur": 2292
         },
         {
           "nom": "Grim Hoarfrost",
           "classe": "MAGE",
           "niveau": 46,
           "titre": "Croc",
-          "valeur": 1710
+          "valeur": 1903
         },
         {
           "nom": "Yarnus Lebrave",
@@ -130,7 +137,7 @@
           "classe": "ROGUE",
           "niveau": 37,
           "titre": "Lame",
-          "valeur": 1271
+          "valeur": 1276
         },
         {
           "nom": "Ala Pasbien",
@@ -144,14 +151,7 @@
           "classe": "MAGE",
           "niveau": 39,
           "titre": "Recrue de sang",
-          "valeur": 58
-        },
-        {
-          "nom": "Par Mamere",
-          "classe": "PALADIN",
-          "niveau": 33,
-          "titre": "Recrue de sang",
-          "valeur": 15
+          "valeur": 63
         }
       ]
     },
@@ -170,6 +170,13 @@
           "niveau": 59,
           "titre": "Recrue de sang",
           "valeur": 2
+        },
+        {
+          "nom": "Esrash Aktar",
+          "classe": "HUNTER",
+          "niveau": 47,
+          "titre": "Croc",
+          "valeur": 1
         },
         {
           "nom": "Seikkel Bloodfang",
@@ -207,13 +214,6 @@
           "valeur": 0
         },
         {
-          "nom": "Esrash Aktar",
-          "classe": "HUNTER",
-          "niveau": 46,
-          "titre": "Croc",
-          "valeur": 0
-        },
-        {
           "nom": "Par Mamere",
           "classe": "PALADIN",
           "niveau": 33,
@@ -221,10 +221,10 @@
           "valeur": 0
         },
         {
-          "nom": "Yarnus Lebrave",
-          "classe": "PALADIN",
-          "niveau": 44,
-          "titre": "Lame",
+          "nom": "Seymour Guadø",
+          "classe": "SHAMAN",
+          "niveau": 60,
+          "titre": "Croc",
           "valeur": 0
         }
       ],
@@ -232,6 +232,13 @@
         {
           "nom": "Calyptus Druide",
           "classe": "DRUID",
+          "niveau": 60,
+          "titre": "Croc",
+          "valeur": 60
+        },
+        {
+          "nom": "Seymour Guadø",
+          "classe": "SHAMAN",
           "niveau": 60,
           "titre": "Croc",
           "valeur": 60
@@ -253,9 +260,9 @@
         {
           "nom": "Esrash Aktar",
           "classe": "HUNTER",
-          "niveau": 46,
+          "niveau": 47,
           "titre": "Croc",
-          "valeur": 46
+          "valeur": 47
         },
         {
           "nom": "Grim Hoarfrost",
@@ -291,13 +298,6 @@
           "niveau": 37,
           "titre": "Lame",
           "valeur": 37
-        },
-        {
-          "nom": "Par Mamere",
-          "classe": "PALADIN",
-          "niveau": 33,
-          "titre": "Recrue de sang",
-          "valeur": 33
         }
       ]
     },
@@ -308,7 +308,7 @@
           "classe": "MAGE",
           "niveau": 46,
           "titre": "Croc",
-          "valeur": 52
+          "valeur": 235
         },
         {
           "nom": "Seikkel Bloodfang",
@@ -318,17 +318,17 @@
           "valeur": 12
         },
         {
+          "nom": "Esrash Aktar",
+          "classe": "HUNTER",
+          "niveau": 47,
+          "titre": "Croc",
+          "valeur": 11
+        },
+        {
           "nom": "Ala Pasbien",
           "classe": "PRIEST",
           "niveau": 59,
           "titre": "Recrue de sang",
-          "valeur": 9
-        },
-        {
-          "nom": "Esrash Aktar",
-          "classe": "HUNTER",
-          "niveau": 46,
-          "titre": "Croc",
           "valeur": 9
         },
         {
@@ -367,20 +367,34 @@
           "valeur": 0
         },
         {
-          "nom": "Yarnus Lebrave",
-          "classe": "PALADIN",
-          "niveau": 44,
-          "titre": "Lame",
+          "nom": "Seymour Guadø",
+          "classe": "SHAMAN",
+          "niveau": 60,
+          "titre": "Croc",
           "valeur": 0
         }
       ],
       "total": [
         {
+          "nom": "Seymour Guadø",
+          "classe": "SHAMAN",
+          "niveau": 60,
+          "titre": "Croc",
+          "valeur": 968
+        },
+        {
           "nom": "Esrash Aktar",
           "classe": "HUNTER",
+          "niveau": 47,
+          "titre": "Croc",
+          "valeur": 547
+        },
+        {
+          "nom": "Grim Hoarfrost",
+          "classe": "MAGE",
           "niveau": 46,
           "titre": "Croc",
-          "valeur": 545
+          "valeur": 363
         },
         {
           "nom": "Targha Croctempête",
@@ -388,13 +402,6 @@
           "niveau": 55,
           "titre": "Croc",
           "valeur": 306
-        },
-        {
-          "nom": "Grim Hoarfrost",
-          "classe": "MAGE",
-          "niveau": 46,
-          "titre": "Croc",
-          "valeur": 180
         },
         {
           "nom": "Calyptus Druide",
@@ -437,13 +444,6 @@
           "niveau": 39,
           "titre": "Recrue de sang",
           "valeur": 25
-        },
-        {
-          "nom": "Yarnus Lebrave",
-          "classe": "PALADIN",
-          "niveau": 44,
-          "titre": "Lame",
-          "valeur": 20
         }
       ]
     },
@@ -454,7 +454,28 @@
           "classe": "MAGE",
           "niveau": 46,
           "titre": "Croc",
-          "valeur": 54918
+          "valeur": 60097
+        },
+        {
+          "nom": "Esrash Aktar",
+          "classe": "HUNTER",
+          "niveau": 47,
+          "titre": "Croc",
+          "valeur": 30808
+        },
+        {
+          "nom": "Shino Aa",
+          "classe": "MAGE",
+          "niveau": 39,
+          "titre": "Recrue de sang",
+          "valeur": 30420
+        },
+        {
+          "nom": "Calyptus Druide",
+          "classe": "DRUID",
+          "niveau": 60,
+          "titre": "Croc",
+          "valeur": 29877
         },
         {
           "nom": "Ala Pasbien",
@@ -464,39 +485,18 @@
           "valeur": 28620
         },
         {
-          "nom": "Esrash Aktar",
-          "classe": "HUNTER",
-          "niveau": 46,
-          "titre": "Croc",
-          "valeur": 25912
-        },
-        {
-          "nom": "Shino Aa",
-          "classe": "MAGE",
-          "niveau": 39,
-          "titre": "Recrue de sang",
-          "valeur": 25620
-        },
-        {
-          "nom": "Calyptus Druide",
-          "classe": "DRUID",
-          "niveau": 60,
-          "titre": "Croc",
-          "valeur": 25035
-        },
-        {
           "nom": "Seikkel Bloodfang",
           "classe": "ROGUE",
           "niveau": 37,
           "titre": "Lame",
-          "valeur": 16814
+          "valeur": 20971
         },
         {
           "nom": "Targha Croctempête",
           "classe": "SHAMAN",
           "niveau": 55,
           "titre": "Croc",
-          "valeur": 14694
+          "valeur": 19591
         },
         {
           "nom": "Par Mamere",
@@ -513,11 +513,11 @@
           "valeur": 8459
         },
         {
-          "nom": "Yarnus Lebrave",
-          "classe": "PALADIN",
-          "niveau": 44,
-          "titre": "Lame",
-          "valeur": 1256
+          "nom": "Seymour Guadø",
+          "classe": "SHAMAN",
+          "niveau": 60,
+          "titre": "Croc",
+          "valeur": 3176
         }
       ],
       "total": [
@@ -526,28 +526,35 @@
           "classe": "DRUID",
           "niveau": 60,
           "titre": "Croc",
-          "valeur": 832042
+          "valeur": 836884
+        },
+        {
+          "nom": "Seymour Guadø",
+          "classe": "SHAMAN",
+          "niveau": 60,
+          "titre": "Croc",
+          "valeur": 730442
         },
         {
           "nom": "Targha Croctempête",
           "classe": "SHAMAN",
           "niveau": 55,
           "titre": "Croc",
-          "valeur": 665495
+          "valeur": 670392
         },
         {
           "nom": "Esrash Aktar",
           "classe": "HUNTER",
-          "niveau": 46,
+          "niveau": 47,
           "titre": "Croc",
-          "valeur": 522403
+          "valeur": 527299
         },
         {
           "nom": "Grim Hoarfrost",
           "classe": "MAGE",
           "niveau": 46,
           "titre": "Croc",
-          "valeur": 457033
+          "valeur": 462212
         },
         {
           "nom": "Yarnus Lebrave",
@@ -568,7 +575,7 @@
           "classe": "ROGUE",
           "niveau": 37,
           "titre": "Lame",
-          "valeur": 311174
+          "valeur": 315331
         },
         {
           "nom": "Ala Pasbien",
@@ -582,14 +589,7 @@
           "classe": "MAGE",
           "niveau": 39,
           "titre": "Recrue de sang",
-          "valeur": 25620
-        },
-        {
-          "nom": "Par Mamere",
-          "classe": "PALADIN",
-          "niveau": 33,
-          "titre": "Recrue de sang",
-          "valeur": 12060
+          "valeur": 30420
         }
       ]
     },
@@ -600,33 +600,40 @@
           "classe": "MAGE",
           "niveau": 46,
           "titre": "Croc",
-          "valeur": 30
-        },
-        {
-          "nom": "Esrash Aktar",
-          "classe": "HUNTER",
-          "niveau": 46,
-          "titre": "Croc",
-          "valeur": 21
+          "valeur": 57
         },
         {
           "nom": "Shino Aa",
           "classe": "MAGE",
           "niveau": 39,
           "titre": "Recrue de sang",
-          "valeur": 18
+          "valeur": 26
+        },
+        {
+          "nom": "Esrash Aktar",
+          "classe": "HUNTER",
+          "niveau": 47,
+          "titre": "Croc",
+          "valeur": 25
+        },
+        {
+          "nom": "Calyptus Druide",
+          "classe": "DRUID",
+          "niveau": 60,
+          "titre": "Croc",
+          "valeur": 10
         },
         {
           "nom": "Seikkel Bloodfang",
           "classe": "ROGUE",
           "niveau": 37,
           "titre": "Lame",
-          "valeur": 9
+          "valeur": 10
         },
         {
-          "nom": "Calyptus Druide",
-          "classe": "DRUID",
-          "niveau": 60,
+          "nom": "Targha Croctempête",
+          "classe": "SHAMAN",
+          "niveau": 55,
           "titre": "Croc",
           "valeur": 6
         },
@@ -635,13 +642,6 @@
           "classe": "PRIEST",
           "niveau": 59,
           "titre": "Recrue de sang",
-          "valeur": 2
-        },
-        {
-          "nom": "Targha Croctempête",
-          "classe": "SHAMAN",
-          "niveau": 55,
-          "titre": "Croc",
           "valeur": 2
         },
         {
@@ -659,10 +659,10 @@
           "valeur": 0
         },
         {
-          "nom": "Yarnus Lebrave",
-          "classe": "PALADIN",
-          "niveau": 44,
-          "titre": "Lame",
+          "nom": "Seymour Guadø",
+          "classe": "SHAMAN",
+          "niveau": 60,
+          "titre": "Croc",
           "valeur": 0
         }
       ],
@@ -672,28 +672,35 @@
           "classe": "DRUID",
           "niveau": 60,
           "titre": "Croc",
-          "valeur": 301
+          "valeur": 305
         },
         {
           "nom": "Targha Croctempête",
           "classe": "SHAMAN",
           "niveau": 55,
           "titre": "Croc",
-          "valeur": 299
+          "valeur": 303
         },
         {
           "nom": "Esrash Aktar",
           "classe": "HUNTER",
-          "niveau": 46,
+          "niveau": 47,
           "titre": "Croc",
-          "valeur": 208
+          "valeur": 210
+        },
+        {
+          "nom": "Seymour Guadø",
+          "classe": "SHAMAN",
+          "niveau": 60,
+          "titre": "Croc",
+          "valeur": 205
         },
         {
           "nom": "Grim Hoarfrost",
           "classe": "MAGE",
           "niveau": 46,
           "titre": "Croc",
-          "valeur": 159
+          "valeur": 186
         },
         {
           "nom": "Yarnus Lebrave",
@@ -707,7 +714,7 @@
           "classe": "ROGUE",
           "niveau": 37,
           "titre": "Lame",
-          "valeur": 111
+          "valeur": 112
         },
         {
           "nom": "Eldrak Lightbane",
@@ -728,14 +735,7 @@
           "classe": "MAGE",
           "niveau": 39,
           "titre": "Recrue de sang",
-          "valeur": 18
-        },
-        {
-          "nom": "Par Mamere",
-          "classe": "PALADIN",
-          "niveau": 33,
-          "titre": "Recrue de sang",
-          "valeur": 3
+          "valeur": 26
         }
       ]
     }
@@ -764,7 +764,7 @@
           {
             "nom": "Grim Hoarfrost",
             "classe": "MAGE",
-            "valeur": 187
+            "valeur": 375
           },
           {
             "nom": "Ala Pasbien",
@@ -772,9 +772,9 @@
             "valeur": 84
           },
           {
-            "nom": "Shino Aa",
-            "classe": "MAGE",
-            "valeur": 58
+            "nom": "Esrash Aktar",
+            "classe": "HUNTER",
+            "valeur": 81
           }
         ],
         "lvl": [
@@ -789,8 +789,8 @@
             "valeur": 2
           },
           {
-            "nom": "Seikkel Bloodfang",
-            "classe": "ROGUE",
+            "nom": "Esrash Aktar",
+            "classe": "HUNTER",
             "valeur": 1
           }
         ],
@@ -798,7 +798,7 @@
           {
             "nom": "Grim Hoarfrost",
             "classe": "MAGE",
-            "valeur": 52
+            "valeur": 235
           },
           {
             "nom": "Seikkel Bloodfang",
@@ -806,43 +806,43 @@
             "valeur": 12
           },
           {
-            "nom": "Ala Pasbien",
-            "classe": "PRIEST",
-            "valeur": 9
+            "nom": "Esrash Aktar",
+            "classe": "HUNTER",
+            "valeur": 11
           }
         ],
         "sec": [
           {
             "nom": "Grim Hoarfrost",
             "classe": "MAGE",
-            "valeur": 54918
-          },
-          {
-            "nom": "Ala Pasbien",
-            "classe": "PRIEST",
-            "valeur": 28620
+            "valeur": 60097
           },
           {
             "nom": "Esrash Aktar",
             "classe": "HUNTER",
-            "valeur": 25912
+            "valeur": 30808
+          },
+          {
+            "nom": "Shino Aa",
+            "classe": "MAGE",
+            "valeur": 30420
           }
         ],
         "deaths": [
           {
             "nom": "Grim Hoarfrost",
             "classe": "MAGE",
-            "valeur": 30
-          },
-          {
-            "nom": "Esrash Aktar",
-            "classe": "HUNTER",
-            "valeur": 21
+            "valeur": 57
           },
           {
             "nom": "Shino Aa",
             "classe": "MAGE",
-            "valeur": 18
+            "valeur": 26
+          },
+          {
+            "nom": "Esrash Aktar",
+            "classe": "HUNTER",
+            "valeur": 25
           }
         ]
       }
@@ -911,15 +911,15 @@
       "debut": "2026-11-30"
     },
     "pts": {
-      "nom": "Targha Croctempête",
-      "classe": "SHAMAN",
-      "valeur": 366,
-      "debut": "2026-11-30"
+      "nom": "Grim Hoarfrost",
+      "classe": "MAGE",
+      "valeur": 375,
+      "debut": "2026-12-07"
     },
     "hk": {
       "nom": "Grim Hoarfrost",
       "classe": "MAGE",
-      "valeur": 52,
+      "valeur": 235,
       "debut": "2026-12-07"
     }
   },
@@ -927,55 +927,101 @@
     "categorie": "hk",
     "libelle": "PvP",
     "cible": 25,
-    "progression": 89,
+    "progression": 274,
     "atteint": true,
     "defi": false
   },
   "joueurs": {
-    "Calyptus Druide": {
-      "classe": "DRUID",
-      "niveau": 60,
-      "titre": "Croc",
+    "Seikkel Bloodfang": {
+      "classe": "ROGUE",
+      "niveau": 37,
+      "titre": "Lame",
       "total": {
-        "pts": 2492,
-        "lvl": 60,
-        "hk": 142,
-        "sec": 832042,
-        "deaths": 301
+        "pts": 1276,
+        "lvl": 37,
+        "hk": 121,
+        "sec": 315331,
+        "deaths": 112
       },
       "semaines": [
         {
           "debut": "2026-12-07",
-          "pts": 30,
-          "lvl": 0,
-          "hk": 0,
-          "sec": 25035,
-          "deaths": 6
+          "pts": 57,
+          "lvl": 1,
+          "hk": 12,
+          "sec": 20971,
+          "deaths": 10
         }
       ],
       "podiums": [],
       "records": [],
       "badges": []
     },
-    "Yarnus Lebrave": {
-      "classe": "PALADIN",
-      "niveau": 44,
-      "titre": "Lame",
+    "Grim Hoarfrost": {
+      "classe": "MAGE",
+      "niveau": 46,
+      "titre": "Croc",
       "total": {
-        "pts": 1490,
-        "lvl": 44,
-        "hk": 20,
-        "sec": 439753,
-        "deaths": 130
+        "pts": 1903,
+        "lvl": 46,
+        "hk": 363,
+        "sec": 462212,
+        "deaths": 186
       },
       "semaines": [
         {
           "debut": "2026-12-07",
-          "pts": 10,
+          "pts": 375,
+          "lvl": 3,
+          "hk": 235,
+          "sec": 60097,
+          "deaths": 57
+        }
+      ],
+      "podiums": [],
+      "records": [
+        {
+          "categorie": "pts",
+          "nom": "Grim Hoarfrost",
+          "classe": "MAGE",
+          "valeur": 375,
+          "debut": "2026-12-07"
+        },
+        {
+          "categorie": "hk",
+          "nom": "Grim Hoarfrost",
+          "classe": "MAGE",
+          "valeur": 235,
+          "debut": "2026-12-07"
+        }
+      ],
+      "badges": [
+        {
+          "id": "centurion",
+          "nom": "Centurion",
+          "desc": "100 victoires PvP en une semaine"
+        }
+      ]
+    },
+    "Calyptus Druide": {
+      "classe": "DRUID",
+      "niveau": 60,
+      "titre": "Croc",
+      "total": {
+        "pts": 2497,
+        "lvl": 60,
+        "hk": 142,
+        "sec": 836884,
+        "deaths": 305
+      },
+      "semaines": [
+        {
+          "debut": "2026-12-07",
+          "pts": 40,
           "lvl": 0,
           "hk": 0,
-          "sec": 7880,
-          "deaths": 0
+          "sec": 29877,
+          "deaths": 10
         }
       ],
       "podiums": [],
@@ -1009,23 +1055,23 @@
     },
     "Esrash Aktar": {
       "classe": "HUNTER",
-      "niveau": 46,
+      "niveau": 47,
       "titre": "Croc",
       "total": {
-        "pts": 2265,
-        "lvl": 46,
-        "hk": 545,
-        "sec": 522403,
-        "deaths": 208
+        "pts": 2292,
+        "lvl": 47,
+        "hk": 547,
+        "sec": 527299,
+        "deaths": 210
       },
       "semaines": [
         {
           "debut": "2026-12-07",
-          "pts": 54,
-          "lvl": 0,
-          "hk": 9,
-          "sec": 25912,
-          "deaths": 21
+          "pts": 81,
+          "lvl": 1,
+          "hk": 11,
+          "sec": 30808,
+          "deaths": 25
         }
       ],
       "podiums": [],
@@ -1033,15 +1079,15 @@
       "badges": []
     },
     "Par Mamere": {
-      "classe": "PALADIN",
-      "niveau": 33,
-      "titre": "Recrue de sang",
+      "classe": "",
+      "niveau": null,
+      "titre": "",
       "total": {
-        "pts": 15,
-        "lvl": 33,
+        "pts": null,
+        "lvl": null,
         "hk": 73,
-        "sec": 12060,
-        "deaths": 3
+        "sec": null,
+        "deaths": null
       },
       "semaines": [
         {
@@ -1062,11 +1108,11 @@
       "niveau": 55,
       "titre": "Croc",
       "total": {
-        "pts": 2316,
+        "pts": 2326,
         "lvl": 55,
         "hk": 306,
-        "sec": 665495,
-        "deaths": 299
+        "sec": 670392,
+        "deaths": 303
       },
       "semaines": [
         {
@@ -1079,11 +1125,11 @@
         },
         {
           "debut": "2026-12-07",
-          "pts": 42,
+          "pts": 47,
           "lvl": 1,
           "hk": 2,
-          "sec": 14694,
-          "deaths": 2
+          "sec": 19591,
+          "deaths": 6
         }
       ],
       "podiums": [
@@ -1139,13 +1185,6 @@
           "classe": "SHAMAN",
           "valeur": 135060,
           "debut": "2026-11-30"
-        },
-        {
-          "categorie": "pts",
-          "nom": "Targha Croctempête",
-          "classe": "SHAMAN",
-          "valeur": 366,
-          "debut": "2026-11-30"
         }
       ],
       "badges": [
@@ -1191,25 +1230,50 @@
       "records": [],
       "badges": []
     },
-    "Seikkel Bloodfang": {
-      "classe": "ROGUE",
-      "niveau": 37,
-      "titre": "Lame",
+    "Seymour Guadø": {
+      "classe": "SHAMAN",
+      "niveau": 60,
+      "titre": "Croc",
       "total": {
-        "pts": 1271,
-        "lvl": 37,
-        "hk": 121,
-        "sec": 311174,
-        "deaths": 111
+        "pts": 3158,
+        "lvl": 60,
+        "hk": 968,
+        "sec": 730442,
+        "deaths": 205
       },
       "semaines": [
         {
           "debut": "2026-12-07",
-          "pts": 52,
-          "lvl": 1,
-          "hk": 12,
-          "sec": 16814,
-          "deaths": 9
+          "pts": 0,
+          "lvl": 0,
+          "hk": 0,
+          "sec": 3176,
+          "deaths": 0
+        }
+      ],
+      "podiums": [],
+      "records": [],
+      "badges": []
+    },
+    "Yarnus Lebrave": {
+      "classe": "PALADIN",
+      "niveau": 44,
+      "titre": "Lame",
+      "total": {
+        "pts": 1490,
+        "lvl": 44,
+        "hk": null,
+        "sec": 439753,
+        "deaths": 130
+      },
+      "semaines": [
+        {
+          "debut": "2026-12-07",
+          "pts": 10,
+          "lvl": 0,
+          "hk": 0,
+          "sec": 7880,
+          "deaths": 0
         }
       ],
       "podiums": [],
@@ -1221,57 +1285,24 @@
       "niveau": 39,
       "titre": "Recrue de sang",
       "total": {
-        "pts": 58,
+        "pts": 63,
         "lvl": 39,
         "hk": 25,
-        "sec": 25620,
-        "deaths": 18
+        "sec": 30420,
+        "deaths": 26
       },
       "semaines": [
         {
           "debut": "2026-12-07",
-          "pts": 58,
+          "pts": 63,
           "lvl": 1,
           "hk": 3,
-          "sec": 25620,
-          "deaths": 18
+          "sec": 30420,
+          "deaths": 26
         }
       ],
       "podiums": [],
       "records": [],
-      "badges": []
-    },
-    "Grim Hoarfrost": {
-      "classe": "MAGE",
-      "niveau": 46,
-      "titre": "Croc",
-      "total": {
-        "pts": 1710,
-        "lvl": 46,
-        "hk": 180,
-        "sec": 457033,
-        "deaths": 159
-      },
-      "semaines": [
-        {
-          "debut": "2026-12-07",
-          "pts": 187,
-          "lvl": 3,
-          "hk": 52,
-          "sec": 54918,
-          "deaths": 30
-        }
-      ],
-      "podiums": [],
-      "records": [
-        {
-          "categorie": "hk",
-          "nom": "Grim Hoarfrost",
-          "classe": "MAGE",
-          "valeur": 52,
-          "debut": "2026-12-07"
-        }
-      ],
       "badges": []
     }
   }
