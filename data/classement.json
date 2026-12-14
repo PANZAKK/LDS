@@ -1,6 +1,6 @@
 {
   "guilde": "Lien du Sang",
-  "mis_a_jour": "2026-12-14T21:33:40+01:00",
+  "mis_a_jour": "2026-12-14T21:59:34+01:00",
   "semaine": {
     "debut": "2026-12-14",
     "fin": "2026-12-20"
@@ -1059,6 +1059,112 @@
     "defi": true
   },
   "joueurs": {
+    "Eldrak Lightbane": {
+      "classe": "",
+      "niveau": null,
+      "titre": "",
+      "total": {
+        "pts": null,
+        "lvl": 49,
+        "hk": null,
+        "sec": null,
+        "deaths": null
+      },
+      "semaines": [
+        {
+          "debut": "2026-12-07",
+          "pts": 163,
+          "lvl": 4,
+          "hk": 8,
+          "sec": 54305,
+          "deaths": 5
+        }
+      ],
+      "podiums": [],
+      "records": [],
+      "badges": []
+    },
+    "Krev": {
+      "classe": "",
+      "niveau": null,
+      "titre": "",
+      "total": {
+        "pts": null,
+        "lvl": null,
+        "hk": null,
+        "sec": null,
+        "deaths": null
+      },
+      "semaines": [
+        {
+          "debut": "2026-12-07",
+          "pts": 0,
+          "lvl": 0,
+          "hk": 0,
+          "sec": 38,
+          "deaths": 0
+        }
+      ],
+      "podiums": [],
+      "records": [],
+      "badges": []
+    },
+    "Par Mamere": {
+      "classe": "",
+      "niveau": null,
+      "titre": "",
+      "total": {
+        "pts": null,
+        "lvl": null,
+        "hk": 73,
+        "sec": null,
+        "deaths": null
+      },
+      "semaines": [
+        {
+          "debut": "2026-12-07",
+          "pts": 30,
+          "lvl": 1,
+          "hk": 0,
+          "sec": 9240,
+          "deaths": 1
+        }
+      ],
+      "podiums": [],
+      "records": [],
+      "badges": []
+    },
+    "Ala Pasbien": {
+      "classe": "PRIEST",
+      "niveau": 60,
+      "titre": "Croc",
+      "total": {
+        "pts": 2327,
+        "lvl": 60,
+        "hk": 187,
+        "sec": 692665,
+        "deaths": 190
+      },
+      "semaines": [
+        {
+          "debut": "2026-12-07",
+          "pts": 286,
+          "lvl": 3,
+          "hk": 66,
+          "sec": 117592,
+          "deaths": 29
+        }
+      ],
+      "podiums": [],
+      "records": [],
+      "badges": [
+        {
+          "id": "marathon",
+          "nom": "Marathon",
+          "desc": "20 h de jeu en une semaine"
+        }
+      ]
+    },
     "Seymour Guadø": {
       "classe": "SHAMAN",
       "niveau": 60,
@@ -1110,162 +1216,47 @@
         }
       ]
     },
-    "Eldrak Lightbane": {
-      "classe": "",
-      "niveau": null,
-      "titre": "",
-      "total": {
-        "pts": null,
-        "lvl": 49,
-        "hk": null,
-        "sec": null,
-        "deaths": null
-      },
-      "semaines": [
-        {
-          "debut": "2026-12-07",
-          "pts": 163,
-          "lvl": 4,
-          "hk": 8,
-          "sec": 54305,
-          "deaths": 5
-        }
-      ],
-      "podiums": [],
-      "records": [],
-      "badges": []
-    },
-    "Melkor Karsc": {
-      "classe": "",
-      "niveau": null,
-      "titre": "",
-      "total": {
-        "pts": null,
-        "lvl": null,
-        "hk": null,
-        "sec": null,
-        "deaths": null
-      },
-      "semaines": [
-        {
-          "debut": "2026-12-07",
-          "pts": 85,
-          "lvl": 3,
-          "hk": 0,
-          "sec": 21514,
-          "deaths": 3
-        },
-        {
-          "debut": "2026-12-14",
-          "pts": 0,
-          "lvl": 0,
-          "hk": 0,
-          "sec": 3359,
-          "deaths": 0
-        }
-      ],
-      "podiums": [],
-      "records": [],
-      "badges": []
-    },
-    "Calyptus Druide": {
-      "classe": "DRUID",
+    "Yoky Woo": {
+      "classe": "WARRIOR",
       "niveau": 60,
       "titre": "Croc",
       "total": {
-        "pts": 2610,
+        "pts": 2953,
         "lvl": 60,
-        "hk": 145,
-        "sec": 916059,
-        "deaths": 339
+        "hk": 578,
+        "sec": 861935,
+        "deaths": 386
       },
       "semaines": [
         {
           "debut": "2026-12-07",
-          "pts": 153,
-          "lvl": 0,
-          "hk": 3,
-          "sec": 109052,
-          "deaths": 44
+          "pts": 568,
+          "lvl": 1,
+          "hk": 483,
+          "sec": 48262,
+          "deaths": 69
         }
       ],
-      "podiums": [],
-      "records": [],
-      "badges": [
-        {
-          "id": "marathon",
-          "nom": "Marathon",
-          "desc": "20 h de jeu en une semaine"
-        }
-      ]
-    },
-    "Yarnus Lebrave": {
-      "classe": "PALADIN",
-      "niveau": 48,
-      "titre": "Croc",
-      "total": {
-        "pts": 1696,
-        "lvl": 48,
-        "hk": null,
-        "sec": 528668,
-        "deaths": 147
-      },
-      "semaines": [
+      "podiums": [
         {
           "debut": "2026-12-07",
-          "pts": 191,
-          "lvl": 4,
-          "hk": 6,
-          "sec": 75610,
-          "deaths": 12
+          "categorie": "pts",
+          "rang": 2,
+          "valeur": 568
         },
         {
-          "debut": "2026-12-14",
-          "pts": 20,
-          "lvl": 0,
-          "hk": 0,
-          "sec": 14519,
-          "deaths": 1
-        }
-      ],
-      "podiums": [],
-      "records": [],
-      "badges": [
-        {
-          "id": "marathon",
-          "nom": "Marathon",
-          "desc": "20 h de jeu en une semaine"
-        }
-      ]
-    },
-    "Ala Pasbien": {
-      "classe": "PRIEST",
-      "niveau": 60,
-      "titre": "Croc",
-      "total": {
-        "pts": 2327,
-        "lvl": 60,
-        "hk": 187,
-        "sec": 692665,
-        "deaths": 190
-      },
-      "semaines": [
-        {
           "debut": "2026-12-07",
-          "pts": 286,
-          "lvl": 3,
-          "hk": 66,
-          "sec": 117592,
-          "deaths": 29
+          "categorie": "hk",
+          "rang": 2,
+          "valeur": 483
         }
       ],
-      "podiums": [],
       "records": [],
       "badges": [
         {
-          "id": "marathon",
-          "nom": "Marathon",
-          "desc": "20 h de jeu en une semaine"
+          "id": "centurion",
+          "nom": "Centurion",
+          "desc": "100 victoires PvP en une semaine"
         }
       ]
     },
@@ -1332,24 +1323,32 @@
         }
       ]
     },
-    "Fallion": {
+    "Seikkel Bloodfang": {
       "classe": "",
       "niveau": null,
       "titre": "",
       "total": {
         "pts": null,
         "lvl": null,
-        "hk": null,
+        "hk": 126,
         "sec": null,
         "deaths": null
       },
       "semaines": [
         {
           "debut": "2026-12-07",
+          "pts": 172,
+          "lvl": 4,
+          "hk": 17,
+          "sec": 54388,
+          "deaths": 15
+        },
+        {
+          "debut": "2026-12-14",
           "pts": 0,
           "lvl": 0,
           "hk": 0,
-          "sec": 922,
+          "sec": 501,
           "deaths": 0
         }
       ],
@@ -1357,7 +1356,7 @@
       "records": [],
       "badges": []
     },
-    "Garoña Halforcen": {
+    "Keklion": {
       "classe": "",
       "niveau": null,
       "titre": "",
@@ -1371,32 +1370,78 @@
       "semaines": [
         {
           "debut": "2026-12-07",
-          "pts": 190,
-          "lvl": 7,
+          "pts": 45,
+          "lvl": 2,
           "hk": 0,
-          "sec": 38382,
+          "sec": 6476,
+          "deaths": 4
+        }
+      ],
+      "podiums": [],
+      "records": [],
+      "badges": []
+    },
+    "Nostri Pinedefer": {
+      "classe": "MAGE",
+      "niveau": 60,
+      "titre": "Croc",
+      "total": {
+        "pts": 2511,
+        "lvl": 60,
+        "hk": 116,
+        "sec": 875670,
+        "deaths": 193
+      },
+      "semaines": [
+        {
+          "debut": "2026-12-07",
+          "pts": 0,
+          "lvl": 0,
+          "hk": 0,
+          "sec": 171,
           "deaths": 0
         }
       ],
-      "podiums": [
+      "podiums": [],
+      "records": [],
+      "badges": []
+    },
+    "Yarnus Lebrave": {
+      "classe": "PALADIN",
+      "niveau": 48,
+      "titre": "Croc",
+      "total": {
+        "pts": 1696,
+        "lvl": 48,
+        "hk": null,
+        "sec": 528668,
+        "deaths": 147
+      },
+      "semaines": [
         {
           "debut": "2026-12-07",
-          "categorie": "lvl",
-          "rang": 2,
-          "valeur": 7
+          "pts": 191,
+          "lvl": 4,
+          "hk": 6,
+          "sec": 75610,
+          "deaths": 12
+        },
+        {
+          "debut": "2026-12-14",
+          "pts": 20,
+          "lvl": 0,
+          "hk": 0,
+          "sec": 14519,
+          "deaths": 1
         }
       ],
+      "podiums": [],
       "records": [],
       "badges": [
         {
-          "id": "fusee",
-          "nom": "Fusée",
-          "desc": "5 niveaux gagnés en une semaine"
-        },
-        {
-          "id": "increvable",
-          "nom": "Increvable",
-          "desc": "Une semaine entière sans mourir"
+          "id": "marathon",
+          "nom": "Marathon",
+          "desc": "20 h de jeu en une semaine"
         }
       ]
     },
@@ -1475,64 +1520,6 @@
           "desc": "5 niveaux gagnés en une semaine"
         }
       ]
-    },
-    "Krev": {
-      "classe": "",
-      "niveau": null,
-      "titre": "",
-      "total": {
-        "pts": null,
-        "lvl": null,
-        "hk": null,
-        "sec": null,
-        "deaths": null
-      },
-      "semaines": [
-        {
-          "debut": "2026-12-07",
-          "pts": 0,
-          "lvl": 0,
-          "hk": 0,
-          "sec": 38,
-          "deaths": 0
-        }
-      ],
-      "podiums": [],
-      "records": [],
-      "badges": []
-    },
-    "Seikkel Bloodfang": {
-      "classe": "",
-      "niveau": null,
-      "titre": "",
-      "total": {
-        "pts": null,
-        "lvl": null,
-        "hk": 126,
-        "sec": null,
-        "deaths": null
-      },
-      "semaines": [
-        {
-          "debut": "2026-12-07",
-          "pts": 172,
-          "lvl": 4,
-          "hk": 17,
-          "sec": 54388,
-          "deaths": 15
-        },
-        {
-          "debut": "2026-12-14",
-          "pts": 0,
-          "lvl": 0,
-          "hk": 0,
-          "sec": 501,
-          "deaths": 0
-        }
-      ],
-      "podiums": [],
-      "records": [],
-      "badges": []
     },
     "Targha Croctempête": {
       "classe": "SHAMAN",
@@ -1673,30 +1660,36 @@
         }
       ]
     },
-    "Nostri Pinedefer": {
-      "classe": "MAGE",
+    "Calyptus Druide": {
+      "classe": "DRUID",
       "niveau": 60,
       "titre": "Croc",
       "total": {
-        "pts": 2511,
+        "pts": 2610,
         "lvl": 60,
-        "hk": 116,
-        "sec": 875670,
-        "deaths": 193
+        "hk": 145,
+        "sec": 916059,
+        "deaths": 339
       },
       "semaines": [
         {
           "debut": "2026-12-07",
-          "pts": 0,
+          "pts": 153,
           "lvl": 0,
-          "hk": 0,
-          "sec": 171,
-          "deaths": 0
+          "hk": 3,
+          "sec": 109052,
+          "deaths": 44
         }
       ],
       "podiums": [],
       "records": [],
-      "badges": []
+      "badges": [
+        {
+          "id": "marathon",
+          "nom": "Marathon",
+          "desc": "20 h de jeu en une semaine"
+        }
+      ]
     },
     "Banque Orgrimar": {
       "classe": "",
@@ -1723,7 +1716,7 @@
       "records": [],
       "badges": []
     },
-    "Keklion": {
+    "Garoña Halforcen": {
       "classe": "",
       "niveau": null,
       "titre": "",
@@ -1737,11 +1730,62 @@
       "semaines": [
         {
           "debut": "2026-12-07",
-          "pts": 45,
-          "lvl": 2,
+          "pts": 190,
+          "lvl": 7,
           "hk": 0,
-          "sec": 6476,
-          "deaths": 4
+          "sec": 38382,
+          "deaths": 0
+        }
+      ],
+      "podiums": [
+        {
+          "debut": "2026-12-07",
+          "categorie": "lvl",
+          "rang": 2,
+          "valeur": 7
+        }
+      ],
+      "records": [],
+      "badges": [
+        {
+          "id": "fusee",
+          "nom": "Fusée",
+          "desc": "5 niveaux gagnés en une semaine"
+        },
+        {
+          "id": "increvable",
+          "nom": "Increvable",
+          "desc": "Une semaine entière sans mourir"
+        }
+      ]
+    },
+    "Melkor Karsc": {
+      "classe": "",
+      "niveau": null,
+      "titre": "",
+      "total": {
+        "pts": null,
+        "lvl": null,
+        "hk": null,
+        "sec": null,
+        "deaths": null
+      },
+      "semaines": [
+        {
+          "debut": "2026-12-07",
+          "pts": 85,
+          "lvl": 3,
+          "hk": 0,
+          "sec": 21514,
+          "deaths": 3
+        },
+        {
+          "debut": "2026-12-14",
+          "pts": 0,
+          "lvl": 0,
+          "hk": 0,
+          "sec": 3359,
+          "deaths": 0
         }
       ],
       "podiums": [],
@@ -1779,74 +1823,30 @@
         }
       ]
     },
-    "Par Mamere": {
+    "Fallion": {
       "classe": "",
       "niveau": null,
       "titre": "",
       "total": {
         "pts": null,
         "lvl": null,
-        "hk": 73,
+        "hk": null,
         "sec": null,
         "deaths": null
       },
       "semaines": [
         {
           "debut": "2026-12-07",
-          "pts": 30,
-          "lvl": 1,
+          "pts": 0,
+          "lvl": 0,
           "hk": 0,
-          "sec": 9240,
-          "deaths": 1
+          "sec": 922,
+          "deaths": 0
         }
       ],
       "podiums": [],
       "records": [],
       "badges": []
-    },
-    "Yoky Woo": {
-      "classe": "WARRIOR",
-      "niveau": 60,
-      "titre": "Croc",
-      "total": {
-        "pts": 2953,
-        "lvl": 60,
-        "hk": 578,
-        "sec": 861935,
-        "deaths": 386
-      },
-      "semaines": [
-        {
-          "debut": "2026-12-07",
-          "pts": 568,
-          "lvl": 1,
-          "hk": 483,
-          "sec": 48262,
-          "deaths": 69
-        }
-      ],
-      "podiums": [
-        {
-          "debut": "2026-12-07",
-          "categorie": "pts",
-          "rang": 2,
-          "valeur": 568
-        },
-        {
-          "debut": "2026-12-07",
-          "categorie": "hk",
-          "rang": 2,
-          "valeur": 483
-        }
-      ],
-      "records": [],
-      "badges": [
-        {
-          "id": "centurion",
-          "nom": "Centurion",
-          "desc": "100 victoires PvP en une semaine"
-        }
-      ]
     }
   }
 }
