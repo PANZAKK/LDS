@@ -99,17 +99,6 @@ H.PARRAIN = function(sender, newName, parrain)
     end
 end
 
--- Appelé par l'accueil (Social.lua) quand le maître de guilde voit arriver un nouveau.
-function LDS:WelcomeText(newName)
-    local parrain = LDS:PickParrain(newName)
-    if parrain then
-        LDS:SetParrain(newName, parrain)
-        LDS:Send("PARRAIN", newName, parrain)
-        return LDS.WELCOME .. " Ton parrain dans la guilde : " .. parrain .. ", n'hésite pas à lui écrire.", parrain
-    end
-    return LDS.WELCOME
-end
-
 ------------------------------------------------------------------------
 -- « Qui est dispo ? » : je cherche du monde maintenant (donjon, champ de bataille, PvP sauvage…).
 ------------------------------------------------------------------------

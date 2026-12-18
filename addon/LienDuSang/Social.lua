@@ -864,8 +864,32 @@ end
 -- Accueil des nouveaux : un message privé du maître de guilde au nouveau membre (rien dans le
 -- chat de guilde), avec le lien de l'addon.
 ------------------------------------------------------------------------
-LDS.WELCOME = "Bienvenue chez Lien du Sang ! Notre addon LDS donne les alertes PvP, les sorties et le classement"
-    .. " de la guilde : panzakk.github.io/LDS/telecharger (ou cherche « LDS » dans l'appli CurseForge)."
+-- Plusieurs messages courts (le jeu coupe un message privé à 255 caractères). « %s » = prénom du nouveau.
+LDS.CURSEFORGE_NAME = "LDS - Lien du Sang"   -- nom exact du projet sur CurseForge
+LDS.WELCOME_LINES = {
+    "Bienvenue chez Lien du Sang, %s ! Ravi de t'accueillir dans la guilde.",
+    "Rejoins-nous sur Discord pour les sorties, l'entraide et les annonces : discord.gg/GhUZHfQtsp",
+    "Installe notre addon (alertes PvP, sorties, classement) : dans l'appli CurseForge, cherche « " .. LDS.CURSEFORGE_NAME
+        .. " », ou télécharge-le sur panzakk.github.io/LDS/telecharger",
+}
+LDS.WELCOME = LDS.WELCOME_LINES[1]
+
+-- Messages de bienvenue pour un nouveau (et le parrain proposé, s'il y en a un).
+function LDS:WelcomeLines(newName)
+    local first = (newName or ""):match("^(%S+)") or newName or ""
+    local lines = {}
+    for i, l in ipairs(LDS.WELCOME_LINES) do lines[i] = (l:gsub("%%s", first)) end
+    local parrain = LDS.PickParrain and LDS:PickParrain(newName)
+    if parrain then
+        local lvl
+        for _, m in ipairs((LDS_DB.roster and LDS_DB.roster.members) or {}) do if m.name == parrain then lvl = m.level end end
+        lines[#lines + 1] = "Ton parrain dans la guilde : " .. parrain .. (lvl and (" (niveau " .. lvl .. ")") or "")
+            .. ", connecté en ce moment. Écris-lui pour un groupe ou une question !"
+        if LDS.SetParrain then LDS:SetParrain(newName, parrain) end
+        LDS:Send("PARRAIN", newName, parrain)
+    end
+    return lines, parrain
+end
 
 local joinPattern
 local function JoinPattern()
@@ -895,11 +919,13 @@ function LDS:OnSystemMessage(msg)
     LDS_DB.welcomed[k] = now()
     C_Timer.After(4, function()
         local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
-        local text, parrain = LDS.WELCOME
-        if LDS.WelcomeText then text, parrain = LDS:WelcomeText(name) end
-        if send and pcall(send, text, "WHISPER", nil, name) then
-            LDS:Print("Message de bienvenue envoyé en privé à " .. name .. "." .. (parrain and (" Parrain proposé : " .. parrain .. ".") or ""))
+        if not send then return end
+        local lines, parrain = LDS:WelcomeLines(name)
+        -- Un message toutes les 2 secondes, pour qu'ils arrivent dans l'ordre et sans être bloqués.
+        for i, text in ipairs(lines) do
+            C_Timer.After((i - 1) * 2, function() pcall(send, text, "WHISPER", nil, name) end)
         end
+        LDS:Print("Message de bienvenue envoyé en privé à " .. name .. "." .. (parrain and (" Parrain proposé : " .. parrain .. ".") or ""))
     end)
 end
 
