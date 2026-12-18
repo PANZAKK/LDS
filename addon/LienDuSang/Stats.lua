@@ -144,7 +144,7 @@ end
 -- Partage avec la guilde
 ------------------------------------------------------------------------
 local lastTitle
-local BEAT = 60       -- battement : le temps de jeu de chacun est à jour à la minute près
+local BEAT = 60       -- battement : on vérifie chaque minute ; le temps de jeu seul n'est renvoyé que toutes les 3 minutes
 local SHARE_GAP = 2   -- au plus un envoi toutes les 2 secondes (plusieurs victoires d'affilée = un seul envoi)
 local lastShare, sharePending, lastSig = -SHARE_GAP, false, nil
 
@@ -161,7 +161,7 @@ end
 
 -- Les chiffres envoyés, sans l'heure : sert à ne rien renvoyer si rien n'a changé.
 local function signature(s)
-    return table.concat({ s.class, s.level, s.week, s.lvlW, s.hkW, s.hkT, math.floor(s.secW / 60), math.floor(s.secT / 60),
+    return table.concat({ s.class, s.level, s.week, s.lvlW, s.hkW, s.hkT, math.floor(s.secW / 180), math.floor(s.secT / 180),
                           s.deathsW, s.deathsT, s.ptsW, s.ptsT }, ",")
 end
 
@@ -171,6 +171,7 @@ function LDS:ShareStats(onlyIfChanged)
     local sig = signature(s)
     if onlyIfChanged and sig == lastSig then return end
     lastShare, lastSig = GetTime(), sig
+    s.v = LDS.VERSION
     LDS:StoreBoard(s.full, s)
     -- 15e champ (1.5.0) : heure de la mesure, pour que tout le monde garde la plus récente.
     LDS:Send("ST", s.class, s.level, s.week, s.lvlW, s.hkW, s.hkT, s.secW, s.secT, s.deathsW, s.deathsT, s.ptsW, s.ptsT, LDS:Me(), LDS.VERSION, s.t)
@@ -198,7 +199,7 @@ end
 
 -- Stats reçues (du joueur lui-même ou relayées) : on garde toujours la mesure la plus récente,
 -- pour que tout le monde finisse avec les mêmes chiffres.
-function LDS:OnStats(sender, class, level, week, lvlW, hkW, hkT, secW, secT, dW, dT, ptsW, ptsT, t)
+function LDS:OnStats(sender, class, level, week, lvlW, hkW, hkT, secW, secT, dW, dT, ptsW, ptsT, t, version)
     local n = tonumber
     t = n(t) or now()
     if t > now() + 300 then t = now() end
@@ -208,6 +209,7 @@ function LDS:OnStats(sender, class, level, week, lvlW, hkW, hkT, secW, secT, dW,
         class = class, level = n(level) or 0, week = n(week) or 0, lvlW = n(lvlW) or 0, hkW = n(hkW) or 0, hkT = n(hkT) or 0,
         secW = n(secW) or 0, secT = n(secT) or 0, deathsW = n(dW) or 0, deathsT = n(dT) or 0,
         ptsW = n(ptsW) or 0, ptsT = n(ptsT) or 0, t = t,
+        v = (version and version ~= "" and version) or (type(old) == "table" and old.v) or nil,   -- version de l'addon du joueur
     })
     if LDS.Refresh then LDS:Refresh() end
     if LDS.QueueRankCheck then LDS:QueueRankCheck() end
@@ -231,7 +233,7 @@ local function pumpRelay()
         local s = LDS_DB.board and LDS_DB.board[k]
         if since and type(s) == "table" and not ((heard[k] or -1) >= since) and not LDS:IsMe(s.full or k) then
             if not LDS:Send("RST", s.full or k, s.class, s.level, s.week, s.lvlW, s.hkW, s.hkT, s.secW, s.secT,
-                            s.deathsW, s.deathsT, s.ptsW, s.ptsT, s.t) then
+                            s.deathsW, s.deathsT, s.ptsW, s.ptsT, s.t, s.v or "") then
                 table.insert(relayQueue, 1, k); relaySince[k] = since   -- envoi refusé : on réessaie au tour suivant
             end
             return
@@ -311,15 +313,31 @@ function LDS:SendGuildMessage(text, toGuild, toDiscord)
     if #text > 200 then text = text:sub(1, 200) end
     if toGuild then LDS:GuildChat(text) end
     if toDiscord then
-        LDS:Send("MSG", text)
-        LDS:Log("msg", { from = LDS:Me(), text = text })
-        LDS:Print("Message prévu pour Discord (envoyé au prochain /reload du joueur qui fait tourner le pont).")
+        local id = LDS:MyDisplay() .. "-" .. now()
+        LDS:Send("MSG", text, id)
+        LDS:Log("msg", { id = "msg-" .. id, from = LDS:MyDisplay(), text = text })
+        LDS_DB.outbox = LDS_DB.outbox or {}
+        table.insert(LDS_DB.outbox, { id = id, text = text, t = now() })
+        LDS:Print("Message prévu pour Discord : il y sera posté à la prochaine mise à jour du site (une fois par jour, le soir).")
     end
 end
 
-function LDS:OnMessage(sender, text)
+-- Le site ne lit que la sauvegarde du maître de guilde : on renvoie nos messages pour Discord à chaque
+-- connexion pendant 3 jours, pour qu'il les reçoive même s'il n'était pas en ligne au moment de l'envoi.
+function LDS:ResendOutbox()
+    local keep = {}
+    for _, m in ipairs(LDS_DB.outbox or {}) do
+        if now() - (m.t or 0) < 3 * 86400 then
+            keep[#keep + 1] = m
+            LDS:Send("MSG", m.text, m.id)
+        end
+    end
+    LDS_DB.outbox = keep
+end
+
+function LDS:OnMessage(sender, text, id)
     if LDS:IsMe(sender) or not text then return end
-    LDS:Log("msg", { id = "msg-" .. sender .. "-" .. now(), from = sender, text = text })
+    LDS:Log("msg", { id = "msg-" .. (id and id ~= "" and id or (sender .. "-" .. now())), from = sender, text = text })
 end
 
 ------------------------------------------------------------------------

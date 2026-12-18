@@ -4,9 +4,9 @@
 local ADDON, LDS = ...
 _G.LDS = LDS
 
-LDS.VERSION  = "1.7.0"
+LDS.VERSION  = "1.8.0"
 LDS.RELEASED = "2026-12-07"   -- date de sortie (mise à jour par la publication automatique)
-LDS.WHATSNEW = "défi 1 contre 1, invitations des inscrits en un clic"   -- résumé pour l'annonce en guilde
+LDS.WHATSNEW = "onglet Dispo, duels, ta course, invitations en un clic, parrains"   -- résumé pour l'annonce en guilde
 LDS.PREFIX   = "LDS"
 LDS.DISCORD  = "https://discord.gg/GhUZHfQtsp"
 LDS.SITE     = "https://panzakk.github.io/LDS/"
@@ -340,6 +340,49 @@ end
 ------------------------------------------------------------------------
 -- Communication de guilde
 ------------------------------------------------------------------------
+-- File d'envoi. Le jeu accepte une dizaine de messages d'un coup, puis un par seconde ; il les bloque
+-- aussi pendant un match PvP, une clé mythique ou un combat de boss. Les messages en trop attendent
+-- leur tour (les alertes passent devant) et sont réessayés quand le jeu le permet.
+local PRIORITY = { ALERT = 1, OMW = 1, DUEL = 2, DUELOK = 2, DUELNO = 2, DUELEND = 2, DISPO = 2, EVT = 2, SIGN = 2 }
+local REPLACE = { ST = true, HELLO = true, STREQ = true, GOAL = true }   -- seul le plus récent compte
+local sendQ, tokens, lastFill, holdUntil, pumpTicker = {}, 8, 0, 0, nil
+
+local function rawSend(msg)
+    if not (C_ChatInfo and C_ChatInfo.SendAddonMessage) then return false end
+    local ok, res = pcall(C_ChatInfo.SendAddonMessage, LDS.PREFIX, msg, "GUILD")
+    return ok and res ~= false and not (type(res) == "number" and res ~= 0)
+end
+
+local function refill()
+    local t = GetTime()
+    tokens = math.min(8, tokens + (t - lastFill))
+    lastFill = t
+end
+
+local function pump()
+    refill()
+    while #sendQ > 0 and tokens >= 1 and GetTime() >= holdUntil do
+        local m = sendQ[1]
+        if GetTime() - m.at > 600 then table.remove(sendQ, 1)          -- trop vieux : on abandonne
+        elseif rawSend(m.msg) then table.remove(sendQ, 1); tokens = tokens - 1
+        else holdUntil = GetTime() + 5; break end                       -- bloqué : on réessaie dans 5 s
+    end
+    if #sendQ == 0 and pumpTicker then pumpTicker:Cancel(); pumpTicker = nil end
+end
+
+local function enqueue(msg, kind)
+    if REPLACE[kind] then
+        for i = #sendQ, 1, -1 do if sendQ[i].kind == kind then table.remove(sendQ, i) end end
+    end
+    local pr = PRIORITY[kind] or 3
+    local pos = #sendQ + 1
+    for i = 1, #sendQ do if sendQ[i].pr > pr then pos = i; break end end
+    table.insert(sendQ, pos, { msg = msg, kind = kind, pr = pr, at = GetTime() })
+    while #sendQ > 80 do table.remove(sendQ) end
+    if not pumpTicker and C_Timer and C_Timer.NewTicker then pumpTicker = C_Timer.NewTicker(.25, pump) end
+end
+
+-- Renvoie true si le message est parti tout de suite, "queued" s'il attend son tour, false si impossible.
 function LDS:Send(...)
     if not LDS:IsMember() then return false end
     local parts = { ... }
@@ -347,13 +390,16 @@ function LDS:Send(...)
     local msg = table.concat(parts, LDS.SEP)
     if #msg > 250 then msg = msg:sub(1, 250) end
     if not (C_ChatInfo and C_ChatInfo.SendAddonMessage) then return false end
-    local ok, res = pcall(C_ChatInfo.SendAddonMessage, LDS.PREFIX, msg, "GUILD")
-    -- Les communications d'addon peuvent être bloquées dans certaines instances.
-    if not ok or res == false or (type(res) == "number" and res ~= 0) then
-        return false
+    refill()
+    if #sendQ == 0 and tokens >= 1 and GetTime() >= holdUntil then
+        if rawSend(msg) then tokens = tokens - 1; return true end
+        holdUntil = GetTime() + 5
     end
-    return true
+    enqueue(msg, parts[1])
+    return "queued"
 end
+
+function LDS:SendQueueSize() return #sendQ end
 
 ------------------------------------------------------------------------
 -- Alertes PvP
@@ -411,14 +457,26 @@ function LDS:SendAlert(note)
     end
     local zone, sub, x, y, mapID, exact = LDS:Position()
     note = strtrim(note or "")
-    if LDS:Send("ALERT", zone, sub, x, y, mapID or "", note, exact) then
+    local sent = LDS:Send("ALERT", zone, sub, x, y, mapID or "", note, exact)
+    if sent then
         lastAlert = t
         local main, area = LDS:Place({ zone = zone, sub = sub, exact = exact, mapID = mapID })
-        LDS:Print("|cffff4040Alerte envoyée à la guilde :|r " .. main .. (area ~= "" and (" (" .. area .. ")") or ""))
+        LDS:Print("|cffff4040" .. (sent == true and "Alerte envoyée à la guilde :" or "Alerte prête, elle part dès que le jeu le permet :") .. "|r "
+            .. main .. (area ~= "" and (" (" .. area .. ")") or ""))
         LDS:Log("alert", { from = LDS:Me(), zone = zone, sub = sub, exact = exact, x = x, y = y, note = note })
     else
         LDS:Print("Impossible d'envoyer l'alerte ici (communications d'addon bloquées).")
     end
+end
+
+-- Clic droit sur le bouton de la minicarte : on demande confirmation avant de prévenir toute la guilde.
+function LDS:ConfirmAlert()
+    if not (StaticPopupDialogs and StaticPopup_Show) then return LDS:SendAlert("") end
+    StaticPopupDialogs["LDS_ALERT_CONFIRM"] = StaticPopupDialogs["LDS_ALERT_CONFIRM"] or {
+        text = "Prévenir toute la guilde connectée que tu es attaqué ici ?", button1 = "Prévenir la guilde", button2 = "Annuler",
+        timeout = 15, whileDead = true, hideOnEscape = true, OnAccept = function() LDS:SendAlert("") end,
+    }
+    pcall(StaticPopup_Show, "LDS_ALERT_CONFIRM")
 end
 
 -- Vrai si les alertes intrusives (pop-up, son, centre de l'écran) doivent se taire maintenant.
@@ -582,6 +640,7 @@ end
 
 handlers.EVT = function(sender, id, t, etype, title, place, author, places)
     if not id or not title then return end
+    LDS:HeardEvent(id)
     local e = LDS_DB.events[id]
     if e then e.places = tonumber(places) or e.places end
     if not e then
@@ -607,18 +666,25 @@ handlers.SIGN = function(sender, id, who, on, role)
     if LDS.Refresh then LDS:Refresh() end
 end
 
+-- À la connexion d'un membre, on lui renvoie les sorties à venir. L'organisateur répond vite ; les autres
+-- répondent plus tard, et seulement pour les sorties que personne n'a renvoyées entre-temps (auteur hors ligne).
+local syncHeard = {}
 handlers.SYNC = function(sender)
     if LDS:IsMe(sender) then return end
-    -- Chacun renvoie uniquement ses propres sorties pour limiter le trafic.
-    C_Timer.After(math.random(1, 6), function()
-        for _, e in pairs(LDS_DB.events) do
-            if LDS:IsMe(e.author) then
+    local asked = GetTime()
+    for _, e in pairs(LDS_DB.events) do
+        if (tonumber(e.time) or 0) > now() - 3 * 3600 then
+            local mine = LDS:IsMe(e.author)
+            C_Timer.After(mine and math.random(1, 4) or math.random(8, 20), function()
+                if not mine and (syncHeard[e.id] or 0) >= asked then return end
+                if not LDS_DB.events[e.id] then return end
                 LDS:BroadcastEvent(e)
                 for who, v in pairs(e.signups) do LDS:Send("SIGN", e.id, who, "1", type(v) == "string" and v or "") end
-            end
+            end)
         end
-    end)
+    end
 end
+function LDS:HeardEvent(id) syncHeard[id] = GetTime() end
 
 handlers.ST = function(sender, ...)
     -- 13e champ : identité de l'expéditeur. Si c'est la nôtre, c'est l'écho de notre message.
@@ -627,7 +693,7 @@ handlers.ST = function(sender, ...)
         local v = { ... }
         LDS:NoteUser(sender, v[14])   -- 14e champ (1.4.6) : version de l'addon
         -- 15e champ (1.5.0) : heure de la mesure.
-        if LDS:OnStats(sender, v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9], v[10], v[11], v[12], v[15]) then
+        if LDS:OnStats(sender, v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9], v[10], v[11], v[12], v[15], v[14]) then
             LDS:HeardStats(sender)
         end
     end
@@ -637,7 +703,7 @@ end
 handlers.RST = function(sender, who, ...)
     if LDS:IsMe(sender) or not who or who == "" or LDS:IsMe(who) then return end
     local v = { ... }
-    if LDS:OnStats(who, v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9], v[10], v[11], v[12], v[13]) then
+    if LDS:OnStats(who, v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9], v[10], v[11], v[12], v[13], v[14]) then
         LDS:HeardStats(who)
     end
 end
@@ -650,10 +716,11 @@ handlers.STREQ = function(sender, full)
     if full == "1" then
         LDS:ScheduleRelay(sender)
         if LDS.RelayExtras then LDS:RelayExtras() end
+        if LDS.ResendDispo then LDS:ResendDispo() end
     end
 end
 
-handlers.MSG = function(sender, text) LDS:OnMessage(sender, text) end
+handlers.MSG = function(sender, text, id) LDS:OnMessage(sender, text, id) end
 handlers.EXP = function(sender, kind, value, text) LDS:OnExploit(sender, kind, value, text) end
 
 handlers.HELLO = function(sender, version, who)
@@ -680,7 +747,7 @@ function LDS:HasAddon(full)
     local u = LDS.users and LDS.users[k]
     if u then return true, type(u) == "string" and u or nil end
     local s = LDS_DB.board and LDS_DB.board[k]
-    if s and (now() - (tonumber(s.t) or 0)) < 30 * 86400 then return true, nil end
+    if s and (now() - (tonumber(s.t) or 0)) < 30 * 86400 then return true, s.v end
     return false
 end
 
@@ -709,6 +776,7 @@ function LDS:SnapshotRoster()
         end
     end
     LDS_DB.roster = { guild = (GetGuildInfo("player")), t = now(), total = #list, online = online, members = list }
+    if LDS.TrackMembers then LDS:TrackMembers(list) end
 end
 
 ------------------------------------------------------------------------
@@ -820,8 +888,11 @@ SlashCmdList.LDS = function(input)
         if LDS.OpenTab then LDS:OpenTab("gate") end
         return
     end
-    if cmd == "aide" or cmd == "help" or cmd == "sos" then
+    if cmd == "alerte" or cmd == "sos" then
         LDS:SendAlert(rest)
+    elseif cmd == "aide" or cmd == "help" or cmd == "?" or cmd == "commandes" then
+        LDS:Print("/lds — ouvrir · /lds alerte [note] — appeler la guilde à l'aide · /lds msg [texte] — message guilde + Discord · /lds dispo — chercher du monde · /lds classement · /lds honneur · /lds objectif · /lds duel · /lds inviter · /lds fleche · /lds alertes [on|off] · /lds son · /lds transparent · /lds options · /lds discord · /lds site · /lds sync")
+        LDS:Print("Aide complète : " .. LDS.SITE .. "aide/")
     elseif cmd == "discord" then
         if LDS.ShowCopy then LDS:ShowCopy("Discord de la guilde", LDS.DISCORD) end
     elseif cmd == "site" then
@@ -863,8 +934,10 @@ SlashCmdList.LDS = function(input)
         LDS:Print("Personnage : " .. LDS:Me() .. " · vu par la guilde : " .. LDS:MyDisplay())
     elseif cmd == "objectif" or cmd == "but" then
         LDS:GoalCommand(rest)
-    elseif cmd == "defi" or cmd == "défi" then
+    elseif cmd == "duel" or cmd == "defi" or cmd == "défi" then
         LDS:DuelCommand(rest)
+    elseif cmd == "dispo" then
+        if LDS.DispoCommand then LDS:DispoCommand(rest) end
     elseif cmd == "inviter" then
         -- Invite les inscrits de la prochaine sortie qu'on organise.
         local best
@@ -884,8 +957,6 @@ SlashCmdList.LDS = function(input)
         if LDS.OpenHonor then LDS:OpenHonor() end
     elseif cmd == "sync" then
         LDS:Send("SYNC"); LDS:Print("Synchronisation des sorties demandée.")
-    elseif cmd == "?" or cmd == "commandes" then
-        LDS:Print("/lds — ouvrir · /lds aide [note] — appeler la guilde · /lds msg [texte] — message guilde + Discord · /lds classement · /lds honneur · /lds objectif · /lds defi · /lds inviter · /lds fleche · /lds alertes [on|off] · /lds son · /lds transparent · /lds options · /lds discord · /lds site · /lds sync")
     else
         if LDS.Toggle then LDS:Toggle() end
     end

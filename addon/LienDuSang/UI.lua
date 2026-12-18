@@ -801,6 +801,7 @@ local TABS = {
     { "home",    "Accueil" },
     { "rank",    "Classement", dark = true },
     { "events",  "Sorties" },
+    { "dispo",   "Dispo" },
     { "alerts",  "Alertes" },
     { "members", "Membres" },
     { "look",    "Apparence" },
@@ -910,7 +911,7 @@ local function BuildHome(p)
     md:SetScript("OnClick", function() LDS:SendGuildMessage(msg:GetText(), true, true); msg:SetText("") end)
     msg:SetScript("OnEnterPressed", function(self) LDS:SendGuildMessage(self:GetText(), true, false); self:SetText(""); self:ClearFocus() end)
     local hint = Text(p, "body", 10, "muted"); hint:SetPoint("TOPLEFT", 36, -282); hint:SetWidth(420)
-    hint:SetText("« + Discord » publie aussi le message sur le Discord, au prochain /reload du joueur qui fait tourner le pont.")
+    hint:SetText("« + Discord » le publie aussi sur le Discord, à la prochaine mise à jour du site (une fois par jour, le soir).")
 
     Emblem(p, 594, -170, 250)
 
@@ -925,7 +926,14 @@ local function BuildHome(p)
     p.titleL = Text(p, "mono", 9, "muted"); p.titleL:SetPoint("TOPLEFT", 36, -350); p.titleL:SetWidth(420); p.titleL:SetWordWrap(false)
     p.titleTrack = Fill(p, "ARTWORK", "line"); p.titleTrack:SetPoint("TOPLEFT", 36, -365); p.titleTrack:SetSize(420, 3)
     p.titleBar = Fill(p, "OVERLAY", "accent"); p.titleBar:SetPoint("LEFT", p.titleTrack, "LEFT"); p.titleBar:SetHeight(3)
-    p.goalParts = { p.goalK, p.goalV, p.goalTrack, p.goalBar, p.titleL, p.titleTrack, p.titleBar }
+    -- Ta course : ton rang de la semaine au Général, avec les joueurs juste au-dessus et juste en dessous.
+    p.raceK = Text(p, "mono", 9, "muted"); p.raceK:SetPoint("TOPLEFT", 36, -384); p.raceK:SetWidth(420); p.raceK:SetWordWrap(false)
+    p.race = {}
+    for i = 1, 5 do
+        local t = Text(p, "mono", 9, "ink"); t:SetPoint("TOPLEFT", 36, -386 - i * 14); t:SetWidth(420); t:SetWordWrap(false)
+        p.race[i] = t
+    end
+    p.goalParts = { p.goalK, p.goalV, p.goalTrack, p.goalBar, p.titleL, p.titleTrack, p.titleBar, p.raceK, p.race[1], p.race[2], p.race[3], p.race[4], p.race[5] }
 
     -- Officiers : régler l'objectif de la semaine sans commande.
     p.goalEdit = Button(p, "Modifier l'objectif", 130, 22, "ghost"); p.goalEdit:SetPoint("TOPLEFT", 470, -312)
@@ -938,7 +946,13 @@ local function BuildHome(p)
         local b = Button(ed, c[2], 80, 26, "chip")
         b:SetWidth(math.max(70, math.floor((b.text:GetStringWidth() or 50) + 26)))
         if prev then b:SetPoint("LEFT", prev, "RIGHT", 4, 0) else b:SetPoint("LEFT", ed, "LEFT", 0, 0) end
-        b:SetScript("OnClick", function() ed.key = c[1]; ed:Paint() end)
+        b:SetScript("OnClick", function()
+            -- Nouvelle catégorie : on propose sa cible habituelle (et non le nombre de l'ancienne catégorie).
+            ed.key = c[1]
+            local t = LDS.AutoTargetFor and LDS:AutoTargetFor(c[1]) or 0
+            ed.num:SetText(tostring(c[1] == "sec" and math.floor(t / 3600) or t))
+            ed:Paint()
+        end)
         b.key, b.unit = c[1], c[3]
         ed.chips[#ed.chips + 1] = b; prev = b
     end
@@ -1141,8 +1155,8 @@ local EVENT_ROWS = 4
 local function BuildEvents(p)
     Header(p, "Inscriptions en jeu, affichées sur le site", "Prochaines sorties", -24)
     p.offset = 0
-    local title = Input(p, 170, "Titre"); title:SetPoint("TOPLEFT", 36, -114)
-    local place = Input(p, 118, "Lieu"); place:SetPoint("LEFT", title, "RIGHT", 8, 0)
+    local title = Input(p, 170, "Titre"); title:SetPoint("TOPLEFT", 36, -114); title:SetMaxLetters(40)
+    local place = Input(p, 118, "Lieu"); place:SetPoint("LEFT", title, "RIGHT", 8, 0); place:SetMaxLetters(30)
     local day = Input(p, 70, "Jour (JJ/MM)"); day:SetPoint("LEFT", place, "RIGHT", 8, 0)
     local hour = Input(p, 60, "Heure"); hour:SetPoint("LEFT", day, "RIGHT", 8, 0)
     local typ = Button(p, "PvP", 54, 28, "chip"); typ:SetPoint("LEFT", hour, "RIGHT", 8, 0)
@@ -1159,7 +1173,9 @@ local function BuildEvents(p)
         slots.text:SetText(v and tostring(v) or "Libre"); slots.active = v and true or false; slots:Paint()
     end)
     local add = Button(p, "Publier", 90, 28, "accent"); add:SetPoint("LEFT", slots, "RIGHT", 8, 0)
-    day:SetText(date("%d/%m")); hour:SetText("21:00")
+    -- Par défaut : ce soir 21 h, ou demain 21 h s'il est déjà plus de 20 h.
+    local function defaultDay() return date("%d/%m", tonumber(date("%H")) >= 20 and time() + 86400 or time()) end
+    day:SetText(defaultDay()); hour:SetText("21:00")
     add:SetScript("OnClick", function()
         local d, m = day:GetText():match("^(%d+)/(%d+)$")
         local hh, mm = hour:GetText():match("^(%d+)[:h](%d+)$")
@@ -1167,8 +1183,12 @@ local function BuildEvents(p)
         local y = tonumber(date("%Y"))
         local when = time({ year = y, month = tonumber(m), day = tonumber(d), hour = tonumber(hh), min = tonumber(mm) })
         if when < time() - 86400 then when = time({ year = y + 1, month = tonumber(m), day = tonumber(d), hour = tonumber(hh), min = tonumber(mm) }) end
+        if when < time() then return LDS:Print("Cette heure est déjà passée : choisis une heure à venir.") end
         LDS:CreateEvent(typ.kind, title:GetText(), place:GetText(), when, PLACES[slots.i] or nil)
-        title:SetText(""); place:SetText("")
+        if when - time() < 3 * 3600 then
+            LDS:Print("Sortie publiée. Astuce : annoncée la veille, elle apparaît aussi sur le site et sur Discord avant le départ.")
+        end
+        title:SetText(""); place:SetText(""); day:SetText(defaultDay())
         slots.i = 1; slots.text:SetText("Libre"); slots.active = false; slots:Paint()
     end)
 
@@ -1214,7 +1234,7 @@ local function BuildAlerts(p)
     big:SetLabelSize(14)
     big:SetScript("OnClick", function() LDS:SendAlert(note:GetText()); note:SetText("") end)
     local tip = Text(p, "body", 10, "muted"); tip:SetPoint("TOPLEFT", 36, -254); tip:SetWidth(320)
-    tip:SetText("Raccourcis : /lds aide [note] ou clic droit sur le bouton de la minicarte.")
+    tip:SetText("Raccourcis : /lds alerte [note] ou clic droit sur le bouton de la minicarte.")
 
     local lk = Text(p, "mono", 9, "muted"); lk:SetPoint("TOPLEFT", 36, -292); lk:SetText("DERNIÈRES ALERTES REÇUES")
     p.lines = {}
@@ -1267,6 +1287,43 @@ local function Away(h)
     if d < 30 then return "vu il y a " .. d .. " j" end
     if d < 365 then return "vu il y a " .. math.floor(d / 30) .. " mois" end
     return "vu il y a plus d'un an"
+end
+
+-- « Qui est dispo ? » : chercher du monde maintenant.
+local DISPO_ROWS = 4
+local function BuildDispo(p)
+    Header(p, "Pour jouer ensemble maintenant", "Qui est dispo ?", -24)
+    local kinds, durations = LDS.DISPO_KINDS, { 30, 60, 120 }
+    local kind = Button(p, kinds[1], 140, 28, "chip"); kind:SetPoint("TOPLEFT", 36, -114)
+    kind.i = 1; kind.active = true; kind:Paint()
+    kind:SetScript("OnClick", function() kind.i = kind.i % #kinds + 1; kind.text:SetText(kinds[kind.i]) end)
+    local kl = Text(p, "mono", 9, "muted"); kl:SetPoint("BOTTOMLEFT", kind, "TOPLEFT", 0, 4); kl:SetText("ACTIVITÉ (CLIC POUR CHANGER)")
+    local note = Input(p, 230, "Précision (lieu, niveau…)"); note:SetPoint("LEFT", kind, "RIGHT", 8, 0); note:SetMaxLetters(40)
+    local dur = Button(p, "1 h", 60, 28, "chip"); dur:SetPoint("LEFT", note, "RIGHT", 8, 0); dur.i = 2
+    local dl = Text(p, "mono", 9, "muted"); dl:SetPoint("BOTTOMLEFT", dur, "TOPLEFT", 0, 4); dl:SetText("PENDANT")
+    dur:SetScript("OnClick", function()
+        dur.i = dur.i % #durations + 1
+        local m = durations[dur.i]; dur.text:SetText(m < 60 and (m .. " min") or ((m / 60) .. " h"))
+    end)
+    p.post = Button(p, "Je cherche du monde", 160, 28, "accent"); p.post:SetPoint("LEFT", dur, "RIGHT", 8, 0)
+    p.post:SetScript("OnClick", function()
+        if LDS:MyDispo() then LDS:CancelDispo() else LDS:PostDispo(kinds[kind.i], note:GetText(), durations[dur.i]); note:SetText("") end
+    end)
+    p.hint = Text(p, "body", 10, "muted"); p.hint:SetPoint("TOPLEFT", 36, -150); p.hint:SetWidth(700)
+    p.hint:SetText("Ton annonce s'affiche chez tous les membres connectés qui ont l'addon. Aussi en tapant /lds dispo donjon Maraudon.")
+    p.rows = {}
+    for i = 1, DISPO_ROWS do
+        local r = CreateFrame("Frame", nil, p); r:SetSize(W - 72, 64); r:SetPoint("TOPLEFT", 36, -178 - (i - 1) * 70)
+        local ln = Line(r); ln:SetPoint("TOPLEFT"); ln:SetPoint("TOPRIGHT")
+        r.name = Text(r, "body", 14, "ink"); r.name:SetPoint("TOPLEFT", 0, -12)
+        r.what = Text(r, "body", 12, "ink"); r.what:SetPoint("TOPLEFT", 0, -32); r.what:SetWidth(470)
+        r.when = Text(r, "mono", 9, "muted", false, "RIGHT"); r.when:SetPoint("TOPRIGHT", -190, -14); r.when:SetWidth(200)
+        r.write = Button(r, "Écrire", 80, 30, "ghost"); r.write:SetPoint("RIGHT", -96, -4)
+        r.inv = Button(r, "Inviter", 86, 30, "accent"); r.inv:SetPoint("RIGHT", 0, -4)
+        r:Hide(); p.rows[i] = r
+    end
+    p.empty = Text(p, "body", 12, "muted"); p.empty:SetPoint("TOPLEFT", 36, -200); p.empty:SetWidth(600)
+    p.empty:SetText("Personne ne cherche de groupe pour l'instant. Lance une annonce : donjon, champ de bataille, PvP sauvage, quêtes…")
 end
 
 local function BuildMembers(p)
@@ -1384,7 +1441,8 @@ RefreshNow = function()
         local p = pages.home
         p.stats[1]:SetText(r.total or "–")
         p.stats[2]:SetText(ranked)
-        p.stats[3]:SetText(pos and (pos == 1 and "1er" or (pos .. "e")) or "–")
+        local myPts = pos and list[pos] and list[pos].value or 0
+        p.stats[3]:SetText((pos and myPts > 0) and (pos == 1 and "1er" or (pos .. "e")) or "–")
         p.newer:SetText(LDS.newer and ("NOUVELLE VERSION DISPONIBLE : " .. LDS.newer .. " · /LDS SITE") or "")
         local editing = p.goalEditor:IsShown()
         for _, r in ipairs(p.goalParts) do r:SetShown(not editing) end
@@ -1405,6 +1463,28 @@ RefreshNow = function()
         else
             p.titleL:SetText(Upper("Ton titre : " .. mine.title .. " · le plus haut titre de Sang !"))
             p.titleBar:SetWidth(420)
+        end
+        -- Ta course (Général de la semaine) et ta part du défi
+        local share = LDS.GoalShare and LDS:GoalShare(me) or 0
+        p.raceK:SetText(Upper("Ta course cette semaine (Général)" .. (share > 0 and (" · ta part du " .. (auto and "défi" or "objectif") .. " : " .. share .. " %") or "")))
+        local shownRace = {}
+        if pos and myPts > 0 then
+            for i = math.max(1, pos - 2), math.min(#list, pos + 2) do
+                local e = list[i]
+                if e.value > 0 or i <= pos then shownRace[#shownRace + 1] = { i = i, e = e } end
+            end
+        end
+        for i, t in ipairs(p.race) do
+            local x = shownRace[i]
+            if x then
+                local isMe = x.i == pos
+                local gap = ""
+                if x.i == pos - 1 then gap = " · " .. LDS:FormatValue("pts", x.e.value - myPts + 1) .. " pour passer devant"
+                elseif x.i == pos + 1 then gap = " · " .. LDS:FormatValue("pts", myPts - x.e.value) .. " d'avance" end
+                t:SetText((isMe and "|c" .. LDS:AccentHex() .. "> " or "  ") .. x.i .. ". " .. (x.e.name or "?") .. " · " .. LDS:FormatValue("pts", x.e.value) .. gap .. (isMe and "|r" or ""))
+            else
+                t:SetText(i == 1 and "  Gagne tes premiers points de la semaine pour entrer dans la course." or "")
+            end
         end
 
     elseif current == "rank" and pages.rank.period == "H" then
@@ -1586,6 +1666,27 @@ RefreshNow = function()
                 or (i == 1 and "Aucune alerte pour l'instant." or ""))
         end
 
+    elseif current == "dispo" then
+        local p = pages.dispo
+        local mine = LDS:MyDispo()
+        p.post.text:SetText(mine and "Retirer mon annonce" or "Je cherche du monde")
+        local list = LDS:Dispos()
+        for i, row in ipairs(p.rows) do
+            local d = list[i]
+            row:SetShown(d ~= nil)
+            if d then
+                local me = d == mine
+                row.name:SetText(colored(d.who, d.class) .. ((tonumber(d.level) or 0) > 0 and ("  |cff999999niv. " .. d.level .. "|r") or "") .. (me and "  |cff999999(toi)|r" or ""))
+                row.what:SetText(d.kind .. (d.note ~= "" and (" — " .. d.note) or ""))
+                local left = math.max(0, math.floor((d.ends - ((GetServerTime and GetServerTime()) or time())) / 60))
+                row.when:SetText(Upper("encore " .. left .. " min"))
+                row.write:SetShown(not me); row.inv:SetShown(not me)
+                row.write:SetScript("OnClick", function() LDS:WhisperTo(d.full or d.who) end)
+                row.inv:SetScript("OnClick", function() LDS:InviteName(d.full or d.who) end)
+            end
+        end
+        p.empty:SetShown(#list == 0)
+
     elseif current == "members" then
         local p = pages.members
         local officer = LDS:CanModerate()
@@ -1667,7 +1768,7 @@ local function BuildCard()
     card.best = Text(card, "body", 10, "muted", true); card.best:SetPoint("TOPLEFT", 20, -226); card.best:SetWidth(410)
     card.recs = Text(card, "body", 10, "accent", true); card.recs:SetPoint("TOPLEFT", 20, -272); card.recs:SetWidth(410)
     -- Défi 1 contre 1
-    card.duelBtn = Button(card, "Défier", 80, 28, "accent", true); card.duelBtn:SetPoint("TOPRIGHT", -46, -10)
+    card.duelBtn = Button(card, "Duel", 80, 28, "accent", true); card.duelBtn:SetPoint("TOPRIGHT", -46, -10)
     local ch = CreateFrame("Frame", nil, card); ch:SetSize(450, 78); ch:SetPoint("TOP", card, "BOTTOM", 0, -6); ch:Hide()
     ch:EnableMouse(true)
     local chbg = Fill(ch, "BACKGROUND", "panel", true); chbg:SetAllPoints()
@@ -1691,7 +1792,7 @@ local function BuildCard()
         b:SetScript("OnClick", function() ch.dur = du.id; ch:Paint() end)
         b.key = du.id; ch.db[#ch.db + 1] = b; prev = b
     end
-    ch.send = Button(ch, "Envoyer le défi", 112, 24, "accent", true); ch.send:SetPoint("TOPLEFT", 326, -44)
+    ch.send = Button(ch, "Proposer le duel", 112, 24, "accent", true); ch.send:SetPoint("TOPLEFT", 326, -44)
     function ch:Paint()
         for _, b in ipairs(self.mb) do b.active = b.key == self.metric; b:Paint() end
         for _, b in ipairs(self.db) do b.active = b.key == self.dur; b:Paint() end
@@ -1716,7 +1817,16 @@ function LDS:ShowCard(full)
     local s = d.stats or {}
     local thisWeek = tonumber(s.week) == LDS:WeekId()
     card.name:SetText(colored(d.name, s.class))
-    card.meta:SetText(className(s.class) .. " niv. " .. (s.level or "?") .. ((s.title and s.title ~= "") and (" · " .. s.title) or ""))
+    local extra = {}
+    local _, ver = LDS:HasAddon(full)
+    if ver then extra[#extra + 1] = "addon " .. ver end
+    local disp = LDS.Short(LDS:DisplayName(full) or full)
+    local jd = LDS.JoinedDays and LDS:JoinedDays(disp)
+    if jd then extra[#extra + 1] = jd == 0 and "arrivé aujourd'hui" or ("arrivé il y a " .. jd .. " j") end
+    local par = LDS_DB.parrains and LDS_DB.parrains[disp]
+    if par then extra[#extra + 1] = "parrain : " .. par end
+    card.meta:SetText(className(s.class) .. " niv. " .. (s.level or "?") .. ((s.title and s.title ~= "") and (" · " .. s.title) or "")
+        .. (#extra > 0 and (" · " .. table.concat(extra, " · ")) or ""))
     for _, ln in ipairs(card.lines) do
         local wv = thisWeek and (tonumber(s[ln.key .. "W"]) or 0) or 0
         local tv = ln.key == "lvl" and (tonumber(s.level) or 0) or (tonumber(s[ln.key .. "T"]) or 0)
@@ -1737,7 +1847,7 @@ function LDS:ShowCard(full)
         if LDS:IsMe(du.to) then me, him = b, a end
         local first = (LDS:DisplayName(full) or full):match("^(%S+)") or full
         local m = LDS.DUEL_METRICS and select(2, pcall(function() for _, x in ipairs(LDS.DUEL_METRICS) do if x.key == du.key then return x end end end))
-        wins = "1ER AU TABLEAU D'HONNEUR : " .. d.wins .. " FOIS · DÉFI " .. Upper(m and m.name or "") .. " : TOI " .. Upper(LDS:FormatValue(du.key, me))
+        wins = "1ER AU TABLEAU D'HONNEUR : " .. d.wins .. " FOIS · DUEL " .. Upper(m and m.name or "") .. " : TOI " .. Upper(LDS:FormatValue(du.key, me))
             .. " · " .. Upper(first) .. " " .. Upper(LDS:FormatValue(du.key, him))
     end
     card.wins:SetText(wins)
@@ -1817,7 +1927,7 @@ function LDS:BuildUI()
     Border(frameBorder, "ink")
     local runner = AnimatedBorder(main)
 
-    local builders = { home = BuildHome, rank = BuildRank, events = BuildEvents, alerts = BuildAlerts, members = BuildMembers, look = BuildLook }
+    local builders = { home = BuildHome, rank = BuildRank, events = BuildEvents, dispo = BuildDispo, alerts = BuildAlerts, members = BuildMembers, look = BuildLook }
     for _, t in ipairs(TABS) do builders[t[1]](NewPage(t[1], t.dark)) end
     BuildGate(NewPage("gate"))
 
@@ -1905,14 +2015,14 @@ function LDS:BuildMinimap()
     end)
     b:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
     b:SetScript("OnClick", function(_, btn)
-        if btn == "RightButton" and LDS:IsMember() then LDS:SendAlert("") else LDS:Toggle() end
+        if btn == "RightButton" and LDS:IsMember() then LDS:ConfirmAlert() else LDS:Toggle() end
     end)
     b:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:AddLine("|c" .. LDS:AccentHex() .. "Lien du Sang|r")
         if LDS:IsMember() then
             GameTooltip:AddLine("Clic gauche : ouvrir", 1, 1, 1)
-            GameTooltip:AddLine("Clic droit : prévenir la guilde", 1, 1, 1)
+            GameTooltip:AddLine("Clic droit : prévenir la guilde (avec confirmation)", 1, 1, 1)
             GameTooltip:AddLine("Alertes : " .. (Alerts().enabled and "activées" or "désactivées"), .8, .8, .8)
         else
             GameTooltip:AddLine("Réservé aux membres de la guilde", 1, 1, 1)

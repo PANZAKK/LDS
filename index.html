@@ -518,7 +518,7 @@ function openPlayer(nom){
   dlg.innerHTML = `<button class="x" type="button" aria-label="Fermer">×</button>
     <p class="k">Fiche du joueur</p><h3 style="color:${cls(j.classe)[1]}">${esc(nom)}</h3>
     <p class="meta">${j.classe ? esc(cls(j.classe)[0]) + " " : ""}niv. ${esc(j.niveau ?? "?")} · ${esc(j.titre || "")}${j.prochain_titre ? ` · encore ${val("pts", j.prochain_titre.manque)} pour ${esc(j.prochain_titre.nom)}` : ""}</p>
-    ${(j.ancien || j.arrivee || j.version) ? `<p class="meta">${[j.ancien ? "Ancien membre" : "", j.arrivee ? `Arrivé(e) le ${fmt(j.arrivee,{day:"numeric",month:"long"})}` : "", j.version ? `addon ${esc(j.version)}` : ""].filter(Boolean).join(" · ")}</p>` : ""}
+    ${(j.ancien || j.arrivee || j.version) ? `<p class="meta">${[j.ancien ? "Ancien membre" : "", j.arrivee ? `Arrivé(e) le ${fmt(j.arrivee,{day:"numeric",month:"long"})}` : "", j.parrain ? `parrain : ${esc(j.parrain)}` : "", j.version ? `addon ${esc(j.version)}` : ""].filter(Boolean).join(" · ")}</p>` : ""}
     <p class="k">Au total</p><div class="tot">${tot}</div>
     ${chart}
     ${badges ? `<p class="k">Badges</p><div class="badges">${badges}</div>` : ""}
@@ -580,7 +580,8 @@ function members(){
     ${list.length > 15 ? `<button class="more" type="button" id="m-more">${showAllMembers ? "Réduire la liste" : `Voir les ${list.length} membres`}</button>` : ""}`;
   document.getElementById("m-more")?.addEventListener("click", () => { showAllMembers = !showAllMembers; members(); });
   const moves = [];
-  if ((x.arrivees || []).length) moves.push(`<b>Arrivées (30 jours)</b> : ${x.arrivees.map(a => `${esc(a.nom)} (${fmt(a.date,{day:"numeric",month:"short"})})`).join(", ")}`);
+  const par = Object.fromEntries(list.filter(m => m.parrain).map(m => [m.nom, m.parrain]));
+  if ((x.arrivees || []).length) moves.push(`<b>Arrivées (30 jours)</b> : ${x.arrivees.map(a => `${esc(a.nom)} (${fmt(a.date,{day:"numeric",month:"short"})}${par[a.nom] ? `, parrain ${esc(par[a.nom])}` : ""})`).join(", ")}`);
   if ((x.departs || []).length) moves.push(`<b>Départs (30 jours)</b> : ${x.departs.map(a => `${esc(a.nom)} (${fmt(a.date,{day:"numeric",month:"short"})})`).join(", ")}`);
   if ((x.anciens_membres || []).length) moves.push(`<b>Anciens membres encore au classement</b> : ${x.anciens_membres.map(n => `<span data-nom="${esc(n)}" style="cursor:pointer">${esc(n)}</span>`).join(", ")}`);
   document.getElementById("m-moves").innerHTML = moves.join("<br>");

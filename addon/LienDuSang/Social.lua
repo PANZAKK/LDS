@@ -174,6 +174,8 @@ LDS.BADGES = {
     { id = "increvable", name = "Increvable", desc = "Une semaine entière sans mourir (5 h de jeu au moins)" },
     { id = "champion",   name = "Champion",   desc = "1er du classement Général d'une semaine" },
     { id = "pilier",     name = "Pilier",     desc = "Sur un podium 4 semaines de suite" },
+    { id = "fidele",     name = "Fidèle",     desc = "4 semaines avec au moins 1 h de jeu" },
+    { id = "veteran",    name = "Vétéran",    desc = "12 semaines avec au moins 1 h de jeu" },
 }
 local BADGE = {}
 for _, b in ipairs(LDS.BADGES) do BADGE[b.id] = b end
@@ -184,10 +186,25 @@ local function award(k, full, name, id, wk)
     if not mine then mine = { full = full, n = name, got = {} }; LDS_DB.badges[k] = mine end
     if mine.got[id] then return end
     mine.got[id] = wk
-    -- Son propre badge : annoncé à la guilde (et sur Discord), une seule fois.
-    if LDS:IsMe(full) and LDS.Exploit and GetTime() >= LDS.notesFrom then
-        LDS:Exploit("badge", id, "obtient le badge « " .. BADGE[id].name .. " » (" .. BADGE[id].desc:lower() .. ") !")
+    -- Son propre badge : annoncé à la guilde (et sur Discord), une seule fois. Gagné juste après la connexion :
+    -- annoncé un peu plus tard (avant, ces badges-là n'étaient jamais annoncés).
+    if LDS:IsMe(full) and LDS.Exploit then
+        local text = "obtient le badge « " .. BADGE[id].name .. " » (" .. BADGE[id].desc:lower() .. ") !"
+        if GetTime() >= LDS.notesFrom then LDS:Exploit("badge", id, text)
+        else LDS.pendingBadges = LDS.pendingBadges or {}; table.insert(LDS.pendingBadges, { id = id, text = text }) end
     end
+end
+
+function LDS:FlushBadges()
+    if not LDS.pendingBadges or #LDS.pendingBadges == 0 then return end
+    if GetTime() < LDS.notesFrom then
+        local wait = LDS.notesFrom - GetTime()
+        return C_Timer.After((wait < 3600 and wait or 60) + 2, function() LDS:FlushBadges() end)
+    end
+    for i, b in ipairs(LDS.pendingBadges) do
+        C_Timer.After((i - 1) * 2, function() LDS:Exploit("badge", b.id, b.text) end)
+    end
+    LDS.pendingBadges = {}
 end
 
 local lastBadges = -math.huge
@@ -198,7 +215,7 @@ function LDS:UpdateBadges(force)
     local weeks = {}
     for wk in pairs(h) do if type(wk) == "number" then weeks[#weeks + 1] = wk end end
     table.sort(weeks)
-    local streak = {}
+    local streak, active = {}, {}
     for _, wk in ipairs(weeks) do
         local done = wk < cur
         local onPodium = {}
@@ -216,6 +233,11 @@ function LDS:UpdateBadges(force)
             if (tonumber(p.sec) or 0) >= 20 * 3600 then award(k, full, name, "marathon", wk) end
             if (tonumber(p.lvl) or 0) >= 5 then award(k, full, name, "fusee", wk) end
             if done and (tonumber(p.sec) or 0) >= 5 * 3600 and (tonumber(p.deaths) or 0) == 0 then award(k, full, name, "increvable", wk) end
+            if (tonumber(p.sec) or 0) >= 3600 then
+                active[k] = (active[k] or 0) + 1
+                if active[k] >= 4 then award(k, full, name, "fidele", wk) end
+                if active[k] >= 12 then award(k, full, name, "veteran", wk) end
+            end
         end
         if done then
             for k in pairs(onPodium) do
@@ -343,6 +365,29 @@ LDS.CHALLENGES = {
     { key = "lvl", target = 25 },
     { key = "sec", target = 100 * 3600 },
 }
+local GOAL_STEP = { pts = 50, hk = 10, lvl = 1, sec = 5 * 3600 }
+
+-- Cible du défi : le total de la guilde la semaine d'avant + 10 %, arrondie, jamais sous le minimum
+-- (même calcul que le site, scripts/sync_classement.py).
+function LDS:AutoTargetFor(key, wk)
+    wk = wk or LDS:WeekId()
+    local minimum = 0
+    for _, c in ipairs(LDS.CHALLENGES) do if c.key == key then minimum = c.target end end
+    local prev = 0
+    local w = Honor()[wk - 1]
+    if w then for _, p in pairs(w.players or {}) do prev = prev + (tonumber(p[key]) or 0) end end
+    local step = GOAL_STEP[key] or 1
+    return math.ceil(math.max(minimum, prev * 1.1) / step) * step
+end
+
+-- Part de chacun dans l'objectif de la semaine : 0 à 100.
+function LDS:GoalShare(full)
+    local key, _, sum = LDS:Goal()
+    local w = Honor()[LDS:WeekId()]
+    local p = w and w.players and w.players[LDS:Key(full)]
+    if not p or sum <= 0 then return 0 end
+    return math.floor(100 * (tonumber(p[key]) or 0) / sum + .5)
+end
 
 -- Objectif en cours : catégorie, but, progression (somme de la guilde cette semaine), atteint ?,
 -- et s'il s'agit du défi automatique.
@@ -350,7 +395,10 @@ function LDS:Goal()
     local wk = LDS:WeekId()
     local g = LDS_DB.goal
     local auto = not (g and g.wk == wk)
-    if auto then g = LDS.CHALLENGES[wk % #LDS.CHALLENGES + 1] end
+    if auto then
+        local c = LDS.CHALLENGES[wk % #LDS.CHALLENGES + 1]
+        g = { key = c.key, target = LDS:AutoTargetFor(c.key, wk) }
+    end
     local sum = 0
     local w = Honor()[wk]
     if w then for _, p in pairs(w.players) do sum = sum + (tonumber(p[g.key]) or 0) end end
@@ -595,7 +643,8 @@ local pendingInvites, sentInvites = {}, 0
 function LDS:CharName(who)
     if type(who) ~= "string" or who == "" or LDS:IsMe(who) then return nil end
     local a, b = who:match("^([^%-%s]+)%-([^%-%s]+)$")
-    if a and b:sub(1, 1):match("%u") then return a .. " " .. b end
+    -- Majuscule simple ou accentuée (É, À… : premier octet UTF-8 entre \195 et \197).
+    if a and (b:sub(1, 1):match("%u") or b:byte(1) and b:byte(1) >= 195 and b:byte(1) <= 197) then return a .. " " .. b end
     return who
 end
 
@@ -641,7 +690,7 @@ LDS.SafeRegister(grp, "GROUP_ROSTER_UPDATE")
 grp:SetScript("OnEvent", function() if #pendingInvites > 0 then C_Timer.After(.5, pumpInvites) end end)
 
 ------------------------------------------------------------------------
--- Défi 1 contre 1 : « le plus de victoires PvP ce soir », etc. Lancé depuis la fiche d'un joueur.
+-- Duel (défi 1 contre 1) : « le plus de victoires PvP ce soir », etc. Lancé depuis la fiche d'un joueur.
 ------------------------------------------------------------------------
 LDS.DUEL_METRICS = { { key = "hk", name = "PvP", what = "victoires PvP" }, { key = "sec", name = "Temps de jeu", what = "temps de jeu" },
                      { key = "lvl", name = "Leveling", what = "niveaux" }, { key = "pts", name = "Général", what = "points" } }
@@ -680,7 +729,7 @@ function LDS:ChallengeDuel(target, key, dur)
     local d = { id = id, from = LDS:MyDisplay(), to = target, key = key, ends = duelEnd(dur), base = { from = base }, state = "ask", asked = now() }
     duels()[id] = d
     LDS:Send("DUEL", id, d.from, d.to, d.key, d.ends, base)
-    LDS:Print("Défi envoyé à " .. target .. " : le plus de " .. m.what .. " jusqu'à " .. date("%d/%m %Hh%M", d.ends) .. ".")
+    LDS:Print("Duel proposé à " .. target .. " : le plus de " .. m.what .. " jusqu'à " .. date("%d/%m %Hh%M", d.ends) .. ".")
 end
 
 function LDS:AnswerDuel(id, ok)
@@ -690,7 +739,7 @@ function LDS:AnswerDuel(id, ok)
         local base = LDS:TotalOf(LDS:Me(), d.key)
         d.base.to, d.state = base or 0, "on"
         LDS:Send("DUELOK", id, base or 0)
-        LDS:Print("Défi accepté contre " .. d.from .. ". Bonne chance !")
+        LDS:Print("Duel accepté contre " .. d.from .. ". Bonne chance !")
     else
         d.state = "no"
         LDS:Send("DUELNO", id)
@@ -716,12 +765,12 @@ local function duelText(d, a, b)
     local m = metricOf(d.key)
     local fa, fb = LDS:FormatValue(d.key, a), LDS:FormatValue(d.key, b)
     if a == b then
-        local rest = "et " .. d.to .. " font égalité à leur défi « " .. m.name .. " » (" .. fa .. ")."
+        local rest = "et " .. d.to .. " font égalité à leur duel « " .. m.name .. " » (" .. fa .. ")."
         return d.from, rest, d.from .. " " .. rest
     end
     local w, l, fw, fl = d.from, d.to, fa, fb
     if b > a then w, l, fw, fl = d.to, d.from, fb, fa end
-    local rest = "remporte son défi « " .. m.name .. " » contre " .. l .. " (" .. fw .. " contre " .. fl .. ") !"
+    local rest = "remporte son duel « " .. m.name .. " » contre " .. l .. " (" .. fw .. " contre " .. fl .. ") !"
     return w, rest, w .. " " .. rest
 end
 
@@ -751,8 +800,8 @@ H.DUEL = function(sender, id, from, to, key, ends, base)
     duels()[id] = d
     if LDS:IsMe(to) then
         local m = metricOf(key)
-        local text = from .. " te défie : le plus de " .. m.what .. " jusqu'à " .. date("%d/%m %Hh%M", d.ends) .. "."
-        LDS:Print("|cffffd200" .. text .. "|r Réponds avec la fenêtre qui s'affiche ou /lds defi oui (ou non).")
+        local text = from .. " te propose un duel : le plus de " .. m.what .. " jusqu'à " .. date("%d/%m %Hh%M", d.ends) .. "."
+        LDS:Print("|cffffd200" .. text .. "|r Réponds avec la fenêtre qui s'affiche ou /lds duel oui (ou non).")
         LDS.lastDuelAsk = id
         if StaticPopupDialogs and StaticPopup_Show then
             StaticPopupDialogs["LDS_DUEL"] = StaticPopupDialogs["LDS_DUEL"] or {
@@ -769,14 +818,14 @@ H.DUELOK = function(sender, id, base)
     local d = duels()[id]
     if not d then return end
     d.base.to, d.state = tonumber(base) or 0, "on"
-    if LDS:IsMe(d.from) then LDS:Print("|cffffd200" .. d.to .. " accepte ton défi. Que le meilleur gagne !|r") end
+    if LDS:IsMe(d.from) then LDS:Print("|cffffd200" .. d.to .. " accepte ton duel. Que le meilleur gagne !|r") end
 end
 
 H.DUELNO = function(sender, id)
     local d = duels()[id]
     if not d then return end
     d.state = "no"
-    if LDS:IsMe(d.from) then LDS:Print(d.to .. " refuse ton défi.") end
+    if LDS:IsMe(d.from) then LDS:Print(d.to .. " refuse ton duel.") end
 end
 
 H.DUELEND = function(sender, id, a, b)
@@ -802,11 +851,11 @@ function LDS:DuelCommand(rest)
     if rest == "oui" or rest == "accepter" then return LDS:AnswerDuel(LDS.lastDuelAsk, true) end
     if rest == "non" or rest == "refuser" then return LDS:AnswerDuel(LDS.lastDuelAsk, false) end
     local list = LDS:ActiveDuels()
-    if #list == 0 then return LDS:Print("Aucun défi en cours. Pour défier quelqu'un : clique sur son nom au classement, puis « Défier ».") end
+    if #list == 0 then return LDS:Print("Aucun duel en cours. Pour proposer un duel : clique sur un nom au classement, puis « Duel ».") end
     for _, d in ipairs(list) do
         local a, b = LDS:DuelScore(d)
         local m = metricOf(d.key)
-        LDS:Print("Défi " .. m.name .. " : " .. d.from .. " " .. LDS:FormatValue(d.key, a) .. " · " .. d.to .. " " .. LDS:FormatValue(d.key, b)
+        LDS:Print("Duel " .. m.name .. " : " .. d.from .. " " .. LDS:FormatValue(d.key, a) .. " · " .. d.to .. " " .. LDS:FormatValue(d.key, b)
             .. " · fin " .. date("%d/%m %Hh%M", d.ends))
     end
 end
@@ -837,6 +886,8 @@ function LDS:OnSystemMessage(msg)
     local name = msg:match(pat)
     if not name or LDS:IsMe(name) then return end
     name = name:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|H.-|h", ""):gsub("|h", "")
+    LDS_DB.joined = LDS_DB.joined or {}
+    if not LDS_DB.joined[name] or now() - LDS_DB.joined[name] > 86400 then LDS_DB.joined[name] = now() end
     if not (LDS:IsGuildMaster() and LDS_DB.settings.alerts.welcome ~= false) then return end
     LDS_DB.welcomed = LDS_DB.welcomed or {}
     local k = LDS:Key(name)
@@ -844,8 +895,10 @@ function LDS:OnSystemMessage(msg)
     LDS_DB.welcomed[k] = now()
     C_Timer.After(4, function()
         local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
-        if send and pcall(send, LDS.WELCOME, "WHISPER", nil, name) then
-            LDS:Print("Message de bienvenue envoyé en privé à " .. name .. ".")
+        local text, parrain = LDS.WELCOME
+        if LDS.WelcomeText then text, parrain = LDS:WelcomeText(name) end
+        if send and pcall(send, text, "WHISPER", nil, name) then
+            LDS:Print("Message de bienvenue envoyé en privé à " .. name .. "." .. (parrain and (" Parrain proposé : " .. parrain .. ".") or ""))
         end
     end)
 end
@@ -865,6 +918,8 @@ f:SetScript("OnEvent", function()
     C_Timer.After(45, function() if IsInGuild() and LDS:IsMember() then LDS:ShowRecap() end end)
     -- Nouvelle version : annonce dans le chat de guilde (officiers), une fois la guilde chargée.
     C_Timer.After(40, function() LDS:AnnounceVersion() end)
+    -- Badges gagnés pendant la connexion : annoncés une fois les notifications ouvertes.
+    C_Timer.After(70, function() LDS:FlushBadges() end)
     -- Rappels de sortie et fin des défis.
     C_Timer.NewTicker(30, function() LDS:CheckReminders(); LDS:CheckDuels() end)
     -- Mini-barre (le temps de jeu et l'objectif bougent : mise à jour chaque minute en plus des changements).

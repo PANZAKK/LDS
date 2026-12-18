@@ -296,6 +296,7 @@ def player_pages(data, db, when, players=None):
             "classe": r.get("classe", ""), "niveau": r.get("niveau"), "titre": r.get("titre", ""),
             "prochain_titre": next_title(tot.get("pts") or 0) if r else None,
             "version": r.get("version", ""), "arrivee": B.iso(joined[nom]) if joined.get(nom) else None,
+            "parrain": (db.get("parrains") or {}).get(nom),
             "ancien": bool(roster) and nom not in roster,
             "total": {k: tot.get(k) for k in BOARD_KEYS},
             "semaines": [dict(debut=week_dates(wk)[0], **weeks[wk]) for wk in sorted(weeks)],
@@ -325,7 +326,8 @@ def members_list(data, db, players, when):
                     "niveau": m.get("level") or 0, "rang": m.get("rank") or "", "rang_n": m.get("rankIndex") or 0,
                     "en_ligne": bool(m.get("online")), "absent_h": m.get("away"),
                     "addon": p is not None, "version": (p or {}).get("version") or "",
-                    "arrivee": B.iso(joined[m["name"]]) if joined.get(m["name"]) else None})
+                    "arrivee": B.iso(joined[m["name"]]) if joined.get(m["name"]) else None,
+                    "parrain": (db.get("parrains") or {}).get(m["name"])})
     out.sort(key=lambda m: (m["rang_n"], -m["niveau"], m["nom"]))
     data["membres_liste"] = out
     data["membres_liste_date"] = B.iso(roster.get("t")) if roster.get("t") else None
