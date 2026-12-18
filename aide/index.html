@@ -179,7 +179,8 @@
     <p class="sub">À taper dans le chat du jeu. <code>/liendusang</code> marche aussi à la place de <code>/lds</code>.</p>
     <dl class="cmds">
       <dt><code>/lds</code></dt><dd>Ouvre ou ferme la fenêtre de l'addon.</dd>
-      <dt><code>/lds aide [note]</code></dt><dd>Appelle la guilde à l'aide là où tu es. La note est facultative.</dd>
+      <dt><code>/lds alerte [note]</code></dt><dd>Appelle la guilde à l'aide là où tu es (aussi <code>/lds sos</code>). La note est facultative.</dd>
+      <dt><code>/lds aide</code></dt><dd>Affiche la liste des commandes dans le chat (n'alerte personne).</dd>
       <dt><code>/lds msg [texte]</code></dt><dd>Envoie un message dans le chat de guilde, transmis aussi au Discord.</dd>
       <dt><code>/lds classement</code></dt><dd>Ouvre directement le classement.</dd>
       <dt><code>/lds honneur</code></dt><dd>Ouvre le tableau d'honneur et réaffiche le bilan de la semaine passée.</dd>
@@ -196,8 +197,7 @@
       <dt><code>/lds debug</code></dt><dd>Affiche des infos de diagnostic.</dd>
       <dt><code>/lds ?</code></dt><dd>Rappelle la liste des commandes dans le chat.</dd>
     </dl>
-    <p class="warn"><b>Attention :</b> <code>/lds aide</code> n'ouvre pas cette page. Il envoie un appel aux armes à toute la guilde connectée.</p>
-    <p style="margin:14px 0 0">Bouton sur la minicarte : <b>clic gauche</b> pour ouvrir la fenêtre, <b>clic droit</b> pour prévenir la guilde.</p>
+    <p style="margin:14px 0 0">Bouton sur la minicarte : <b>clic gauche</b> pour ouvrir la fenêtre, <b>clic droit</b> pour prévenir la guilde (une fenêtre demande de confirmer).</p>
   </section>
 
   <section id="onglets">
@@ -272,8 +272,8 @@
         <h3>Prévenir la guilde</h3>
         <ul>
           <li>Onglet <b>Alertes</b>, bouton <b>Prévenir la guilde</b>, avec une note si tu veux (« 3 voleurs »…).</li>
-          <li>Ou <code>/lds aide [note]</code> dans le chat.</li>
-          <li>Ou clic droit sur le bouton de la minicarte.</li>
+          <li>Ou <code>/lds alerte [note]</code> dans le chat.</li>
+          <li>Ou clic droit sur le bouton de la minicarte, puis « Prévenir la guilde ».</li>
         </ul>
       </div>
       <div class="card">

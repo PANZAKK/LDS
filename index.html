@@ -9,6 +9,9 @@
 <meta property="og:description" content="PvP sauvage, PvE, classements de la semaine. Recrutement ouvert.">
 <meta property="og:image" content="https://panzakk.github.io/LDS/assets/embleme-rouge.png">
 <link rel="icon" href="assets/favicon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#C8102E">
+<link rel="apple-touch-icon" href="assets/icone-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=New+Rocker&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap">
@@ -201,6 +204,33 @@ footer{background:var(--nuit);color:#8f8580;border-top:1px solid #2a0a10;padding
 footer .in{max-width:1200px;margin:0 auto;display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;font-size:13px}
 footer a{color:#cfc4c2}
 
+.stale{margin:0 0 18px;padding:12px 16px;border-left:4px solid var(--sang);background:rgba(200,16,46,.08);font-size:14px}
+.more{margin:14px 0 0;background:none;border:1px solid rgba(18,18,18,.35);padding:10px 16px;font:inherit;font-size:14px;cursor:pointer}
+.more:hover{border-color:var(--sang);color:var(--sang)}
+.gparts{margin:8px 0 0;font-size:13px;color:var(--gris)}
+.hon-extra{margin:14px 0 0;font-size:13px;color:var(--gris);line-height:1.7}
+.hon-extra b{color:var(--encre);font-weight:600}
+.menu-btn{display:none;margin-left:auto;background:none;border:1px solid rgba(18,18,18,.35);min-height:42px;padding:0 14px;font:inherit;font-size:14px;cursor:pointer}
+.mem{width:100%;border-collapse:collapse;font-size:14px;margin-top:18px}
+.mem th{text-align:left;font:600 11px/1.2 "Space Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--gris);padding:8px 10px;border-bottom:1px solid rgba(18,18,18,.25)}
+.mem td{padding:9px 10px;border-bottom:1px solid rgba(18,18,18,.1);vertical-align:top}
+.mem td.n b{cursor:pointer;font-weight:600}
+.mem .ok{color:#2f7d32;font-weight:600}.mem .no{color:var(--gris)}.mem .old{color:#b26a00;font-weight:600}
+.mem .on{display:inline-block;width:8px;height:8px;border-radius:50%;background:#2f9e44;margin-right:6px}
+.mem-meta{display:flex;flex-wrap:wrap;gap:8px 28px;margin:14px 0 0;font-size:14px}
+.mem-meta b{font-weight:600}
+.mem-moves{margin:18px 0 0;font-size:14px;line-height:1.7;color:var(--gris)}
+.mem-moves b{color:var(--encre);font-weight:600}
+.subcal{display:inline-block;margin:0 0 6px;font-size:14px;color:var(--sang);font-weight:600}
+@media (max-width:640px){.mem .h-sm{display:none}.mem td,.mem th{padding:8px 6px}}
+#membres{background:var(--nuit);color:var(--papier)}
+#membres .kicker{color:#b58d92}
+#membres .mem th{color:#b58d92;border-color:rgba(255,255,255,.22)}
+#membres .mem td{border-color:rgba(255,255,255,.08)}
+#membres .ok{color:#7fd383}#membres .no{color:#8f8580}#membres .old{color:#f0a04b}
+#membres .mem-moves{color:#a99}#membres .mem-moves b,#membres .mem-meta b{color:var(--papier)}
+#membres .more,#classement .more{color:var(--papier);border-color:rgba(255,255,255,.3)}
+#membres .more:hover,#classement .more:hover{border-color:var(--sang);color:#fff}
 .reveal{opacity:0;transform:translateY(16px);transition:opacity .6s ease,transform .6s ease}
 .reveal.on{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
@@ -212,6 +242,10 @@ footer a{color:#cfc4c2}
 }
 @media (max-width:640px){
   header nav{display:none}
+  .menu-btn{display:block}
+  header .in{flex-wrap:wrap;gap:12px}
+  header.open nav{display:flex;flex-direction:column;gap:0;width:100%;order:5;padding:6px 0 10px}
+  header.open nav a{padding:12px 0;border-bottom:1px solid rgba(18,18,18,.12)}
   .stats .in{grid-template-columns:minmax(0,1fr)}
   .stat{border-left:0;border-top:1px solid rgba(255,255,255,.28);padding:18px 20px;display:flex;align-items:baseline;gap:14px}
   .stat:first-child{border-top:0}
@@ -230,8 +264,9 @@ footer a{color:#cfc4c2}
 <header>
   <div class="in">
     <a class="brand" href="#top" aria-label="Lien du Sang, accueil"><img src="assets/embleme-rouge.png" alt=""><b>LDS</b></a>
-    <nav aria-label="Sections">
-      <a href="#classement">Classement</a><a href="#activite">Activité</a><a href="#guilde">La guilde</a><a href="#regles">Règles</a><a href="telecharger/">Addon</a><a href="aide/">Aide</a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+    <nav aria-label="Sections" id="nav">
+      <a href="#classement">Classement</a><a href="#activite">Activité</a><a href="#membres">Membres</a><a href="#guilde">La guilde</a><a href="#regles">Règles</a><a href="telecharger/">Addon</a><a href="aide/">Aide</a>
     </nav>
     <a class="btn btn-red" href="https://discord.gg/GhUZHfQtsp">Discord</a>
   </div>
@@ -261,7 +296,7 @@ footer a{color:#cfc4c2}
 <div class="stats" aria-live="polite">
   <div class="in">
     <div class="stat"><b id="s-membres">–</b><span>membres</span></div>
-    <div class="stat"><b id="s-classes">–</b><span>classés cette semaine</span></div>
+    <div class="stat"><b id="s-classes">–</b><span>actifs cette semaine</span></div>
     <div class="stat"><b id="s-sorties">–</b><span>sorties prévues</span></div>
   </div>
 </div>
@@ -280,6 +315,7 @@ footer a{color:#cfc4c2}
         <button type="button" data-period="honneur" aria-pressed="false">Honneur</button>
       </div>
     </div>
+    <p class="stale" id="c-stale" role="status" hidden></p>
     <div class="goal" id="c-goal" hidden></div>
     <div class="cats" role="group" aria-label="Catégorie">
       <button type="button" data-key="pts" aria-pressed="true">Général</button>
@@ -309,7 +345,8 @@ footer a{color:#cfc4c2}
     </div>
     <div class="reveal">
       <p class="kicker">Inscription en jeu : /lds, onglet Sorties</p>
-      <h2 class="disp h2">Prochaines sorties</h2>
+      <h2 class="disp h2" id="sorties-titre">Prochaines sorties</h2>
+      <a class="subcal" href="webcal://panzakk.github.io/LDS/data/sorties.ics" title="Ton agenda (téléphone, Outlook, Google Agenda) affichera toutes les sorties de la guilde et se mettra à jour tout seul">S'abonner à l'agenda des sorties</a>
       <ul class="feed" id="sorties"></ul>
     </div>
   </div>
@@ -317,6 +354,17 @@ footer a{color:#cfc4c2}
     <p class="kicker">Membres avec l'addon qui ont joué, semaine après semaine</p>
     <h2 class="disp h2">Activité de la guilde</h2>
     <div id="activite-chart"></div>
+  </div>
+</section>
+
+<!-- MEMBRES -->
+<section id="membres" class="band">
+  <div class="wrap reveal">
+    <p class="kicker" id="m-kicker">Liste de la guilde</p>
+    <h2 class="disp h2">Membres</h2>
+    <div class="mem-meta" id="m-meta"></div>
+    <div id="m-body"></div>
+    <div class="mem-moves" id="m-moves"></div>
   </div>
 </section>
 
@@ -341,7 +389,7 @@ footer a{color:#cfc4c2}
       <p style="margin:0;color:#c8bebc">Alertes PvP, sorties, classements et messages vers Discord, dans une seule fenêtre en jeu.</p>
       <div class="cmd">
         <code>/lds</code><span>ouvre la fenêtre</span>
-        <code>/lds aide</code><span>prévient la guilde que tu es attaqué</span>
+        <code>/lds alerte</code><span>prévient la guilde que tu es attaqué</span>
         <code>/lds msg</code><span>message en guilde et sur Discord</span>
         <code>/lds classement</code><span>classements de la semaine</span>
       </div>
@@ -401,7 +449,7 @@ const DESC = {
   deaths:"Nombre de morts, en PvP comme en PvE."
 };
 const UNIT = {pts:"pts", lvl:"niv.", hk:"VH", sec:"", deaths:""};
-let DATA = null, key = "pts", period = "semaine";
+let DATA = null, key = "pts", period = "semaine", showAll = false, showAllMembers = false;
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const val = (k, v) => k === "sec" ? `${((v||0)/3600).toFixed(1).replace(".", ",")} h` : `${Number(v||0).toLocaleString("fr-FR")}${UNIT[k] ? " " + UNIT[k] : ""}`;
@@ -419,8 +467,9 @@ function goal(){
   const pct = Math.max(2, Math.min(100, Math.round((g.progression||0) / Math.max(1, g.cible) * 100)));
   el.hidden = false;
   el.className = "goal" + (g.atteint ? " done" : "");
+  const parts = (g.contributions || []).slice(0, 5).map(c => `${esc(c.nom)} ${c.part} %`).join(" · ");
   el.innerHTML = `<div class="gk"><span>${g.defi ? "Défi de la semaine" : "Objectif de la guilde cette semaine"} · ${esc(g.libelle)}${g.atteint ? (g.defi ? " · réussi !" : " · atteint !") : ""}</span><b>${txt(g.progression)} / ${txt(g.cible)}</b></div>
-    <span class="bar"><i style="width:${pct}%"></i></span>`;
+    <span class="bar"><i style="width:${pct}%"></i></span>${parts ? `<p class="gparts">Parts de chacun : ${parts}</p>` : ""}`;
 }
 
 function honor(body){
@@ -433,12 +482,18 @@ function honor(body){
       const r = rec[k];
       return r ? `<td title="Record de la guilde, semaine du ${esc(day(r.debut))}"><b data-nom="${esc(r.nom)}" style="color:${cls(r.classe)[1]}">${esc(r.nom)}</b><small>${val(k, r.valeur)} · ${day(r.debut)}</small></td>` : `<td><small>–</small></td>`;
     }).join("")}</tr>` : "";
-  const rows = weeks.map(w => `<tr><td class="w">${day(w.debut)} → ${day(w.fin)}${w.en_cours ? "<small>EN COURS</small>" : ""}</td>${keys.map(k => {
+  const rows = weeks.map(w => `<tr><td class="w">${day(w.debut)} → ${day(w.fin)}${w.en_cours ? "<small>EN COURS</small>" : ""}${w.peu_de_joueurs ? `<small title="Seulement ${w.joueurs_suivis} joueur(s) suivi(s) par l'addon cette semaine-là">PEU DE JOUEURS SUIVIS</small>` : ""}</td>${keys.map(k => {
       const p = w.podiums?.[k] || [], top = p[0];
       const tip = p.map((e, i) => `${["1er","2e","3e"][i]} ${e.nom} (${val(k, e.valeur)})`).join(" · ");
       return top ? `<td title="${esc(tip)}"><b data-nom="${esc(top.nom)}" style="color:${cls(top.classe)[1]}">${esc(top.nom)}</b><small>${val(k, top.valeur)}</small></td>` : `<td><small>–</small></td>`;
     }).join("")}</tr>`).join("");
-  body.innerHTML = `<div class="honor"><table class="hon">${head}${recRow}${rows}</table></div>`;
+  const extra = weeks.filter(w => !w.en_cours && ((w.progression || []).length || (w.recrues || []).length)).slice(0, 4).map(w => {
+      const bits = [];
+      if ((w.progression || []).length) bits.push(`meilleure progression <b data-nom="${esc(w.progression[0].nom)}">${esc(w.progression[0].nom)}</b> (+${val("pts", w.progression[0].valeur)} sur sa moyenne)`);
+      if ((w.recrues || []).length) bits.push(`meilleure recrue <b data-nom="${esc(w.recrues[0].nom)}">${esc(w.recrues[0].nom)}</b> (${val("pts", w.recrues[0].valeur)})`);
+      return `Semaine du ${day(w.debut)} : ${bits.join(", ")}.`;
+    }).join("<br>");
+  body.innerHTML = `<div class="honor"><table class="hon">${head}${recRow}${rows}</table></div>${extra ? `<p class="hon-extra">${extra}</p>` : ""}`;
 }
 
 function openPlayer(nom){
@@ -462,7 +517,8 @@ function openPlayer(nom){
   const badges = (j.badges || []).map(b => `<span title="${esc(b.desc)}">${esc(b.nom)}</span>`).join("");
   dlg.innerHTML = `<button class="x" type="button" aria-label="Fermer">×</button>
     <p class="k">Fiche du joueur</p><h3 style="color:${cls(j.classe)[1]}">${esc(nom)}</h3>
-    <p class="meta">${esc(cls(j.classe)[0])} niv. ${esc(j.niveau ?? "?")} · ${esc(j.titre || "")}</p>
+    <p class="meta">${j.classe ? esc(cls(j.classe)[0]) + " " : ""}niv. ${esc(j.niveau ?? "?")} · ${esc(j.titre || "")}${j.prochain_titre ? ` · encore ${val("pts", j.prochain_titre.manque)} pour ${esc(j.prochain_titre.nom)}` : ""}</p>
+    ${(j.ancien || j.arrivee || j.version) ? `<p class="meta">${[j.ancien ? "Ancien membre" : "", j.arrivee ? `Arrivé(e) le ${fmt(j.arrivee,{day:"numeric",month:"long"})}` : "", j.version ? `addon ${esc(j.version)}` : ""].filter(Boolean).join(" · ")}</p>` : ""}
     <p class="k">Au total</p><div class="tot">${tot}</div>
     ${chart}
     ${badges ? `<p class="k">Badges</p><div class="badges">${badges}</div>` : ""}
@@ -492,12 +548,49 @@ function board(){
       <div class="nm" data-nom="${esc(r.nom)}" style="color:${cls(r.classe)[1]}">${esc(r.nom)}</div>
       <div class="meta">${esc(cls(r.classe)[0])} niv. ${esc(r.niveau)} · ${esc(r.titre)}</div>
       <div class="vl">${val(key, r.valeur)}</div></div>`).join("");
-  const rows = list.map((r, i) => `<li>
+  const shown = showAll ? list : list.slice(0, 10);
+  const rows = shown.map((r, i) => `<li>
       <span class="r">${String(i+1).padStart(2,"0")}</span>
       <span class="n"><span data-nom="${esc(r.nom)}" style="color:${cls(r.classe)[1]}">${esc(r.nom)}</span><small>${esc(cls(r.classe)[0])} niv. ${esc(r.niveau)}</small><span class="ttl">${esc(r.titre)}</span></span>
       <span class="b"><span class="bar"><i style="width:${Math.max(3, Math.round((r.valeur||0) / max * 100))}%"></i></span></span>
       <span class="v">${val(key, r.valeur)}</span></li>`).join("");
-  body.innerHTML = `<div class="podium">${pod}</div><ol class="rows">${rows}</ol>`;
+  const more = list.length > 10 ? `<button class="more" type="button" id="c-more">${showAll ? "Voir seulement les 10 premiers" : `Voir tout le classement (${list.length})`}</button>` : "";
+  body.innerHTML = `<div class="podium">${pod}</div><ol class="rows">${rows}</ol>${more}`;
+  document.getElementById("c-more")?.addEventListener("click", () => { showAll = !showAll; board(); });
+}
+
+function members(){
+  const x = DATA || {}, list = x.membres_liste || [];
+  const body = document.getElementById("m-body");
+  if (!list.length) { document.getElementById("membres").hidden = true; return; }
+  document.getElementById("membres").hidden = false;
+  const withAddon = list.filter(m => m.addon).length;
+  const latest = Object.keys(x.versions || {}).filter(v => v !== "?").sort((a, b) => b.localeCompare(a, undefined, {numeric:true}))[0];
+  const late = list.filter(m => m.addon && m.version && latest && m.version !== latest).length;
+  document.getElementById("m-kicker").textContent = x.membres_liste_date ? `Liste de la guilde au ${fmt(x.membres_liste_date,{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"})}` : "Liste de la guilde";
+  document.getElementById("m-meta").innerHTML = `<span><b>${list.length}</b> membres</span><span><b>${withAddon}</b> avec l'addon LDS</span>${latest ? `<span><b>${withAddon - late}</b> à jour (${esc(latest)})${late ? `, <b>${late}</b> à mettre à jour` : ""}</span>` : ""}`;
+  const away = h => h == null ? "" : h < 24 ? `il y a ${Math.max(1, h)} h` : `il y a ${Math.round(h / 24)} j`;
+  const shown = showAllMembers ? list : list.slice(0, 15);
+  const rows = shown.map(m => `<tr>
+      <td class="n">${m.en_ligne ? `<span class="on" title="En ligne"></span>` : ""}${x.joueurs?.[m.nom] ? `<b data-nom="${esc(m.nom)}" style="color:${cls(m.classe)[1]}">${esc(m.nom)}</b>` : `<span style="color:${cls(m.classe)[1]};font-weight:600">${esc(m.nom)}</span>`}</td>
+      <td>${esc(m.niveau)}</td><td class="h-sm">${esc(m.classe_nom || cls(m.classe)[0])}</td><td>${esc(m.rang)}</td>
+      <td>${m.addon ? (m.version && latest && m.version !== latest ? `<span class="old" title="Une version plus récente existe">${esc(m.version)}</span>` : `<span class="ok">${esc(m.version || "oui")}</span>`) : `<span class="no">non</span>`}</td>
+      <td class="h-sm">${m.en_ligne ? "en ligne" : esc(away(m.absent_h))}</td></tr>`).join("");
+  body.innerHTML = `<div style="overflow-x:auto"><table class="mem"><tr><th>Nom</th><th>Niv.</th><th class="h-sm">Classe</th><th>Rang</th><th>Addon</th><th class="h-sm">Vu</th></tr>${rows}</table></div>
+    ${list.length > 15 ? `<button class="more" type="button" id="m-more">${showAllMembers ? "Réduire la liste" : `Voir les ${list.length} membres`}</button>` : ""}`;
+  document.getElementById("m-more")?.addEventListener("click", () => { showAllMembers = !showAllMembers; members(); });
+  const moves = [];
+  if ((x.arrivees || []).length) moves.push(`<b>Arrivées (30 jours)</b> : ${x.arrivees.map(a => `${esc(a.nom)} (${fmt(a.date,{day:"numeric",month:"short"})})`).join(", ")}`);
+  if ((x.departs || []).length) moves.push(`<b>Départs (30 jours)</b> : ${x.departs.map(a => `${esc(a.nom)} (${fmt(a.date,{day:"numeric",month:"short"})})`).join(", ")}`);
+  if ((x.anciens_membres || []).length) moves.push(`<b>Anciens membres encore au classement</b> : ${x.anciens_membres.map(n => `<span data-nom="${esc(n)}" style="cursor:pointer">${esc(n)}</span>`).join(", ")}`);
+  document.getElementById("m-moves").innerHTML = moves.join("<br>");
+}
+
+function freshness(){
+  const el = document.getElementById("c-stale"), t = DATA?.mis_a_jour ? new Date(DATA.mis_a_jour) : null;
+  const h = t ? (Date.now() - t.getTime()) / 3600000 : 0;
+  el.hidden = !(t && h > 30);
+  if (!el.hidden) el.textContent = `Ces chiffres viennent de la sauvegarde du jeu du ${fmt(DATA.mis_a_jour,{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"})}, il y a ${Math.round(h / 24) || 1} jour(s). Ils seront mis à jour à la prochaine synchronisation (une fois par jour).`;
 }
 
 // Ajout à l'agenda : heure de Paris, durée 2 h.
@@ -542,7 +635,7 @@ function activity(){
 function rest(){
   const x = DATA || {};
   document.getElementById("s-membres").textContent = x.membres || "–";
-  document.getElementById("s-classes").textContent = x.joueurs_classes ?? "–";
+  document.getElementById("s-classes").textContent = x.actifs_semaine ?? x.joueurs_classes ?? "–";
   document.getElementById("s-sorties").textContent = (x.sorties || []).length;
   if (x.semaine?.debut) document.getElementById("c-semaine").textContent =
     `Semaine du ${fmt(x.semaine.debut,{day:"numeric",month:"long"})} au ${fmt(x.semaine.fin,{day:"numeric",month:"long"})}`;
@@ -572,8 +665,11 @@ document.querySelectorAll(".reveal").forEach(el => io.observe(el));
 async function load(){
   try { DATA = await (await fetch("data/classement.json?t=" + Date.now(), {cache:"no-store"})).json(); }
   catch (e) { DATA = null; }
-  board(); rest(); goal(); activity();
+  board(); rest(); goal(); activity(); members(); freshness();
 }
+const hdr = document.querySelector("header"), mb = document.querySelector(".menu-btn");
+mb?.addEventListener("click", () => { const open = hdr.classList.toggle("open"); mb.setAttribute("aria-expanded", open); });
+document.querySelectorAll("#nav a").forEach(a => a.addEventListener("click", () => { hdr.classList.remove("open"); mb?.setAttribute("aria-expanded", "false"); }));
 load();
 setInterval(load, 5 * 60 * 1000);
 }

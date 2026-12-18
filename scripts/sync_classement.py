@@ -8,6 +8,7 @@ Réutilise la lecture du pont (pont/lds_bridge.py) et fusionne en plus les doubl
 de nom propres à WoW Forever (« Esrash » / « Esrash Aktar »).
 """
 import json
+import math
 import os
 import sys
 import time
@@ -88,9 +89,33 @@ def clean_exploits(data, db):
 WEEK, MONDAY = 604800, 345600
 BOARD_KEYS = ["pts", "lvl", "hk", "sec", "deaths"]
 GOAL_DEFAULT = {"key": "pts", "target": 2000}
-# Défi automatique de la semaine (même rotation que l'addon : LDS.CHALLENGES).
+# Défi automatique de la semaine (même rotation et même calcul que l'addon : LDS.CHALLENGES, LDS:AutoTarget).
+# Cible : le total de la guilde la semaine d'avant + 10 %, arrondi, jamais sous le minimum.
 CHALLENGES = [{"key": "pts", "target": 2000}, {"key": "hk", "target": 250}, {"key": "lvl", "target": 25}, {"key": "sec", "target": 100 * 3600}]
+GOAL_STEP = {"pts": 50, "hk": 10, "lvl": 1, "sec": 5 * 3600}
 GOAL_LABELS = {"pts": "Général", "lvl": "Leveling", "hk": "PvP", "sec": "Temps de jeu"}
+TITLES = [(0, "Recrue de sang"), (500, "Lame"), (1500, "Croc"), (4000, "Écorcheur"), (10000, "Champion du Sang")]
+
+
+def week_of(when):
+    return int((when - MONDAY) // WEEK)
+
+
+def honor_week(honor, wk):
+    w = honor.get(wk) or honor.get(str(wk)) or {}
+    return [p for p in ((w.get("players") or {}).values() if isinstance(w, dict) else []) if isinstance(p, dict)]
+
+
+def auto_target(k, prev_total, minimum):
+    step = GOAL_STEP[k]
+    return int(math.ceil(max(minimum, (prev_total or 0) * 1.1) / step) * step)
+
+
+def next_title(points):
+    for p, name in TITLES:
+        if points < p:
+            return {"nom": name, "manque": p - points}
+    return None
 
 
 def week_dates(wk):
@@ -119,7 +144,27 @@ def honor_and_goal(data, db, when):
                            "classe": p.get("c") or "", "valeur": p.get(k) or 0} for p in ranked]
         if any(podiums.values()):
             debut, fin = week_dates(wk)
-            weeks.append({"semaine": wk, "debut": debut, "fin": fin, "en_cours": wk == cur, "podiums": podiums})
+            suivis = sum(1 for p in players if any((p.get(k) or 0) > 0 for k in BOARD_KEYS))
+            nom = lambda p: self_names.get(key(p.get("full") or ""), p.get("n") or B.short(p.get("full") or "?"))
+            # Meilleure progression : points de la semaine comparés à sa propre moyenne des 4 semaines d'avant (2 semaines au moins).
+            prog = []
+            for p in players:
+                before = [q.get("pts") or 0 for w2 in range(wk - 4, wk) for q in honor_week(honor, w2) if q.get("full") == p.get("full")]
+                before = [v for v in before if v > 0]
+                if len(before) >= 2 and (p.get("pts") or 0) > 0:
+                    gain = (p.get("pts") or 0) - sum(before) / len(before)
+                    if gain > 0:
+                        prog.append({"nom": nom(p), "classe": p.get("c") or "", "valeur": int(round(gain))})
+            prog.sort(key=lambda x: (-x["valeur"], x["nom"]))
+            # Recrues : arrivés dans la guilde depuis moins de 4 semaines (date d'arrivée notée par l'addon, 1.8.0 et plus).
+            joined = db.get("joined") or {}
+            start = MONDAY + wk * WEEK
+            rec = [p for p in players if (p.get("pts") or 0) > 0 and start - 21 * 86400 <= (joined.get(nom(p)) or 0) < start + WEEK]
+            rec.sort(key=lambda p: (-(p.get("pts") or 0), nom(p)))
+            weeks.append({"semaine": wk, "debut": debut, "fin": fin, "en_cours": wk == cur, "podiums": podiums,
+                          "joueurs_suivis": suivis, "peu_de_joueurs": suivis < 3,
+                          "progression": prog[:3],
+                          "recrues": [{"nom": nom(p), "classe": p.get("c") or "", "valeur": p.get("pts") or 0} for p in rec[:3]]})
     weeks.sort(key=lambda x: -x["semaine"])
     data["honneur"] = weeks
     # Activité de la guilde semaine après semaine (membres qui ont joué, heures, victoires)
@@ -164,23 +209,29 @@ def honor_and_goal(data, db, when):
     g = db.get("goal") or {}
     auto = not (isinstance(g, dict) and g.get("wk") == cur and g.get("key") in GOAL_LABELS)
     if auto:
-        g = CHALLENGES[cur % len(CHALLENGES)]
-    total = 0
-    w = honor.get(cur) or honor.get(str(cur)) or {}
-    for p in (w.get("players") or {}).values():
-        if isinstance(p, dict):
-            total += p.get(g["key"]) or 0
+        c = CHALLENGES[cur % len(CHALLENGES)]
+        prev = sum(p.get(c["key"]) or 0 for p in honor_week(honor, cur - 1))
+        g = {"key": c["key"], "target": auto_target(c["key"], prev, c["target"])}
+    k = g["key"]
+    players = honor_week(honor, cur)
+    total = sum(p.get(k) or 0 for p in players)
     target = g.get("target") or 1
-    data["objectif"] = {"categorie": g["key"], "libelle": GOAL_LABELS[g["key"]], "cible": target,
-                        "progression": total, "atteint": total >= target, "defi": auto}
+    parts = sorted(({"nom": self_names.get(key(p.get("full") or ""), p.get("n") or B.short(p.get("full") or "?")),
+                     "valeur": p.get(k) or 0} for p in players if (p.get(k) or 0) > 0), key=lambda x: (-x["valeur"], x["nom"]))
+    for x in parts:
+        x["part"] = round(100 * x["valeur"] / total) if total else 0
+    debut, _ = week_dates(cur)
+    data["objectif"] = {"categorie": k, "libelle": GOAL_LABELS[k], "cible": target, "semaine": debut,
+                        "progression": total, "atteint": total >= target, "defi": auto, "contributions": parts[:10]}
 
 
 BADGES = [("centurion", "Centurion", "100 victoires PvP en une semaine"), ("marathon", "Marathon", "20 h de jeu en une semaine"),
           ("fusee", "Fusée", "5 niveaux gagnés en une semaine"), ("increvable", "Increvable", "Une semaine entière sans mourir"),
-          ("champion", "Champion", "1er du classement Général d'une semaine"), ("pilier", "Pilier", "Sur un podium 4 semaines de suite")]
+          ("champion", "Champion", "1er du classement Général d'une semaine"), ("pilier", "Pilier", "Sur un podium 4 semaines de suite"),
+          ("fidele", "Fidèle", "4 semaines avec au moins 1 h de jeu"), ("veteran", "Vétéran", "12 semaines avec au moins 1 h de jeu")]
 
 
-def player_pages(data, db, when):
+def player_pages(data, db, when, players=None):
     """Page de chaque joueur sur le site : ses 12 dernières semaines, podiums, records et badges."""
     cur = int((when - MONDAY) // WEEK)
     honor = db.get("honor") or {}
@@ -202,6 +253,9 @@ def player_pages(data, db, when):
     def give(nom, bid, wk):
         badges.setdefault(nom, {}).setdefault(bid, wk)
     for nom, weeks in hist.items():
+        actives = sorted(wk for wk, v in weeks.items() if v["sec"] >= 3600)
+        if len(actives) >= 4: give(nom, "fidele", actives[3])
+        if len(actives) >= 12: give(nom, "veteran", actives[11])
         for wk, v in weeks.items():
             if v["hk"] >= 100: give(nom, "centurion", wk)
             if v["sec"] >= 20 * 3600: give(nom, "marathon", wk)
@@ -229,21 +283,102 @@ def player_pages(data, db, when):
             nom = nom_of(rec.get("full") or k, rec.get("n"))
             for bid, wk in (rec.get("got") or {}).items():
                 give(nom, bid, wk)
-    info = {r["nom"]: r for r in ((data.get("classements") or {}).get("pts") or {}).get("total") or []}
-    totals = {k: {r["nom"]: r["valeur"] for r in ((data.get("classements") or {}).get(k) or {}).get("total") or []} for k in BOARD_KEYS}
+    # Fiches complètes pour TOUS les joueurs (pas seulement le top 10 des classements).
+    info = {p["nom"]: p for p in (players or [])}
+    roster = {m.get("name"): m for m in ((db.get("roster") or {}).get("members") or []) if isinstance(m, dict)}
+    joined = db.get("joined") or {}
     out = {}
     for nom in set(info) | set(hist):
         r = info.get(nom) or {}
         weeks = hist.get(nom) or {}
+        tot = r.get("total") or {}
         out[nom] = {
             "classe": r.get("classe", ""), "niveau": r.get("niveau"), "titre": r.get("titre", ""),
-            "total": {k: totals[k].get(nom) for k in BOARD_KEYS},
+            "prochain_titre": next_title(tot.get("pts") or 0) if r else None,
+            "version": r.get("version", ""), "arrivee": B.iso(joined[nom]) if joined.get(nom) else None,
+            "ancien": bool(roster) and nom not in roster,
+            "total": {k: tot.get(k) for k in BOARD_KEYS},
             "semaines": [dict(debut=week_dates(wk)[0], **weeks[wk]) for wk in sorted(weeks)],
             "podiums": sorted(podiums.get(nom, []), key=lambda x: (x["rang"], x["debut"])),
             "records": [dict(categorie=k, **v) for k, v in (data.get("records") or {}).items() if v.get("nom") == nom],
             "badges": [{"id": b, "nom": n, "desc": d} for b, n, d in BADGES if b in badges.get(nom, {})],
         }
     data["joueurs"] = out
+
+
+CLASS_FR = {"WARRIOR": "Guerrier", "PALADIN": "Paladin", "HUNTER": "Chasseur", "ROGUE": "Voleur", "PRIEST": "Prêtre",
+            "SHAMAN": "Chaman", "MAGE": "Mage", "WARLOCK": "Démoniste", "DRUID": "Druide", "DEATHKNIGHT": "Chevalier de la mort",
+            "MONK": "Moine", "DEMONHUNTER": "Chasseur de démons", "EVOKER": "Évocateur"}
+
+
+def members_list(data, db, players, when):
+    """Tous les membres de la guilde (liste du jeu), avec ou sans l'addon, + arrivées, départs et anciens membres."""
+    roster = db.get("roster") or {}
+    by_name = {p["nom"]: p for p in players}
+    joined, left = db.get("joined") or {}, db.get("left") or {}
+    out = []
+    for m in roster.get("members") or []:
+        if not isinstance(m, dict) or not m.get("name"):
+            continue
+        p = by_name.get(m["name"])
+        out.append({"nom": m["name"], "classe": m.get("classFile") or "", "classe_nom": m.get("class") or CLASS_FR.get(m.get("classFile"), ""),
+                    "niveau": m.get("level") or 0, "rang": m.get("rank") or "", "rang_n": m.get("rankIndex") or 0,
+                    "en_ligne": bool(m.get("online")), "absent_h": m.get("away"),
+                    "addon": p is not None, "version": (p or {}).get("version") or "",
+                    "arrivee": B.iso(joined[m["name"]]) if joined.get(m["name"]) else None})
+    out.sort(key=lambda m: (m["rang_n"], -m["niveau"], m["nom"]))
+    data["membres_liste"] = out
+    data["membres_liste_date"] = B.iso(roster.get("t")) if roster.get("t") else None
+    month = when - 30 * 86400
+    data["arrivees"] = sorted(({"nom": n, "date": B.iso(t)} for n, t in joined.items() if (t or 0) >= month), key=lambda x: x["date"], reverse=True)
+    data["departs"] = sorted(({"nom": n, "date": B.iso(t)} for n, t in left.items() if (t or 0) >= month), key=lambda x: x["date"], reverse=True)
+    names = {m["nom"] for m in out}
+    data["anciens_membres"] = sorted(p["nom"] for p in players if names and p["nom"] not in names)
+    data["versions"] = {}
+    for p in players:
+        if p["nom"] in names or not names:
+            v = p.get("version") or "?"
+            data["versions"][v] = data["versions"].get(v, 0) + 1
+
+
+def discord_messages(data, db, when):
+    """Messages écrits en jeu pour Discord (/lds msg ou bouton « + Discord ») des 3 derniers jours."""
+    out = []
+    for e in B.as_list(db.get("log")):
+        if isinstance(e, dict) and e.get("kind") == "msg" and (e.get("t") or 0) >= when - 3 * 86400 and e.get("text"):
+            out.append({"id": e.get("id") or f"msg-{e.get('from')}-{e.get('t')}", "joueur": B.display_name(e.get("from")),
+                        "texte": str(e.get("text"))[:200], "date": B.iso(e.get("t"))})
+    seen, uniq = set(), []
+    for m in out:
+        k = (m["joueur"], m["texte"])
+        if k not in seen:
+            seen.add(k)
+            uniq.append(m)
+    data["messages_discord"] = uniq[-20:]
+
+
+def sorties_ics(data):
+    """Agenda des sorties (fichier .ics) auquel chacun peut s'abonner depuis son téléphone."""
+    def stamp(iso, plus_h=0):
+        t = datetime.fromisoformat(iso).timestamp() + plus_h * 3600
+        return datetime.fromtimestamp(t, ZoneInfo("UTC")).strftime("%Y%m%dT%H%M%SZ")
+    def clean(v):
+        return str(v or "").replace("\\", "\\\\").replace(",", "\\,").replace(";", "\\;").replace("\n", " ")
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Lien du Sang//Sorties//FR", "CALSCALE:GREGORIAN",
+             "X-WR-CALNAME:Sorties Lien du Sang", "X-WR-TIMEZONE:Europe/Paris", "REFRESH-INTERVAL;VALUE=DURATION:PT12H"]
+    now = datetime.now(ZoneInfo("UTC")).strftime("%Y%m%dT%H%M%SZ")
+    for s in data.get("sorties") or []:
+        try:
+            start, end = stamp(s["date"]), stamp(s["date"], 2)
+        except (KeyError, ValueError):
+            continue
+        uid = s.get("id") or (start + "-" + clean(s.get("titre"))[:30])
+        lines += ["BEGIN:VEVENT", f"UID:lds-{uid}@panzakk.github.io", f"DTSTAMP:{now}", f"DTSTART:{start}", f"DTEND:{end}",
+                  f"SUMMARY:LDS · {clean(s.get('titre'))}", f"LOCATION:{clean(s.get('lieu'))}",
+                  f"DESCRIPTION:Sortie {clean(s.get('type') or 'PvP')} proposée par {clean(s.get('organisateur'))}. Inscription en jeu : /lds\\, onglet Sorties.",
+                  "END:VEVENT"]
+    lines.append("END:VCALENDAR")
+    return "\r\n".join(lines) + "\r\n"
 
 
 def main():
@@ -260,12 +395,24 @@ def main():
     if not isinstance(db, dict) or not db:
         sys.exit("Fichier LienDuSang.lua illisible ou vide.")
     db = merge_aliases(db)
-    data = B.build_site_data(db)
+    # Une seule horloge pour toute la page : la date de la sauvegarde du jeu (et non l'heure où le script tourne).
+    when = mtime
+    data = B.build_site_data(db, now=when)
+    players = B.players_from(db, week_of(when))
     clean_exploits(data, db)
-    honor_and_goal(data, db, mtime)
-    player_pages(data, db, mtime)
+    honor_and_goal(data, db, when)
+    player_pages(data, db, when, players)
+    members_list(data, db, players, when)
+    discord_messages(data, db, when)
     data["guilde"] = "Lien du Sang"
     data["mis_a_jour"] = datetime.fromtimestamp(mtime, PARIS).isoformat(timespec="seconds")
+    ics_path = os.path.join(os.path.dirname(out), "sorties.ics")
+    ics = sorties_ics(data)
+    old_ics = open(ics_path, encoding="utf-8", newline="").read() if os.path.exists(ics_path) else None
+    strip_ics = lambda t: "\n".join(l for l in (t or "").splitlines() if not l.startswith("DTSTAMP"))
+    if strip_ics(old_ics) != strip_ics(ics):
+        with open(ics_path, "w", encoding="utf-8", newline="") as f:
+            f.write(ics)
     old = None
     if os.path.exists(out):
         with open(out, encoding="utf-8") as f:
@@ -277,8 +424,8 @@ def main():
     with open(out, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
         f.write("\n")
-    print(f"{data['joueurs_classes']} joueurs classés, {len(data['sorties'])} sorties, {len(data['exploits'])} exploits. "
-          f"Fichier du jeu daté du {data['mis_a_jour']}.")
+    print(f"{len(data['membres_liste'])} membres, {data['joueurs_classes']} avec l'addon, {data['actifs_semaine']} actifs cette semaine, "
+          f"{len(data['sorties'])} sorties à venir. Sauvegarde du jeu du {datetime.fromtimestamp(mtime, PARIS):%d/%m/%Y %H:%M}.")
     return 0
 
 

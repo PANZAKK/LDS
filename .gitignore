@@ -1,0 +1,8 @@
+# Fichiers générés et réglages locaux : jamais dans le dépôt public
+__pycache__/
+*.pyc
+config.json
+etat.json
+*.tmp
+.DS_Store
+Thumbs.db

@@ -27,8 +27,13 @@ import urllib.request
 from datetime import datetime
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CONFIG_PATH = os.path.join(HERE, "config.json")
-STATE_PATH = os.path.join(HERE, "etat.json")
+# Réglages (jeton GitHub, adresses des webhooks) rangés HORS du dossier du dépôt, pour ne jamais les publier par erreur :
+# %APPDATA%\LDS-pont sous Windows, ~/.config/lds-pont ailleurs.
+CONFIG_DIR = os.environ.get("LDS_PONT_DIR") or (os.path.join(os.environ["APPDATA"], "LDS-pont") if os.environ.get("APPDATA")
+                                                else os.path.join(os.path.expanduser("~"), ".config", "lds-pont"))
+CONFIG_PATH = os.path.join(CONFIG_DIR, "config.json")
+STATE_PATH = os.path.join(CONFIG_DIR, "etat.json")
+OLD_CONFIG_PATH = os.path.join(HERE, "config.json")
 RED = 0xC8102E
 
 DEFAULT_CONFIG = {
@@ -39,8 +44,9 @@ DEFAULT_CONFIG = {
     "sortie_json": "classement.json",
     "intervalle_secondes": 20,
     "poster_messages": True,
-    "poster_exploits": True,
-    "poster_podium_hebdo": True,
+    # Exploits et podium sont déjà postés par GitHub à chaque mise à jour du site : désactivés ici pour éviter les doublons.
+    "poster_exploits": False,
+    "poster_podium_hebdo": False,
     "podium_jour": 6,
     "podium_heure": 21,
     "poster_alertes": False,
@@ -282,6 +288,7 @@ def load_json(path, default):
 
 
 def save_json(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
@@ -315,8 +322,8 @@ def as_list(x):
     return x or []
 
 
-def players_from(db):
-    wk = week_id()
+def players_from(db, wk=None):
+    wk = week_id() if wk is None else wk
     # Une seule entrée par joueur (les anciennes versions pouvaient créer un doublon « Nom » / « Nom-Royaume »).
     latest = {}
     for full, s in (db.get("board") or {}).items():
@@ -337,11 +344,12 @@ def players_from(db):
             "semaine": {"pts": g("ptsW") if cur else 0, "lvl": g("lvlW") if cur else 0, "hk": g("hkW") if cur else 0,
                         "sec": g("secW") if cur else 0, "deaths": g("deathsW") if cur else 0},
             "total": {"pts": g("ptsT"), "lvl": g("level"), "hk": g("hkT"), "sec": g("secT"), "deaths": g("deathsT")},
+            "version": s.get("v") or "", "vu": int(s.get("t") or 0),
         })
     return out
 
 
-def rankings(players, top=10):
+def rankings(players, top=None):
     res = {}
     for key, _, _ in BOARDS:
         res[key] = {}
@@ -356,30 +364,37 @@ def fmt_val(key, v):
     return f"{(v or 0) / 3600:.1f} h" if key == "sec" else str(v)
 
 
-def build_site_data(db):
+def iso(ts):
+    """Date à l'heure locale du script, avec son décalage horaire (« 2026-12-10T21:00:00+01:00 »)."""
+    return datetime.fromtimestamp(int(ts or 0)).astimezone().isoformat(timespec="seconds")
+
+
+def build_site_data(db, now=None, top=None):
     roster = db.get("roster") or {}
     events = db.get("events") or {}
     if isinstance(events, list):
         events = {i: e for i, e in enumerate(events)}
-    now = time.time()
+    now = time.time() if now is None else now
     upcoming = sorted((e for e in events.values() if isinstance(e, dict) and float(e.get("time", 0) or 0) > now - 3 * 3600),
                       key=lambda e: float(e.get("time", 0) or 0))
-    players = players_from(db)
+    wk = week_id(now)
+    players = players_from(db, wk)
     log = as_list(db.get("log"))
-    exploits = [{"joueur": short(e.get("from")), "texte": e.get("text"), "date": datetime.fromtimestamp(int(e.get("t", 0))).isoformat()}
+    exploits = [{"joueur": short(e.get("from")), "texte": e.get("text"), "date": iso(e.get("t", 0))}
                 for e in log if isinstance(e, dict) and e.get("kind") == "exploit"][-12:][::-1]
-    start = MONDAY + week_id() * WEEK
+    start = MONDAY + wk * WEEK
     return {
         "guilde": roster.get("guild") or "Lien du Sang",
-        "mis_a_jour": datetime.now().isoformat(timespec="seconds"),
+        "mis_a_jour": iso(now),
         "semaine": {"debut": datetime.fromtimestamp(start).date().isoformat(),
                     "fin": datetime.fromtimestamp(start + WEEK - 86400).date().isoformat()},
         "membres": roster.get("total", 0), "en_ligne": roster.get("online", 0),
         "joueurs_classes": len(players),
-        "classements": rankings(players),
+        "actifs_semaine": sum(1 for p in players if p["semaine"]["pts"] > 0),
+        "classements": rankings(players, top),
         "exploits": exploits,
-        "sorties": [{"titre": e.get("title"), "type": e.get("type"), "lieu": e.get("place"),
-                     "date": datetime.fromtimestamp(int(e.get("time", 0))).isoformat(), "organisateur": display_name(e.get("author")),
+        "sorties": [{"id": str(e.get("id") or ""), "titre": e.get("title"), "type": e.get("type"), "lieu": e.get("place"),
+                     "date": iso(e.get("time", 0)), "organisateur": display_name(e.get("author")),
                      "inscrits": len(e.get("signups") or {}), "places": e.get("places"),
                      "roles": {r: sum(1 for v in (e.get("signups") or {}).values() if v == r) for r in ("tank", "heal", "dps")}}
                     for e in upcoming[:10]],
@@ -516,9 +531,14 @@ def run_once(cfg, state, first_run):
 
 
 def main():
+    if not os.path.exists(CONFIG_PATH) and os.path.exists(OLD_CONFIG_PATH):
+        # Ancien emplacement, dans le dossier du dépôt : on déplace les réglages hors du dépôt.
+        save_json(CONFIG_PATH, load_json(OLD_CONFIG_PATH, DEFAULT_CONFIG))
+        os.remove(OLD_CONFIG_PATH)
+        print(f"[LDS] Réglages déplacés hors du dépôt, dans {CONFIG_DIR}.")
     if not os.path.exists(CONFIG_PATH):
         save_json(CONFIG_PATH, DEFAULT_CONFIG)
-        print(f"[LDS] config.json créé dans {HERE}. Colle l'URL de ton webhook Discord dedans, puis relance.")
+        print(f"[LDS] config.json créé dans {CONFIG_DIR}. Colle l'URL de ton webhook Discord dedans, puis relance.")
         return
     cfg = {**DEFAULT_CONFIG, **load_json(CONFIG_PATH, {})}
 

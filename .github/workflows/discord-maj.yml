@@ -1,0 +1,41 @@
+name: Discord à chaque mise à jour du site
+
+# À chaque mise à jour du classement du site (data/classement.json), compare avec la version précédente et poste :
+# messages écrits en jeu pour Discord, nouvelles sorties, objectif atteint, podium de la semaine terminée,
+# exploits et résumé depuis la dernière mise à jour (ces deux-là sans notification), et met à jour le tableau de la guilde.
+on:
+  push:
+    branches: [main]
+    paths: [data/classement.json]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: discord-maj
+  cancel-in-progress: false
+
+jobs:
+  discord:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 30
+      - name: Comparer avec la version précédente et poster
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_CLASSEMENT }}
+          ROLE_SORTIES: ${{ vars.DISCORD_ROLE_SORTIES }}
+        run: |
+          prev=$(git log -n 2 --format=%H -- data/classement.json | sed -n 2p)
+          if [ -n "$prev" ]; then git show "$prev:data/classement.json" > /tmp/ancien.json; else echo '{}' > /tmp/ancien.json; fi
+          python3 scripts/discord_maj.py /tmp/ancien.json data/classement.json --etat data/discord.json
+      - name: Garder l'identifiant du tableau de la guilde
+        run: |
+          if [ -n "$(git status --porcelain data/discord.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+            git add data/discord.json
+            git commit -m "Tableau de la guilde sur Discord : identifiant du message"
+            git pull --rebase origin main && git push origin HEAD:main
+          fi

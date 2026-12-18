@@ -1,0 +1,15 @@
+{
+  "name": "Lien du Sang · guilde Horde",
+  "short_name": "LDS",
+  "description": "Classements, sorties et activité de la guilde Lien du Sang (WoW Forever).",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ECEAE6",
+  "theme_color": "#C8102E",
+  "icons": [
+    {"src": "assets/icone-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "assets/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+  ]
+}
