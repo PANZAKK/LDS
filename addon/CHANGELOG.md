@@ -12,7 +12,7 @@
 - Nouveaux : un parrain (membre connecté de niveau proche) est proposé à chaque nouveau ; les officiers sont prévenus au 14e et au 28e jour.
 - Deux nouveaux badges : Fidèle (4 semaines avec au moins 1 h de jeu) et Vétéran (12 semaines).
 - Retour après 2 semaines ou plus : petit résumé de ce qui a changé.
-- Message de bienvenue aux nouveaux revu : avec leur prénom, le Discord, le nom exact de l'addon sur CurseForge (« LDS - Lien du Sang ») et leur parrain.
+- Message de bienvenue aux nouveaux revu : avec leur prénom, le Discord, le nom exact de l'addon sur CurseForge (« LDS - Lien du Sang ») et leur parrain. Si le maître de guilde n'est pas connecté, un officier l'envoie à sa place (un seul).
 - Corrections : /lds aide affiche l'aide (l'alerte, c'est /lds alerte) ; le clic droit sur le bouton de la minicarte demande confirmation ; les messages bloqués pendant un match PvP partent après (les alertes en premier) ; les badges gagnés à la connexion sont annoncés ; l'éditeur d'objectif propose le bon nombre quand on change de catégorie ; impossible de créer une sortie dans le passé.
 - Site et Discord : tous les membres affichés avec leur version de l'addon, fiches complètes, agenda des sorties auquel s'abonner, tableau de la guilde mis à jour sur Discord et notifications plus discrètes.
 

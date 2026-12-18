@@ -861,8 +861,8 @@ function LDS:DuelCommand(rest)
 end
 
 ------------------------------------------------------------------------
--- Accueil des nouveaux : un message privé du maître de guilde au nouveau membre (rien dans le
--- chat de guilde), avec le lien de l'addon.
+-- Accueil des nouveaux : des messages privés au nouveau membre (rien dans le chat de guilde), envoyés
+-- par le maître de guilde, ou par un officier s'il n'est pas connecté.
 ------------------------------------------------------------------------
 -- Plusieurs messages courts (le jeu coupe un message privé à 255 caractères). « %s » = prénom du nouveau.
 LDS.CURSEFORGE_NAME = "LDS - Lien du Sang"   -- nom exact du projet sur CurseForge
@@ -912,12 +912,18 @@ function LDS:OnSystemMessage(msg)
     name = name:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|H.-|h", ""):gsub("|h", "")
     LDS_DB.joined = LDS_DB.joined or {}
     if not LDS_DB.joined[name] or now() - LDS_DB.joined[name] > 86400 then LDS_DB.joined[name] = now() end
-    if not (LDS:IsGuildMaster() and LDS_DB.settings.alerts.welcome ~= false) then return end
+    if LDS_DB.settings.alerts.welcome == false then return end
     LDS_DB.welcomed = LDS_DB.welcomed or {}
     local k = LDS:Key(name)
     if LDS_DB.welcomed[k] and now() - LDS_DB.welcomed[k] < 7 * 86400 then return end
-    LDS_DB.welcomed[k] = now()
-    C_Timer.After(4, function()
+    -- Le maître de guilde accueille ; s'il n'est pas connecté, un seul officier le fait à sa place.
+    local delay = LDS:WelcomeDelay()
+    if not delay then return end
+    local before = LDS_DB.welcomed[k]
+    C_Timer.After(delay, function()
+        if LDS_DB.welcomed[k] ~= before then return end   -- déjà accueilli par quelqu'un d'autre entre-temps
+        LDS_DB.welcomed[k] = now()
+        LDS:Send("WELC", name)                            -- prévient les autres officiers : c'est fait
         local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
         if not send then return end
         local lines, parrain = LDS:WelcomeLines(name)
@@ -927,6 +933,43 @@ function LDS:OnSystemMessage(msg)
         end
         LDS:Print("Message de bienvenue envoyé en privé à " .. name .. "." .. (parrain and (" Parrain proposé : " .. parrain .. ".") or ""))
     end)
+end
+
+-- Qui envoie la bienvenue, et quand : le maître de guilde tout de suite ; sinon les officiers connectés
+-- qui ont l'addon, l'un après l'autre (rang puis nom). Le premier qui envoie prévient les autres (WELC).
+local function secret(v) return issecretvalue and issecretvalue(v) end
+
+function LDS:GuildMasterOnline()
+    if not (GetNumGuildMembers and GetGuildRosterInfo) then return false end
+    for i = 1, (GetNumGuildMembers() or 0) do
+        local ok, name, _, rankIndex, _, _, _, _, _, online = pcall(GetGuildRosterInfo, i)
+        if ok and name and not secret(rankIndex) and rankIndex == 0 then return (not secret(online)) and online and true or false end
+    end
+    return false
+end
+
+function LDS:WelcomeDelay()
+    if LDS:IsGuildMaster() then return 4 end
+    if not LDS:CanModerate() or LDS:GuildMasterOnline() then return nil end
+    local _, _, myRank = GetGuildInfo("player")
+    myRank = (not secret(myRank) and tonumber(myRank)) or 1
+    local list = {}
+    for i = 1, (GetNumGuildMembers and GetNumGuildMembers() or 0) do
+        local ok, name, _, rankIndex, _, _, _, _, _, online = pcall(GetGuildRosterInfo, i)
+        if ok and name and online and not secret(name) and not secret(rankIndex) and rankIndex >= 1 and rankIndex <= myRank
+            and (LDS:IsMe(name) or LDS:HasAddon(name)) then
+            list[#list + 1] = { name = LDS.Short(name), rank = rankIndex, me = LDS:IsMe(name) }
+        end
+    end
+    table.sort(list, function(a, b) if a.rank ~= b.rank then return a.rank < b.rank end return a.name < b.name end)
+    for i, e in ipairs(list) do if e.me then return 4 + i * 6 end end
+    return 4 + (#list + 1) * 6
+end
+
+H.WELC = function(sender, name)
+    if not name or name == "" or LDS:IsMe(sender) then return end
+    LDS_DB.welcomed = LDS_DB.welcomed or {}
+    LDS_DB.welcomed[LDS:Key(name)] = now()
 end
 
 ------------------------------------------------------------------------
