@@ -178,16 +178,18 @@ LDS.BADGES = {
     { id = "veteran",    name = "Vétéran",    desc = "12 semaines avec au moins 1 h de jeu" },
     { id = "artisan",    name = "Artisan",    desc = "10 demandes de métier livrées" },
     { id = "maitreartisan", name = "Maître artisan", desc = "50 demandes de métier livrées" },
+    { id = "maitrise",   name = "Maîtrise",   desc = "300 dans un métier" },
 }
 local BADGE = {}
 for _, b in ipairs(LDS.BADGES) do BADGE[b.id] = b end
 
-local function award(k, full, name, id, wk)
+local function award(k, full, name, id, wk, silent)
     LDS_DB.badges = LDS_DB.badges or {}
     local mine = LDS_DB.badges[k]
     if not mine then mine = { full = full, n = name, got = {} }; LDS_DB.badges[k] = mine end
     if mine.got[id] then return end
     mine.got[id] = wk
+    if silent then return end
     -- Son propre badge : annoncé à la guilde (et sur Discord), une seule fois. Gagné juste après la connexion :
     -- annoncé un peu plus tard (avant, ces badges-là n'étaient jamais annoncés).
     if LDS:IsMe(full) and LDS.Exploit then
@@ -198,10 +200,10 @@ local function award(k, full, name, id, wk)
 end
 
 -- Badge gagné hors du tableau d'honneur (Atelier).
-function LDS:AwardBadge(who, id)
+function LDS:AwardBadge(who, id, silent)
     if not who or who == "" or not BADGE[id] then return end
     local full = LDS:IsMe(who) and LDS:Me() or who
-    award(LDS:Key(full), full, LDS.Short(LDS:IsMe(who) and LDS:MyDisplay() or who), id, LDS:WeekId())
+    award(LDS:Key(full), full, LDS.Short(LDS:IsMe(who) and LDS:MyDisplay() or who), id, LDS:WeekId(), silent)
 end
 
 function LDS:FlushBadges()

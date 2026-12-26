@@ -12,7 +12,17 @@ local function gold(t) return "|cffffd200" .. t .. "|r" end
 LDS.PROFESSIONS = { "Alchimie", "Forge", "Couture", "Enchantement", "Ingénierie", "Travail du cuir",
                     "Herboristerie", "Minage", "Dépeçage", "Cuisine", "Secourisme", "Pêche" }
 LDS.GATHERING = { ["Herboristerie"] = true, ["Minage"] = true, ["Dépeçage"] = true, ["Pêche"] = true }
-LDS.REQ_KINDS = { c = "Craft", r = "Récolte", p = "Patron recherché" }
+LDS.REQ_KINDS = { c = "Craft", r = "Récolte", p = "Recette à apprendre" }
+-- Le mot du jeu pour une recette à apprendre, selon le métier (« Plans : Cuirasse… », « Formule : … »).
+local RECIPE_WORD = {
+    ["Forge"] = { "Plans", "les plans" }, ["Couture"] = { "Patron", "le patron" }, ["Travail du cuir"] = { "Patron", "le patron" },
+    ["Enchantement"] = { "Formule", "la formule" }, ["Ingénierie"] = { "Schéma", "le schéma" }, ["Secourisme"] = { "Manuel", "le manuel" },
+}
+-- « Plans », « les plans » (par défaut : « Recette », « la recette »).
+function LDS:RecipeWord(prof)
+    local w = RECIPE_WORD[prof or ""] or { "Recette", "la recette" }
+    return w[1], w[2]
+end
 LDS.MATS = { t = "je fournis tout", p = "je fournis une partie", r = "à fournir par l'artisan" }
 LDS.REQ_STATES = { open = "Ouverte", taken = "En cours", ready = "Prête", done = "Reçue", cancel = "Annulée" }
 
@@ -111,7 +121,8 @@ local ACC = { ["à"] = "a", ["â"] = "a", ["ä"] = "a", ["é"] = "e", ["è"] = "
 local function norm(s)
     s = tostring(s or ""):lower()
     for k, v in pairs(ACC) do s = s:gsub(k, v) end
-    return s
+    -- Apostrophes, tirets et ponctuation comptent comme des espaces (« barre d arcanite » trouve « Barre d'arcanite »).
+    return (s:gsub("[%p%s]+", " "):gsub("^ ", ""):gsub(" $", ""))
 end
 LDS.NormText = norm
 
@@ -143,7 +154,24 @@ local function me() return LDS:MyDisplay() end
 local function isMe(name) return name and name ~= "" and (LDS:IsMe(name) or name == me()) end
 
 ------------------------------------------------------------------------
--- 1. Mes métiers : lus dans le livre des métiers, ou déclarés à la main.
+-- Paliers de métier : 150, 225 et 300 (dans WoW Forever, chacun rapporte un point d'Héritage aux
+-- métiers d'artisanat). Annoncés à la guilde quand on les franchit en jouant ; badge « Maîtrise » à 300.
+------------------------------------------------------------------------
+local MILESTONES = { 150, 225, 300 }
+local function checkMilestone(prof, old, new)
+    new = tonumber(new) or 0
+    old = tonumber(old)
+    -- Premier passage (installation, nouveau métier) : badge sans annonce, et rien de plus.
+    if new >= 300 and LDS.AwardBadge then LDS:AwardBadge(LDS:Me(), "maitrise", old == nil or old >= 300) end
+    if old == nil then return end
+    local hit
+    for _, m in ipairs(MILESTONES) do if old < m and new >= m then hit = m end end
+    if hit and LDS.Exploit then LDS:Exploit("palier", prof .. " " .. hit, "atteint " .. hit .. " en " .. prof .. " !") end
+end
+LDS.CheckProfMilestone = checkMilestone
+
+------------------------------------------------------------------------
+-- 1. Mes métiers : lus dans le livre des métiers (ou à l'ouverture de la fenêtre du métier).
 ------------------------------------------------------------------------
 function LDS:ScanProfessions()
     if not (GetProfessions and GetProfessionInfo) then return end
@@ -156,6 +184,7 @@ function LDS:ScanProfessions()
             seen[name] = true
             local e = a.me[name]
             if not e or e.s ~= skill or e.m ~= max or e.manual then
+                checkMilestone(name, e and not e.manual and e.s or nil, tonumber(skill) or 0)
                 a.me[name] = { s = tonumber(skill) or 0, m = tonumber(max) or 0, t = now() }
                 changed = true
             end
@@ -163,7 +192,7 @@ function LDS:ScanProfessions()
     end
     -- Métier oublié : on le retire (sauf ceux déclarés à la main, que le jeu ne montre pas forcément).
     for name, e in pairs(a.me) do
-        if not seen[name] and not e.manual and not e.window then a.me[name] = nil; a.myRecipes[name] = nil; changed = true end
+        if not seen[name] and not e.window then a.me[name] = nil; a.myRecipes[name] = nil; changed = true end
     end
     if changed then LDS:ShareProfessions() end
 end
@@ -171,7 +200,7 @@ end
 function LDS:SetManualProfession(name, level)
     if not name or name == "" then return end
     local a = A()
-    level = math.max(0, math.min(450, tonumber(level) or 0))
+    level = math.max(0, math.min(300, tonumber(level) or 0))   -- WoW Forever : 300 au maximum dans chaque métier
     a.me[name] = { s = level, m = (a.me[name] and a.me[name].m) or 0, t = now(), manual = true }
     LDS:ShareProfessions()
     LDS:Print("Métier enregistré : " .. name .. " (niveau " .. level .. "). Ouvre ta fenêtre de métier pour partager aussi tes recettes.")
@@ -285,6 +314,7 @@ function LDS:ScanTradeSkill()
     a.myRecipes[res.prof] = { h = h, list = res.list, reag = res.reag }
     local e = a.me[res.prof]
     local changed = not old or old.h ~= h or not e or e.s ~= res.s
+    if not e or e.s ~= res.s then checkMilestone(res.prof, e and not e.manual and e.s or nil, res.s) end
     a.me[res.prof] = { s = res.s, m = res.m, t = now(), window = true }
     if changed then
         LDS:ShareProfessions()
@@ -361,6 +391,7 @@ H.PROF = function(sender, owner, class, t, enc)
     local old = a.dir[k]
     if old and (old.t or 0) > t then return end
     a.dir[k] = { name = owner, class = (class ~= "" and class) or (old and old.class) or nil, t = t, profs = decodeProfs(enc), cd = old and old.cd or {} }
+    for _, p in pairs(a.dir[k].profs) do if (p.s or 0) >= 300 and LDS.AwardBadge then LDS:AwardBadge(owner, "maitrise", true) end end
     if LDS.Refresh then LDS:Refresh() end
 end
 
@@ -534,7 +565,88 @@ function LDS:GuildCooldowns()
 end
 
 ------------------------------------------------------------------------
--- 3 à 6. Demandes : craft, récolte, patron recherché ; composants et contributions.
+-- Campement (WoW Forever) : la Cuisine allume le feu de camp ; chaque autre métier a un objet de camp,
+-- palier 1 dès 20 de compétence, palier 2 dès 140 et palier 3 à 300 (ces deux-là avec un plan trouvé).
+-- Un feu de base accueille 3 objets (5 ou 10 avec un feu amélioré) et chaque joueur n'en pose qu'un.
+------------------------------------------------------------------------
+function LDS:CampTier(s)
+    s = tonumber(s) or 0
+    return s >= 300 and 3 or (s >= 140 and 2 or (s >= 20 and 1 or 0))
+end
+
+-- Métiers d'un membre et leur niveau : les miens en direct, ceux des autres d'après l'annuaire.
+function LDS:ProfsOf(name)
+    local a, out = A(), {}
+    if isMe(name) then
+        for prof, e in pairs(a.me) do out[prof] = e.s or 0 end
+        return out
+    end
+    local e = a.dir[LDS:Key(name or "")]
+    if not e then for _, d in pairs(a.dir) do if d.name == name then e = d end end end
+    for prof, p in pairs((e and e.profs) or {}) do out[prof] = p.s or 0 end
+    return out
+end
+
+-- Qui allume le feu (le meilleur cuisinier) et quels objets peuvent être posés : un par métier et un par
+-- personne, les plus hauts paliers d'abord. Renvoie { fire = { who, s } ou nil, objects = { { prof, who, s, tier } } }.
+function LDS:CampPlan(names)
+    local fire, cands = nil, {}
+    for _, n in ipairs(names or {}) do
+        for prof, s in pairs(LDS:ProfsOf(n)) do
+            if prof == "Cuisine" then
+                if (s or 0) >= 1 and (not fire or s > fire.s) then fire = { who = n, s = s } end
+            elseif LDS:CampTier(s) > 0 then
+                cands[#cands + 1] = { prof = prof, who = n, s = s, tier = LDS:CampTier(s) }
+            end
+        end
+    end
+    table.sort(cands, function(x, y) if x.tier ~= y.tier then return x.tier > y.tier end if x.s ~= y.s then return x.s > y.s end return x.prof < y.prof end)
+    local usedWho, usedProf, objects = {}, {}, {}
+    for _, c in ipairs(cands) do
+        if not usedWho[c.who] and not usedProf[c.prof] then
+            usedWho[c.who], usedProf[c.prof] = true, true
+            objects[#objects + 1] = c
+        end
+    end
+    return { fire = fire, objects = objects }
+end
+
+-- Métiers sans personne, ou avec un seul membre, dans la guilde (annuaire des 60 derniers jours).
+function LDS:ProfessionCoverage()
+    local a, count = A(), {}
+    for _, prof in ipairs(LDS.PROFESSIONS) do count[prof] = 0 end
+    for prof in pairs(a.me) do if count[prof] then count[prof] = count[prof] + 1 end end
+    for _, e in pairs(a.dir) do
+        if not isMe(e.name) and now() - (e.t or 0) < 60 * 86400 then
+            for prof in pairs(e.profs or {}) do if count[prof] then count[prof] = count[prof] + 1 end end
+        end
+    end
+    local none, one = {}, {}
+    for _, prof in ipairs(LDS.PROFESSIONS) do
+        if count[prof] == 0 then none[#none + 1] = prof elseif count[prof] == 1 then one[#one + 1] = prof end
+    end
+    return none, one, count
+end
+
+-- Catalogue d'un métier : toutes les recettes connues dans la guilde, avec ceux qui savent les faire.
+-- Renvoie { { tok, name, crafters, rare } } par ordre alphabétique, et le nombre dont le nom n'est pas encore connu.
+function LDS:Catalogue(prof)
+    local out, unknown = {}, 0
+    for tok, list in pairs(LDS:RecipeIndex()) do
+        local who = {}
+        for _, c in ipairs(list) do if c.prof == prof then who[#who + 1] = c end end
+        if #who > 0 then
+            local n = LDS:TokenName(tok)
+            if n then out[#out + 1] = { tok = tok, name = n, crafters = who, rare = #who == 1 }
+            else unknown = unknown + 1 end
+        end
+    end
+    table.sort(out, function(x, y) return LDS.NormText(x.name) < LDS.NormText(y.name) end)
+    return out, unknown
+end
+
+------------------------------------------------------------------------
+-- 3 à 6. Demandes : craft, récolte, recette à apprendre ; composants.
 ------------------------------------------------------------------------
 local function clip(s, n) s = tostring(s or ""):gsub("[~|]", " "); return LDS.Utf8Sub(strtrim(s), n) end
 
@@ -548,7 +660,7 @@ function LDS:CreateRequest(o)
     local a = A()
     local id = string.format("%x%03d", now(), math.random(0, 999))
     local r = { id = id, kind = o.kind or "c", from = me(), to = o.to or "", prof = o.prof or "", tok = o.tok or "",
-                qty = math.max(1, math.min(999, tonumber(o.qty) or 1)), mats = o.mats or "r", tip = math.max(0, math.min(99999, tonumber(o.tip) or 0)),
+                qty = math.max(1, math.min(999, tonumber(o.qty) or 1)), mats = o.mats or "r", tip = 0,
                 t = now(), u = now(), name = clip(o.name or LDS:TokenName(o.tok) or "", 40), note = clip(o.note, 60),
                 state = "open", contrib = {}, need = {} }
     if r.name == "" then return LDS:Print("Indique l'objet voulu (son nom, ou Maj+clic sur l'objet).") end
@@ -577,8 +689,8 @@ local function notifyNew(r)
     if not (mine or (r.to == "" and (myProf or iKnow))) then return end
     r.notified = true
     local what = r.qty .. "× " .. r.name
-    if r.kind == "p" then what = "le patron « " .. r.name .. " »" end
-    local text = r.from .. (mine and " te demande : " or " cherche : ") .. what .. (r.tip > 0 and (" (pourboire " .. r.tip .. " po)") or "")
+    if r.kind == "p" then what = select(2, LDS:RecipeWord(r.prof)) .. " « " .. r.name .. " »" end
+    local text = r.from .. (mine and " te demande : " or " cherche : ") .. what
     LDS:Print(gold(text) .. " — /lds metiers")
     if mine and StaticPopupDialogs and StaticPopup_Show and (not InCombatLockdown or not InCombatLockdown()) then
         StaticPopupDialogs["LDS_CRAFT_REQ"] = StaticPopupDialogs["LDS_CRAFT_REQ"] or {

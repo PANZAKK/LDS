@@ -880,7 +880,7 @@ local GROUPS = {
     { key = "home",    label = "Accueil",    subs = { "home" }, tip = "Ta semaine en un coup d'œil, et ce qui t'attend." },
     { key = "rank",    label = "Classement", subs = { "rank" }, tip = "Classements de la semaine, depuis toujours, et tableau d'honneur." },
     { key = "play",    label = "Sorties",    subs = { "events", "dispo", "alerts" }, tip = "Sorties prévues, qui cherche du monde, et alertes quand un membre est attaqué." },
-    { key = "atelier", label = "Métiers",    subs = { "atelier" }, tip = "Demandes de craft, de récolte et de patrons ; qui sait faire quoi." },
+    { key = "atelier", label = "Métiers",    subs = { "atelier" }, tip = "Demandes de craft, de récolte et de recettes ; qui sait faire quoi ; campement." },
     { key = "members", label = "Membres",    subs = { "members" }, tip = "Qui est connecté, où, et qui a l'addon." },
     { key = "look",    label = "Réglages",   subs = { "look" }, tip = "Apparence de la fenêtre et animations." },
 }
@@ -897,15 +897,16 @@ local HELP = {
         "« Message à la guilde » : écrit dans le chat de guilde ; « + Discord » le publie aussi sur le Discord." } },
     rank = { "Classement", { "Semaine : depuis lundi. Total : depuis la création du personnage. Honneur : les vainqueurs de chaque semaine.",
         "Clique sur un nom pour voir sa fiche ; la molette fait défiler la liste.", "Survole « ? » à droite des catégories pour le détail des points." } },
-    events = { "Sorties prévues", { "Propose une sortie avec le formulaire (titre, lieu, jour, heure), puis « Publier ».",
+    events = { "Sorties prévues", { "Propose une sortie avec le formulaire (titre, lieu, jour, heure), puis « Publier ». Type « Camp » : un campement de guilde.",
         "Les membres s'inscrivent avec « Je viens ». Survole une sortie pour voir tous les inscrits.",
         "« Inviter » invite tous les inscrits d'un clic (organisateur et officiers)." } },
     dispo = { "Qui est dispo ?", { "Dis à la guilde que tu cherches du monde maintenant : donjon, PvP, quêtes…",
         "Ton annonce disparaît seule à la fin de la durée choisie. Les autres peuvent t'écrire ou t'inviter d'un clic." } },
     alerts = { "Alertes", { "« Prévenir la guilde » envoie ta zone et ta position aux membres connectés.",
         "À droite, choisis ce que tu reçois : fenêtre, son, message, silence en combat…" } },
-    atelier = { "Métiers", { "Demandes : les crafts, récoltes et patrons demandés dans la guilde.",
-        "Artisans : qui sait faire quoi. Mes métiers : ce que tu partages avec la guilde.",
+    atelier = { "Métiers", { "Demandes : les crafts, récoltes et recettes à apprendre demandés dans la guilde.",
+        "Artisans : qui sait faire quoi ; clique sur un métier pour voir toutes ses recettes dans la guilde (les rares sont signalées).",
+        "Mes métiers : ce que tu partages, ton objet de camp et tes prochains paliers.",
         "« + Nouvelle demande » pour demander un objet (Maj+clic sur un objet remplit son nom)." } },
     members = { "Membres", { "Les membres de la guilde avec leur niveau, leur classe et leur zone.",
         "Le petit emblème devant un nom : ce membre a l'addon (survole-le pour sa version)." } },
@@ -1317,11 +1318,12 @@ local function BuildEvents(p)
     local hour = Input(p, 60, "Heure"); hour:SetPoint("LEFT", day, "RIGHT", 8, 0)
     Tip(day, "Jour de la sortie", "Au format JJ/MM, par exemple 27/12.")
     Tip(hour, "Heure de la sortie", "Au format HH:MM, par exemple 21:00.")
-    local typ = Button(p, "PvP", 54, 28, "chip"); typ:SetPoint("LEFT", hour, "RIGHT", 8, 0)
+    local typ = Button(p, "PvP", 64, 28, "chip"); typ:SetPoint("LEFT", hour, "RIGHT", 8, 0)
     typ.kind = "PvP"
-    typ:SetScript("OnClick", function() typ.kind = (typ.kind == "PvP") and "PvE" or "PvP"; typ.text:SetText(typ.kind) end)
+    local NEXT_TYPE = { PvP = "PvE", PvE = "Camp", Camp = "PvP" }
+    typ:SetScript("OnClick", function() typ.kind = NEXT_TYPE[typ.kind] or "PvP"; typ.text:SetText(typ.kind) end)
     typ.label = Text(p, "mono", 10, "muted"); typ.label:SetPoint("BOTTOMLEFT", typ, "TOPLEFT", 0, 4); typ.label:SetText("TYPE")
-    typ:SetTip("Type de sortie", "Clique pour changer : PvP (sauvage, champs de bataille) ou PvE (donjon, raid, quêtes).")
+    typ:SetTip("Type de sortie", "Clique pour changer : PvP (sauvage, champs de bataille), PvE (donjon, raid, quêtes) ou Camp (campement de guilde : un cuisinier allume le feu, chacun pose l'objet de camp de son métier).")
     title:SetScript("OnEnterPressed", function(self) self:ClearFocus(); place:SetFocus() end)
     place:SetScript("OnEnterPressed", function(self) self:ClearFocus(); day:SetFocus() end)
     day:SetScript("OnEnterPressed", function(self) self:ClearFocus(); hour:SetFocus() end)
@@ -1442,7 +1444,7 @@ local function BuildAlerts(p)
     local e3 = Switch(col, "Notifications du classement", "« Zul te dépasse en PvP », objectif de guilde atteint…",
         function() return A().rankNotes ~= false end, function(v) A().rankNotes = v end)
     e3:SetPoint("TOPLEFT", 0, y); y = y - 42
-    local e4 = Switch(col, "Demandes de métier", "Craft, récolte ou patron demandé à toi ou à ton métier.", function() return A().craft ~= false end, function(v) A().craft = v end)
+    local e4 = Switch(col, "Demandes de métier", "Craft, récolte ou recette demandé à toi ou à ton métier.", function() return A().craft ~= false end, function(v) A().craft = v end)
     e4:SetPoint("TOPLEFT", 0, y)
 end
 
@@ -1525,8 +1527,7 @@ local function BuildReqCard()
     reqCard.lines = {}
     for i = 1, 6 do
         local l = CreateFrame("Frame", nil, reqCard); l:SetSize(520, 24); l:SetPoint("TOPLEFT", 20, -150 - (i - 1) * 26)
-        l.t = Text(l, "body", 12, "ink", true); l.t:SetPoint("LEFT", 0, 0); l.t:SetWidth(400); l.t:SetWordWrap(false)
-        l.b = Button(l, "Je fournis", 96, 22, "ghost", true); l.b:SetPoint("RIGHT", 0, 0)
+        l.t = Text(l, "body", 12, "ink", true); l.t:SetPoint("LEFT", 0, 0); l.t:SetWidth(520); l.t:SetWordWrap(false)
         l:Hide(); reqCard.lines[i] = l
     end
     reqCard.none = Text(reqCard, "body", 11, "muted", true); reqCard.none:SetPoint("TOPLEFT", 20, -152); reqCard.none:SetWidth(520)
@@ -1564,7 +1565,7 @@ local function reqTitle(r)
     local n = r.name or "?"
     local c = r.tok and LDS:TokenColor(r.tok)
     if c then n = c .. n .. "|r" end
-    if r.kind == "p" then return "Patron : " .. n end
+    if r.kind == "p" then return (LDS:RecipeWord(r.prof)) .. " : " .. n end
     return (r.qty or 1) .. "× " .. n
 end
 
@@ -1590,7 +1591,6 @@ function LDS:ShowRequest(id)
     if not r.done then
         bits[#bits + 1] = (r.to and r.to ~= "") and ("à " .. r.to) or (r.prof ~= "" and ("à tous les artisans en " .. r.prof) or "à toute la guilde")
         if r.kind == "c" then bits[#bits + 1] = "composants : " .. (LDS.MATS[r.mats] or "?") end
-        if (r.tip or 0) > 0 then bits[#bits + 1] = "pourboire : " .. r.tip .. " po" end
         if r.refusedBy then bits[#bits + 1] = "refusée par " .. r.refusedBy end
     end
     -- Qui sait le faire (pour un craft ou un patron).
@@ -1615,14 +1615,12 @@ function LDS:ShowRequest(id)
             local mine = LDS:ItemCount(x.item)
             l.t:SetText(x.need .. "× " .. name .. (x.missing > 0 and ("  |cffff8040il en manque " .. x.missing .. "|r") or "  |cff7fd383réuni|r")
                 .. (mine > 0 and ("  |cff999999(tu en as " .. mine .. ")|r") or ""))
-            l.b:SetShown(x.missing > 0 and not LDS:IsMe(r.from) and not (r.by and LDS:IsMe(r.by)))
-            l.b:SetScript("OnClick", function() LDS:Contribute(r.id, x.item, math.min(x.missing, mine > 0 and mine or x.missing)); LDS:ShowRequest(r.id) end)
         end
     end
     local noneText = ""
     if not r.done and #needs == 0 then
         if r.kind == "c" then noneText = "L'artisan verra la liste des composants quand il prendra la demande en charge."
-        elseif r.kind == "p" then noneText = "Un membre qui a déjà ce patron, ou qui va l'apprendre, peut répondre."
+        elseif r.kind == "p" then noneText = "Un membre qui connaît déjà cette recette, ou qui va l'apprendre, peut répondre."
         else noneText = "Précise la quantité voulue dans la note si besoin." end
     end
     reqCard.none:SetText(noneText); reqCard.none:SetShown(noneText ~= "")
@@ -1646,11 +1644,11 @@ function LDS:ShowRequest(id)
 end
 
 local function BuildAtelier(p)
-    Header(p, "L'atelier de la guilde · craft, récolte, patrons", "Métiers", -24)
+    Header(p, "L'atelier de la guilde · craft, récolte, recettes", "Métiers", -24)
     p.week = Text(p, "mono", 10, "muted", nil, "RIGHT"); p.week:SetPoint("TOPRIGHT", -36, -30); p.week:SetWidth(380)
     p.viewBtns = {}
     local seg = Segmented(p, {
-        { "requests", "Demandes", "Les crafts, récoltes et patrons demandés dans la guilde." },
+        { "requests", "Demandes", "Les crafts, récoltes et recettes à apprendre demandés dans la guilde." },
         { "artisans", "Artisans", "Qui sait faire quoi : cherche un objet, ou parcours les métiers." },
         { "mine", "Mes métiers", "Ce que tu partages avec la guilde : métiers, niveaux, recettes, recharges." },
     }, nil, 26)
@@ -1663,7 +1661,7 @@ local function BuildAtelier(p)
     local newB = Button(p, "+ Nouvelle demande", 170, 30, "accent"); newB:SetPoint("TOPRIGHT", -36, -94)
     newB.view = "new"
     newB:SetScript("OnClick", function() LDS.atelierView = "new"; p.ResetNew(); LDS:Refresh() end)
-    newB:SetTip("Nouvelle demande", "Demander un craft, une récolte ou un patron à la guilde. Astuce : Maj+clic sur un objet remplit son nom.")
+    newB:SetTip("Nouvelle demande", "Demander un craft, une récolte ou une recette à la guilde. Astuce : Maj+clic sur un objet remplit son nom.")
     p.viewBtns[#p.viewBtns + 1] = newB
     local function area() local f = CreateFrame("Frame", nil, p); f:SetSize(W, 350); f:SetPoint("TOPLEFT", 0, -132); return f end
 
@@ -1713,8 +1711,11 @@ local function BuildAtelier(p)
     local N = area(); p.vNew = N
     N.kinds = {}
     prev = nil
-    for _, k in ipairs({ { "c", "Craft" }, { "r", "Récolte" }, { "p", "Patron recherché" } }) do
-        local b = Button(N, k[2], k[1] == "p" and 140 or 96, 24, "chip")
+    local KIND_TIPS = { c = "Un objet à fabriquer par un artisan de la guilde.", r = "Des matériaux à récolter : minerai, herbes, cuir, poisson…",
+                        p = "Une recette que tu cherches à apprendre : plans de Forge, formule d'Enchantement, schéma d'Ingénierie, patron de Couture ou de Cuir, recette d'Alchimie ou de Cuisine, manuel de Secourisme." }
+    for _, k in ipairs({ { "c", "Craft" }, { "r", "Récolte" }, { "p", "Recette à apprendre" } }) do
+        local b = Button(N, k[2], k[1] == "p" and 156 or 96, 24, "chip")
+        b:SetTip(k[2], KIND_TIPS[k[1]])
         if prev then b:SetPoint("LEFT", prev, "RIGHT", 4, 0) else b:SetPoint("TOPLEFT", 36, -4) end
         b.key = k[1]
         b:SetScript("OnClick", function() p.newKind = k[1]; p.newProfI = nil; p.UpdateNew() end)
@@ -1722,7 +1723,6 @@ local function BuildAtelier(p)
     end
     N.obj = Input(N, 420, "Objet : son nom, ou Maj+clic sur l'objet"); N.obj:SetPoint("TOPLEFT", 36, -58); N.obj:SetMaxLetters(40)
     N.qty = Input(N, 64, "Quantité"); N.qty:SetPoint("LEFT", N.obj, "RIGHT", 10, 0); N.qty:SetNumeric(true); N.qty:SetMaxLetters(3)
-    N.tip = Input(N, 90, "Pourboire (po)"); N.tip:SetPoint("LEFT", N.qty, "RIGHT", 10, 0); N.tip:SetNumeric(true); N.tip:SetMaxLetters(5)
     N.who = Text(N, "body", 11, "muted"); N.who:SetPoint("TOPLEFT", 36, -92); N.who:SetWidth(700)
     N.profK = Text(N, "mono", 9, "muted"); N.profK:SetPoint("TOPLEFT", 36, -116); N.profK:SetText("MÉTIER (CLIC POUR CHANGER)")
     N.prof = Button(N, "", 190, 26, "chip"); N.prof:SetPoint("TOPLEFT", 36, -130)
@@ -1739,7 +1739,7 @@ local function BuildAtelier(p)
 
     function p.ResetNew(tok, name, prof, to, kind)
         p.newKind, p.newTok, p.newProf, p.newTo, p.newMats = kind or "c", tok, prof, to, "r"
-        N.obj:SetText(name or ""); N.qty:SetText("1"); N.tip:SetText(""); N.note:SetText("")
+        N.obj:SetText(name or ""); N.qty:SetText("1"); N.note:SetText("")
         p.UpdateNew()
     end
 
@@ -1780,6 +1780,8 @@ local function BuildAtelier(p)
         if not ok then p.newTo = "" end
         N.dest.text:SetText(p.newTo ~= "" and p.newTo .. (LDS:IsOnline(p.newTo) and " (en ligne)" or "") or "Tous les artisans")
         N.mats.text:SetText(p.newKind == "c" and (LDS.MATS[p.newMats] or "") or "—")
+    -- Recette à apprendre : pas de quantité.
+    N.qty:SetShown(p.newKind ~= "p"); if N.qty.label then N.qty.label:SetShown(p.newKind ~= "p") end
         N.mats:SetEnabled(p.newKind == "c")
         -- Qui sait faire
         if p.newKind == "r" then
@@ -1817,7 +1819,7 @@ local function BuildAtelier(p)
         p.newMats = MATS[i % #MATS + 1]; p.UpdateNew()
     end)
     N.send:SetScript("OnClick", function()
-        local r = LDS:CreateRequest({ kind = p.newKind, tok = p.newTok, name = N.obj:GetText(), qty = N.qty:GetText(), tip = N.tip:GetText(),
+        local r = LDS:CreateRequest({ kind = p.newKind, tok = p.newTok, name = N.obj:GetText(), qty = N.qty:GetText(),
                                       note = N.note:GetText(), prof = p.newProf, to = p.newTo, mats = p.newKind == "c" and p.newMats or "r" })
         if r then LDS.atelierView = "requests"; p.filter = "own"; p.page = 1; LDS:Refresh() end
     end)
@@ -1830,14 +1832,30 @@ local function BuildAtelier(p)
     Ar.info = Text(Ar, "body", 11, "muted"); Ar.info:SetPoint("LEFT", Ar.search, "RIGHT", 12, 0); Ar.info:SetWidth(270)
     Ar.lines = {}
     for i = 1, 12 do
-        local l = CreateFrame("Frame", nil, Ar); l:SetSize(W - 72, 22); l:SetPoint("TOPLEFT", 36, -56 - (i - 1) * 22)
+        -- Ligne cliquable : un métier ouvre son catalogue (toutes les recettes connues dans la guilde).
+        local l = CreateFrame("Button", nil, Ar); l:SetSize(W - 72, 22); l:SetPoint("TOPLEFT", 36, -56 - (i - 1) * 22)
+        l:EnableMouse(true); l:RegisterForClicks("LeftButtonUp")
+        l.hl = Fill(l, "BACKGROUND", "panel"); l.hl:SetAllPoints(); l.hl:Hide()
+        l:SetScript("OnEnter", function(self)
+            if self.prof then self.hl:Show(); ShowTip(self, self.prof, "Clique pour voir toutes les recettes de ce métier connues dans la guilde.", "ANCHOR_TOPLEFT") end
+        end)
+        l:SetScript("OnLeave", function(self) self.hl:Hide(); GameTooltip:Hide() end)
+        l:SetScript("OnClick", function(self) if self.prof then p.catProf, p.catPage = self.prof, 1; LDS:Refresh() end end)
         l.k = Text(l, "mono", 9, "accent"); l.k:SetPoint("LEFT", 0, 0); l.k:SetWidth(120); l.k:SetWordWrap(false)
         l.v = Text(l, "body", 11, "ink"); l.v:SetPoint("LEFT", 124, 0); l.v:SetWidth(470); l.v:SetWordWrap(false)
         l.b = Button(l, "Demander", 90, 20, "ghost"); l.b:SetPoint("RIGHT", 0, 0); l.b:Hide()
         l.b:SetTip("Demander", "Prépare une demande pour cet objet, adressée à ceux qui savent le faire.")
         l:Hide(); Ar.lines[i] = l
     end
-    Ar.cd = Text(Ar, "body", 11, "muted"); Ar.cd:SetPoint("TOPLEFT", 36, -326); Ar.cd:SetWidth(700); Ar.cd:SetWordWrap(false)
+    Ar.cd = Text(Ar, "body", 11, "muted"); Ar.cd:SetPoint("TOPLEFT", 36, -326); Ar.cd:SetWidth(560); Ar.cd:SetWordWrap(false)
+    -- Catalogue d'un métier : retour et pages
+    Ar.back = Button(Ar, "Tous les métiers", 130, 22, "ghost"); Ar.back:SetPoint("TOPRIGHT", -36, -322); Ar.back:Hide()
+    Ar.back:SetScript("OnClick", function() p.catProf = nil; LDS:Refresh() end)
+    Ar.back:SetTip("Retour", "Revenir à la liste des métiers et de leurs artisans.")
+    Ar:EnableMouseWheel(true)
+    Ar:SetScript("OnMouseWheel", function(_, delta)
+        if p.catProf then p.catPage = math.max(1, (p.catPage or 1) - delta); LDS:Refresh() end
+    end)
 
     -- Mes métiers -----------------------------------------------------
     local M = area(); p.vMine = M
@@ -1847,22 +1865,13 @@ local function BuildAtelier(p)
         M.lines[i] = t
     end
     M.hint = Text(M, "body", 11, "muted"); M.hint:SetPoint("TOPLEFT", 36, -122); M.hint:SetWidth(700)
-    M.hint:SetText("Ouvre ta fenêtre de métier pour partager la liste de tes recettes : le jeu ne la montre qu'à ce moment-là. Tes métiers et tes niveaux, eux, sont lus tout seuls.")
-    local mk = Text(M, "mono", 10, "muted"); mk:SetPoint("TOPLEFT", 36, -166); mk:SetText("DÉCLARER UN MÉTIER À LA MAIN (SI LE JEU NE LE MONTRE PAS)")
-    local pk = Text(M, "mono", 10, "muted"); pk:SetPoint("TOPLEFT", 36, -183); pk:SetText("MÉTIER")
-    M.prof = Button(M, LDS.PROFESSIONS[1], 170, 26, "chip"); M.prof:SetPoint("TOPLEFT", 36, -200); M.prof.i = 1
-    M.prof:SetTip("Métier", "Clique pour passer au métier suivant.")
-    M.prof:SetScript("OnClick", function() M.prof.i = M.prof.i % #LDS.PROFESSIONS + 1; M.prof.text:SetText(LDS.PROFESSIONS[M.prof.i]) end)
-    M.lvl = Input(M, 70); M.lvl:SetPoint("LEFT", M.prof, "RIGHT", 8, 0); M.lvl:SetNumeric(true); M.lvl:SetMaxLetters(3)
-    local lk = Text(M, "mono", 10, "muted"); lk:SetPoint("BOTTOMLEFT", M.lvl, "TOPLEFT", 0, 4); lk:SetText("NIVEAU")
-    M.save = Button(M, "Enregistrer", 110, 26, "accent"); M.save:SetPoint("LEFT", M.lvl, "RIGHT", 8, 0)
-    M.save:SetScript("OnClick", function() LDS:SetManualProfession(LDS.PROFESSIONS[M.prof.i], M.lvl:GetText()); M.lvl:SetText("") end)
-    M.save:SetTip("Enregistrer", "Ajoute ce métier à ta liste (ou change son niveau). La guilde le voit tout de suite.")
-    M.del = Button(M, "Retirer", 90, 26, "ghost"); M.del:SetPoint("LEFT", M.save, "RIGHT", 8, 0)
-    M.del:SetTip("Retirer", "Retire de ta liste le métier choisi à gauche.")
-    M.del:SetScript("OnClick", function() LDS:RemoveProfession(LDS.PROFESSIONS[M.prof.i]) end)
-    M.cd = Text(M, "body", 11, "muted"); M.cd:SetPoint("TOPLEFT", 36, -246); M.cd:SetWidth(700)
-    M.stats = Text(M, "body", 11, "muted"); M.stats:SetPoint("TOPLEFT", 36, -268); M.stats:SetWidth(700)
+    M.hint:SetText("Tes métiers et tes niveaux sont lus tout seuls. Ouvre une fois la fenêtre de chaque métier pour partager tes recettes : le jeu ne les montre qu'à ce moment-là (le Secourisme n'apparaît qu'à ce moment-là aussi).")
+    local ck = Text(M, "mono", 10, "muted"); ck:SetPoint("TOPLEFT", 36, -166); ck:SetText("AU CAMPEMENT")
+    M.camp = Text(M, "body", 12, "ink"); M.camp:SetPoint("TOPLEFT", 36, -182); M.camp:SetWidth(700)
+    local nk = Text(M, "mono", 10, "muted"); nk:SetPoint("TOPLEFT", 36, -216); nk:SetText("PROCHAINS PALIERS")
+    M.next = Text(M, "body", 12, "ink"); M.next:SetPoint("TOPLEFT", 36, -232); M.next:SetWidth(700)
+    M.cd = Text(M, "body", 11, "muted"); M.cd:SetPoint("TOPLEFT", 36, -272); M.cd:SetWidth(700)
+    M.stats = Text(M, "body", 11, "muted"); M.stats:SetPoint("TOPLEFT", 36, -294); M.stats:SetWidth(700)
 
     -- Maj+clic sur un objet : il arrive dans le champ de l'Atelier qui a le focus.
     local function onLink(link)
@@ -1910,7 +1919,6 @@ function LDS:RefreshAtelier(p)
                 local bits = { (r.done and ("pour " .. (r.from or "?")) or ("de " .. (r.from or "?"))) .. " · " .. LDS.Ago(r.t) }
                 if not r.done then
                     if r.kind == "c" then bits[#bits + 1] = LDS.MATS[r.mats] or "" end
-                    if (r.tip or 0) > 0 then bits[#bits + 1] = "pourboire " .. r.tip .. " po" end
                     local needs = LDS:RequestNeeds(r)
                     local miss = 0
                     for _, x in ipairs(needs) do if x.missing > 0 then miss = miss + 1 end end
@@ -1922,7 +1930,7 @@ function LDS:RefreshAtelier(p)
                 row.meta:SetText(noteTxt and (base .. " · " .. noteTxt) or base)
                 local mw = row.meta.GetUnboundedStringWidth and row.meta:GetUnboundedStringWidth() or row.meta:GetStringWidth()
                 if noteTxt and (mw or 0) > 470 then row.meta:SetText(base .. " · |cff999999petit mot (survol)|r") end
-                row.tipT = (r.kind == "p" and "Patron : " or ((r.qty or 1) .. "× ")) .. (r.name or "?")
+                row.tipT = (r.kind == "p" and ((LDS:RecipeWord(r.prof)) .. " : ") or ((r.qty or 1) .. "× ")) .. (r.name or "?")
                 row.tipB = { (base:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) }
                 if noteTxt then row.tipB[#row.tipB + 1] = noteTxt end
                 row.tipB[#row.tipB + 1] = "|cffffd100Clic : la fiche de la demande.|r"
@@ -1950,8 +1958,44 @@ function LDS:RefreshAtelier(p)
         local q = LDS.atelierSearch or ""
         if not Ar.search:HasFocus() and Ar.search:GetText() ~= q then Ar.search:SetText(q) end
         local asked = LDS:FetchMissingRecipes()
-        for _, l in ipairs(Ar.lines) do l:Hide(); l.b:Hide() end
-        if strtrim(q) ~= "" then
+        for _, l in ipairs(Ar.lines) do l:Hide(); l.b:Hide(); l.prof = nil end
+        Ar.back:SetShown(p.catProf ~= nil and strtrim(q) == "")
+        if strtrim(q) == "" and p.catProf then
+            -- Catalogue d'un métier
+            local list, unknown = LDS:Catalogue(p.catProf)
+            LDS.atelierNeedsNames = unknown > 0
+            local per = #Ar.lines
+            local pages = math.max(1, math.ceil(#list / per))
+            p.catPage = math.min(p.catPage or 1, pages)
+            local rares = 0
+            for _, x in ipairs(list) do if x.rare then rares = rares + 1 end end
+            Ar.info:SetText(p.catProf .. " : " .. (#list == 0 and "aucune recette partagée" or (#list .. " recette" .. (#list > 1 and "s" or ""))) .. (rares > 0 and (" · " .. rares .. " connue" .. (rares > 1 and "s" or "") .. " d'un seul membre") or "")
+                .. (unknown > 0 and (" · " .. unknown .. " en chargement") or ""))
+            for i, l in ipairs(Ar.lines) do
+                local x = list[(p.catPage - 1) * per + i]
+                if x then
+                    local c = LDS:TokenColor(x.tok)
+                    l.k:SetText(""); l.v:ClearAllPoints(); l.v:SetPoint("LEFT", 0, 0); l.v:SetWidth(580)
+                    local names = {}
+                    for j, cr in ipairs(x.crafters) do if j <= 4 then names[#names + 1] = (LDS:IsOnline(cr.name) and "|cff7fd383•|r " or "") .. cr.name end end
+                    l.v:SetText((c and (c .. x.name .. "|r") or x.name) .. "  |cff999999—|r  " .. table.concat(names, ", ") .. (#x.crafters > 4 and (" +" .. (#x.crafters - 4)) or "")
+                        .. (x.rare and "  |cffff8040· rare|r" or ""))
+                    l.b:Show()
+                    l.b:SetScript("OnClick", function()
+                        local to = ""
+                        for _, cr in ipairs(x.crafters) do if not LDS:IsMe(cr.name) and to == "" then to = cr.name end end
+                        LDS.atelierView = "new"; p.ResetNew(x.tok, x.name, p.catProf, to, "c"); LDS:Refresh()
+                    end)
+                    l:Show()
+                end
+            end
+            if #list == 0 then
+                Ar.lines[1].k:SetText(""); Ar.lines[1].v:ClearAllPoints(); Ar.lines[1].v:SetPoint("LEFT", 0, 0); Ar.lines[1].v:SetWidth(580)
+                Ar.lines[1].v:SetText("|cff999999Aucune recette partagée pour l'instant : les artisans doivent ouvrir une fois leur fenêtre de métier.|r")
+                Ar.lines[1]:Show()
+            end
+            Ar.cd:SetText(pages > 1 and ("Page " .. p.catPage .. " sur " .. pages .. " · molette pour la suite") or "")
+        elseif strtrim(q) ~= "" then
             local res, unknown = LDS:FindCrafters(q, p.searchTok)
             LDS.atelierNeedsNames = unknown > 0
             Ar.info:SetText(#res == 0 and (unknown > 0 and "Chargement des noms d'objets…" or "Aucune recette trouvée.")
@@ -1981,16 +2025,21 @@ function LDS:RefreshAtelier(p)
                 local list = LDS:ArtisansOf(prof)
                 total = total + #list
                 l.k:SetText(Upper(prof)); l.v:ClearAllPoints(); l.v:SetPoint("LEFT", 124, 0); l.v:SetWidth(580)
+                l.prof = prof
                 local names = {}
                 for j, c in ipairs(list) do if j <= 6 then names[#names + 1] = (c.online and "|cff7fd383•|r " or "") .. c.name .. " |cff999999" .. c.s .. "|r" end end
-                l.v:SetText(#names > 0 and (table.concat(names, "  ·  ") .. (#list > 6 and ("  +" .. (#list - 6)) or "")) or "|cff999999personne pour l'instant|r")
+                -- Métiers manquants (à recruter) et métiers tenus par un seul membre, bien visibles.
+                l.v:SetText(#names > 0 and (table.concat(names, "  ·  ") .. (#list > 6 and ("  +" .. (#list - 6)) or "") .. (#list == 1 and "  |cff999999(seul)|r" or ""))
+                    or "|cffff8040personne dans la guilde : à recruter|r")
                 l:Show()
             end
-            Ar.info:SetText(asked > 0 and "Récupération des listes de recettes…" or "|cff7fd383•|r = connecté · le nombre = niveau du métier")
+            Ar.info:SetText(asked > 0 and "Récupération des listes de recettes…" or "|cff7fd383•|r = connecté · niveau · clic : ses recettes")
         end
-        local cds, bits = LDS:GuildCooldowns(), {}
-        for i, c in ipairs(cds) do if i <= 5 then bits[#bits + 1] = c.name .. " (" .. c.who .. ") " .. LDS:Until(c.ready) end end
-        Ar.cd:SetText(#bits > 0 and ("Recharges : " .. table.concat(bits, " · ")) or "")
+        if not (strtrim(q) == "" and p.catProf) then
+            local cds, bits = LDS:GuildCooldowns(), {}
+            for i, c in ipairs(cds) do if i <= 5 then bits[#bits + 1] = c.name .. " (" .. c.who .. ") " .. LDS:Until(c.ready) end end
+            Ar.cd:SetText(#bits > 0 and ("Recharges : " .. table.concat(bits, " · ")) or "")
+        end
     elseif view == "mine" then
         local M = p.vMine
         local a = LDS.AtelierDB()
@@ -2003,11 +2052,35 @@ function LDS:RefreshAtelier(p)
                 local e, r = a.me[name], a.myRecipes[name]
                 t:SetText("|c" .. LDS:AccentHex() .. name .. "|r  ·  niveau " .. (e.s or 0) .. ((e.m or 0) > 0 and ("/" .. e.m) or "")
                     .. "  ·  " .. (r and (#r.list .. " recettes partagées") or "recettes pas encore partagées")
-                    .. (e.manual and "  ·  déclaré à la main" or ("  ·  lu " .. LDS.Ago(e.t))))
+                    .. "  ·  lu " .. LDS.Ago(e.t))
             else
-                t:SetText(i == 1 and "Aucun métier pour l'instant : ouvre ta fenêtre de métier, ou déclare-le ci-dessous." or "")
+                t:SetText(i == 1 and "Aucun métier lu pour l'instant : ouvre ta fenêtre de métier une fois." or "")
             end
         end
+        -- Campement : le feu (Cuisine) et l'objet de camp de chaque métier, par palier.
+        local campBits, fireTxt = {}, nil
+        for _, name in ipairs(names) do
+            local sk = a.me[name].s or 0
+            if name == "Cuisine" then fireTxt = "Tu peux allumer le feu de camp (Cuisine " .. sk .. ")"
+            else
+                local tier = LDS:CampTier(sk)
+                if tier > 0 then campBits[#campBits + 1] = name .. " palier " .. tier .. (tier > 1 and " (avec le plan)" or "") end
+            end
+        end
+        M.camp:SetText((fireTxt and (fireTxt .. ". ") or "Pas de feu de camp sans Cuisine. ")
+            .. (#campBits > 0 and ("Ton objet de camp : " .. table.concat(campBits, " ou ") .. ".") or "Ton objet de camp arrive à 20 dans un métier."))
+        -- Prochains paliers (150, 225, 300)
+        local nexts = {}
+        for _, name in ipairs(names) do
+            local sk = a.me[name].s or 0
+            for _, m in ipairs({ 140, 150, 225, 300 }) do
+                if sk < m and not (m == 140 and name == "Cuisine") then
+                    nexts[#nexts + 1] = name .. " " .. m .. " (+" .. (m - sk) .. (m == 140 and ", objet de camp 2" or "") .. ")"
+                    break
+                end
+            end
+        end
+        M.next:SetText(#nexts > 0 and table.concat(nexts, " · ") or (#names > 0 and "Tous tes métiers sont à 300. Bravo !" or ""))
         local bits = {}
         for _, c in pairs(a.myCd) do bits[#bits + 1] = c.name .. " : " .. LDS:Until(c.ready) end
         M.cd:SetText(#bits > 0 and ("Tes recharges : " .. table.concat(bits, " · ")) or "")
@@ -2153,7 +2226,7 @@ function LDS:RefreshHomeNext(p)
     if nextE then
         for _ in pairs(nextE.signups or {}) do n = n + 1 end
         local places = tonumber(nextE.places)
-        set(1, "Prochaine sortie · " .. WhenText(nextE.time), (nextE.title or "?") .. "  |cff999999" .. n .. (places and ("/" .. places) or "") .. " inscrit" .. (n > 1 and "s" or "") .. "|r",
+        set(1, (nextE.type == "Camp" and "Campement · " or "Sortie · ") .. WhenText(nextE.time):gsub(" à ", " "), (nextE.title or "?") .. "  |cff999999" .. n .. (places and ("/" .. places) or "") .. " inscrit" .. (n > 1 and "s" or "") .. "|r",
             "events", nextE.title, ((nextE.place or "") ~= "" and (nextE.place .. " · ") or "") .. "Clique pour voir les sorties et t'inscrire.")
     else
         set(1, "Sorties", "Rien de prévu : propose une sortie", "events", "Sorties prévues", "Clique pour proposer une sortie.")
@@ -2380,12 +2453,12 @@ RefreshNow = function()
                 local _, places, got, missing = LDS:EventNeeds(e)
                 row.day:SetText(date("%d", tonumber(e.time) or 0))
                 row.mon:SetText(MONTHS[tonumber(date("%m", tonumber(e.time) or 0))] or "")
-                local pv = (e.type or "PvP") == "PvP"
-                row.pillT:SetText(pv and "PVP" or "PVE")
-                local c = pv and pl.accent or pl.ink
+                local pv, camp = (e.type or "PvP") == "PvP", e.type == "Camp"
+                row.pillT:SetText(camp and "CAMP" or (pv and "PVP" or "PVE"))
+                local c = camp and LDS.ACCENTS.or_ or (pv and pl.accent or pl.ink)
                 row.pillBg:SetVertexColor(c[1], c[2], c[3], 1)
-                row.pillT.role = pv and "white" or "ink"
-                if pv then row.pillT:SetTextColor(1, 1, 1) else row.pillT:SetTextColor(pl.bg[1], pl.bg[2], pl.bg[3]) end
+                row.pillT.role = (pv or camp) and "white" or "ink"
+                if pv or camp then row.pillT:SetTextColor(1, 1, 1) else row.pillT:SetTextColor(pl.bg[1], pl.bg[2], pl.bg[3]) end
                 row.tt:SetText(e.title)
                 local who = n .. " inscrit" .. (n > 1 and "s" or "") .. (#names > 0 and (" : " .. table.concat(names, ", ")) or "")
                 if places then
@@ -2398,6 +2471,24 @@ RefreshNow = function()
                         .. (#need > 0 and (" · manque " .. table.concat(need, ", ")) or (n >= places and " · complet" or ""))
                 end
                 row.meta:SetText(WhenText(e.time) .. ((e.place or "") ~= "" and (" · " .. e.place) or "") .. " · proposée par " .. LDS.Short(LDS:DisplayName(e.author)))
+                -- Campement : qui allume le feu et quels objets de métier les inscrits peuvent poser.
+                local campLines
+                if camp then
+                    local names = {}
+                    for whoK in pairs(e.signups) do names[#names + 1] = LDS:DisplayName(whoK) end
+                    table.sort(names)
+                    local plan = LDS:CampPlan(names)
+                    local objs = {}
+                    for _, o in ipairs(plan.objects) do objs[#objs + 1] = o.prof end
+                    who = n .. " inscrit" .. (n > 1 and "s" or "") .. " · "
+                        .. (plan.fire and ("feu : " .. (LDS.Short(plan.fire.who):match("^(%S+)") or plan.fire.who)) or "|cffff8040il manque un cuisinier pour le feu|r")
+                        .. (#objs > 0 and (" · objets : " .. table.concat(objs, ", ")) or "")
+                    campLines = { plan.fire and ("Feu de camp : " .. plan.fire.who .. " (Cuisine " .. plan.fire.s .. ")") or "Feu de camp : il faut un inscrit qui a la Cuisine." }
+                    for _, o in ipairs(plan.objects) do
+                        campLines[#campLines + 1] = "Objet de " .. o.prof .. " : " .. o.who .. " (" .. o.s .. ", palier " .. o.tier .. (o.tier > 1 and " avec le plan" or "") .. ")"
+                    end
+                    campLines[#campLines + 1] = "Un feu de base accueille 3 objets (5 ou 10 avec un feu amélioré). Chacun n'en pose qu'un."
+                end
                 row.meta2:SetText(who)
                 -- Bulle : tous les inscrits, avec leur rôle.
                 local lines = {}
@@ -2407,6 +2498,11 @@ RefreshNow = function()
                 end
                 table.sort(lines)
                 if #lines == 0 then lines[1] = "Personne pour l'instant : sois le premier !" end
+                if campLines then
+                    campLines[#campLines + 1] = " "
+                    for _, l in ipairs(lines) do campLines[#campLines + 1] = l end
+                    lines = campLines
+                end
                 row.tipT, row.tipB = (e.title or "Sortie") .. " · " .. n .. " inscrit" .. (n > 1 and "s" or ""), lines
                 local on = e.signups[me] or e.signups[LDS:Key(me)]
                 local full = places and n >= places and not on
@@ -2531,7 +2627,7 @@ end
 -- Fiche d'un joueur (clic sur un nom du classement ou du tableau d'honneur).
 local card
 local function BuildCard()
-    card = CreateFrame("Frame", nil, main); card:SetSize(450, 320); card:SetPoint("CENTER", 0, -14)
+    card = CreateFrame("Frame", nil, main); card:SetSize(450, 350); card:SetPoint("CENTER", 0, -14)
     card:SetFrameLevel(main:GetFrameLevel() + 40); card:EnableMouse(true); card:Hide()
     local bg = Fill(card, "BACKGROUND", "panel", true); bg:SetAllPoints()
     -- Fond presque opaque, même en mode transparent : le classement derrière ne gêne pas la lecture.
@@ -2555,6 +2651,10 @@ local function BuildCard()
     card.wins = Text(card, "mono", 9, "ink", true); card.wins:SetPoint("TOPLEFT", 20, -210)
     card.best = Text(card, "body", 10, "muted", true); card.best:SetPoint("TOPLEFT", 20, -226); card.best:SetWidth(410)
     card.recs = Text(card, "body", 10, "accent", true); card.recs:SetPoint("TOPLEFT", 20, -272); card.recs:SetWidth(410)
+    -- Métiers du joueur, et demande de craft en un clic
+    card.profs = Text(card, "body", 11, "ink", true); card.profs:SetPoint("BOTTOMLEFT", 20, 22); card.profs:SetWidth(250)
+    card.ask = Button(card, "Lui demander un craft", 160, 28, "ghost", true); card.ask:SetPoint("BOTTOMRIGHT", -20, 14)
+    card.ask:SetTip("Lui demander un craft", "Prépare une demande de craft adressée à ce membre, dans l'onglet Métiers.")
     -- Défi 1 contre 1
     card.duelBtn = Button(card, "Duel", 80, 28, "accent", true); card.duelBtn:SetPoint("TOPRIGHT", -46, -10)
     card.duelBtn:SetTip("Duel", "Défie ce membre : le plus de victoires PvP, de temps de jeu, de niveaux ou de points, ce soir, en 24 h ou en 7 jours.")
@@ -2657,6 +2757,25 @@ function LDS:ShowCard(full)
     for _, b in ipairs(d.badges or {}) do bl[#bl + 1] = b.name end
     card.recs:SetText((#rec > 0 and ("Record de la guilde : " .. table.concat(rec, " · ")) or "")
         .. ((#rec > 0 and #bl > 0) and "\n" or "") .. (#bl > 0 and ("Badges : " .. table.concat(bl, " · ")) or ""))
+    -- Métiers (WoW Forever : 300 au maximum)
+    local who = LDS:IsMe(full) and LDS:MyDisplay() or (LDS:DisplayName(full) or full)
+    local pr, plist = LDS.ProfsOf and LDS:ProfsOf(who) or {}, {}
+    if not next(pr) and LDS.ProfsOf then pr = LDS:ProfsOf(LDS.Short(who)) end
+    for prof, sk in pairs(pr) do plist[#plist + 1] = { prof, sk } end
+    table.sort(plist, function(x, y) if x[2] ~= y[2] then return x[2] > y[2] end return x[1] < y[1] end)
+    local ptxt, craftProf = {}, nil
+    for _, x in ipairs(plist) do
+        ptxt[#ptxt + 1] = x[1] .. " " .. x[2]
+        if not craftProf and not (LDS.GATHERING and LDS.GATHERING[x[1]]) then craftProf = x[1] end
+    end
+    card.profs:SetText(#ptxt > 0 and ("|cff999999Métiers :|r " .. table.concat(ptxt, " · ")) or "|cff999999Métiers pas encore partagés.|r")
+    card.ask:SetShown(not mine and craftProf ~= nil)
+    card.ask:SetScript("OnClick", function()
+        card:Hide()
+        LDS.atelierView = "new"
+        if pages.atelier and pages.atelier.ResetNew then pages.atelier.ResetNew(nil, "", craftProf, who, "c") end
+        LDS:OpenTab("atelier")
+    end)
     card:Show()
     if AnimOn("Open") then FadeIn(card, .2, 0, true) end
 end

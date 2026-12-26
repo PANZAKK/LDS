@@ -229,7 +229,8 @@ BADGES = [("centurion", "Centurion", "100 victoires PvP en une semaine"), ("mara
           ("fusee", "Fusée", "5 niveaux gagnés en une semaine"), ("increvable", "Increvable", "Une semaine entière sans mourir"),
           ("champion", "Champion", "1er du classement Général d'une semaine"), ("pilier", "Pilier", "Sur un podium 4 semaines de suite"),
           ("fidele", "Fidèle", "4 semaines avec au moins 1 h de jeu"), ("veteran", "Vétéran", "12 semaines avec au moins 1 h de jeu"),
-          ("artisan", "Artisan", "10 demandes de l'Atelier livrées"), ("maitreartisan", "Maître artisan", "50 demandes de l'Atelier livrées")]
+          ("artisan", "Artisan", "10 demandes de métier livrées"), ("maitreartisan", "Maître artisan", "50 demandes de métier livrées"),
+          ("maitrise", "Maîtrise", "300 dans un métier")]
 
 
 def player_pages(data, db, when, players=None):
@@ -270,6 +271,16 @@ def player_pages(data, db, when, players=None):
         nb[d["by"]] = nb.get(d["by"], 0) + 1
         if nb[d["by"]] == 10: give(d["by"], "artisan", week_of(d.get("t") or 0))
         if nb[d["by"]] == 50: give(d["by"], "maitreartisan", week_of(d.get("t") or 0))
+    # Maîtrise : 300 dans un métier (annuaire de l'Atelier, et métiers du propriétaire de la sauvegarde)
+    at = db.get("atelier") or {}
+    def at300(profs):
+        return any(isinstance(p, dict) and (p.get("s") or 0) >= 300 for p in (profs or {}).values())
+    for e in (at.get("dir") or {}).values():
+        if isinstance(e, dict) and e.get("name") and at300(e.get("profs")):
+            give(e["name"], "maitrise", cur)
+    owner = next(iter((db.get("selfName") or {}).values()), None)
+    if owner and at300(at.get("me")):
+        give(B.short(owner), "maitrise", cur)
     podiums, streak = {}, {}
     for w in sorted(data.get("honneur") or [], key=lambda x: x["semaine"]):
         if w.get("en_cours"):
@@ -352,7 +363,12 @@ def members_list(data, db, players, when):
             data["versions"][v] = data["versions"].get(v, 0) + 1
 
 
-KINDS = {"c": "Craft", "r": "Récolte", "p": "Patron recherché"}
+KINDS = {"c": "Craft", "r": "Récolte", "p": "Recette à apprendre"}
+# Le mot du jeu pour une recette à apprendre, selon le métier (même table que l'addon).
+RECIPE_WORD = {"Forge": "Plans", "Couture": "Patron", "Travail du cuir": "Patron", "Enchantement": "Formule",
+               "Ingénierie": "Schéma", "Secourisme": "Manuel"}
+PROFESSIONS = ["Alchimie", "Forge", "Couture", "Enchantement", "Ingénierie", "Travail du cuir",
+               "Herboristerie", "Minage", "Dépeçage", "Cuisine", "Secourisme", "Pêche"]
 STATES = {"open": "ouverte", "taken": "en cours", "ready": "prête"}
 
 
@@ -395,7 +411,8 @@ def atelier(data, db, when):
             continue
         demandes.append({"id": r.get("id"), "type": KINDS.get(r.get("kind"), "Craft"), "de": r.get("from") or "?", "pour": r.get("to") or "",
                          "metier": r.get("prof") or "", "objet": r.get("name") or "?", "quantite": r.get("qty") or 1,
-                         "pourboire": r.get("tip") or 0, "etat": STATES.get(r.get("state"), "ouverte"), "par": r.get("by") or "",
+                         "mot": RECIPE_WORD.get(r.get("prof") or "", "Recette") if r.get("kind") == "p" else "",
+                         "etat": STATES.get(r.get("state"), "ouverte"), "par": r.get("by") or "",
                          "date": B.iso(r.get("t")), "note": r.get("note") or ""})
     demandes.sort(key=lambda d: d["date"], reverse=True)
     livraisons, weeks = [], {}
@@ -416,8 +433,42 @@ def atelier(data, db, when):
         best = sorted(weeks[wk].items(), key=lambda x: (-x[1], x[0]))[0]
         debut, _ = week_dates(wk)
         semaines.append({"debut": debut, "nom": best[0], "livraisons": best[1], "en_cours": wk == week_of(when)})
+    # Métiers manquants (personne, ou un seul membre) : utile pour le recrutement.
+    manquants = {"aucun": [p for p in PROFESSIONS if not profs.get(p)], "un_seul": [p for p in PROFESSIONS if len(profs.get(p) or []) == 1]}
     data["atelier"] = {"artisans": dict(sorted(profs.items())), "demandes": demandes[:30], "livraisons": livraisons[:30],
-                       "artisan_semaine": semaines, "recharges": sorted(recharges, key=lambda c: c["dispo"])[:12]}
+                       "artisan_semaine": semaines, "recharges": sorted(recharges, key=lambda c: c["dispo"])[:12],
+                       "manquants": manquants, "recettes": catalogue(db, entries, when)}
+
+
+def catalogue(db, entries, when):
+    """Catalogue des recettes connues dans la guilde (même règle que l'addon : listes à jour seulement)."""
+    a = db.get("atelier") or {}
+    names = a.get("names") or {}
+    roster = {m.get("name") for m in ((db.get("roster") or {}).get("members") or []) if isinstance(m, dict)}
+    idx = {}
+    def add(tok, who, prof, s):
+        if tok in names and isinstance(names[tok], str):
+            idx.setdefault((tok, prof), []).append({"nom": who, "niveau": s or 0})
+    owner = next(iter((db.get("selfName") or {}).values()), None)
+    if owner:
+        for prof, r in (a.get("myRecipes") or {}).items():
+            if isinstance(r, dict):
+                for tok in B.as_list(r.get("list")):
+                    add(str(tok), owner, prof, ((a.get("me") or {}).get(prof) or {}).get("s"))
+    dirs = {k: e for k, e in (a.get("dir") or {}).items() if isinstance(e, dict)}
+    for k, by_prof in (a.get("recipes") or {}).items():
+        e = dirs.get(k)
+        if not e or e.get("name") == owner or when - (e.get("t") or 0) > 60 * 86400 or (roster and e.get("name") not in roster):
+            continue
+        for prof, r in (by_prof or {}).items():
+            p = (e.get("profs") or {}).get(prof)
+            if isinstance(r, dict) and isinstance(p, dict) and r.get("list") and p.get("h") == r.get("h"):
+                for tok in B.as_list(r.get("list")):
+                    add(str(tok), e["name"], prof, p.get("s"))
+    out = [{"nom": names[tok], "metier": prof, "artisans": sorted(who, key=lambda x: -x["niveau"]), "rare": len(who) == 1}
+           for (tok, prof), who in idx.items()]
+    out.sort(key=lambda r: (r["metier"], r["nom"].lower()))
+    return out
 
 
 def discord_messages(data, db, when):
@@ -454,7 +505,7 @@ def sorties_ics(data):
         uid = s.get("id") or (start + "-" + clean(s.get("titre"))[:30])
         lines += ["BEGIN:VEVENT", f"UID:lds-{uid}@panzakk.github.io", f"DTSTAMP:{now}", f"DTSTART:{start}", f"DTEND:{end}",
                   f"SUMMARY:LDS · {clean(s.get('titre'))}", f"LOCATION:{clean(s.get('lieu'))}",
-                  f"DESCRIPTION:Sortie {clean(s.get('type') or 'PvP')} proposée par {clean(s.get('organisateur'))}. Inscription en jeu : /lds\\, onglet Sorties.",
+                  f"DESCRIPTION:{'Campement' if s.get('type') == 'Camp' else 'Sortie ' + clean(s.get('type') or 'PvP')} proposée par {clean(s.get('organisateur'))}. Inscription en jeu : /lds\\, onglet Sorties.",
                   "END:VEVENT"]
     lines.append("END:VCALENDAR")
     return "\r\n".join(lines) + "\r\n"

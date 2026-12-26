@@ -6,7 +6,7 @@ _G.LDS = LDS
 
 LDS.VERSION  = "1.9.0"
 LDS.RELEASED = "2026-12-07"   -- date de sortie (mise à jour par la publication automatique)
-LDS.WHATSNEW = "interface plus lisible avec aide au survol, nouvel onglet Métiers : craft, récolte, patrons"   -- résumé pour l'annonce en guilde
+LDS.WHATSNEW = "interface plus lisible, nouvel onglet Métiers : craft, recettes, campement de guilde"   -- résumé pour l'annonce en guilde
 LDS.PREFIX   = "LDS"
 LDS.DISCORD  = "https://discord.gg/GhUZHfQtsp"
 LDS.SITE     = "https://panzakk.github.io/LDS/"
@@ -669,7 +669,7 @@ handlers.EVT = function(sender, id, t, etype, title, place, author, places)
     t = LDS.Num(t, now() - 2 * 86400, now() + 400 * 86400)
     if not t then return end
     places = LDS.Num(places, 1, 40)
-    etype = (etype == "PvE") and "PvE" or "PvP"
+    etype = (etype == "PvE" or etype == "Camp") and etype or "PvP"   -- « Camp » : campement de guilde (WoW Forever)
     LDS:HeardEvent(id)
     local e = LDS_DB.events[id]
     if e then e.places = places or e.places end

@@ -238,7 +238,14 @@ footer a{color:#cfc4c2}
 .at-prof{padding:12px 0;border-top:1.5px solid var(--encre)}
 .at-prof b{display:block;font-weight:600;margin-bottom:4px}
 .at-prof span{font-size:13px;color:var(--gris);line-height:1.6}
-.at-prof .none{opacity:.6}
+.at-prof .none{color:var(--sang);font-weight:600}
+.at-prof .seul{opacity:.6}
+.at-miss{margin:10px 0 0;font-size:14px}
+.at-miss b{color:var(--sang)}
+.at-q{display:block;width:100%;max-width:520px;margin:12px 0 0;padding:12px 14px;font:16px/1.2 Inter,system-ui,sans-serif;border:1.5px solid var(--encre);background:transparent;color:inherit}
+.at-q:focus{outline:2px solid var(--sang);outline-offset:1px}
+.feed .rare{font:700 10px/1 "Space Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--sang);margin-left:8px}
+.pill.camp{background:#b37d14}
 .at-cd{margin:18px 0 0;font-size:13px;color:var(--gris)}
 .feed .tag{font:700 10px/1 "Space Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--sang);margin-right:8px}
 .reveal{opacity:0;transform:translateY(16px);transition:opacity .6s ease,transform .6s ease}
@@ -276,7 +283,7 @@ footer a{color:#cfc4c2}
     <a class="brand" href="#top" aria-label="Lien du Sang, accueil"><img src="assets/embleme-rouge.png" alt=""><b>LDS</b></a>
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
     <nav aria-label="Sections" id="nav">
-      <a href="#classement">Classement</a><a href="#activite">Activité</a><a href="#membres">Membres</a><a href="#atelier">Atelier</a><a href="#guilde">La guilde</a><a href="#regles">Règles</a><a href="telecharger/">Addon</a><a href="aide/">Aide</a>
+      <a href="#classement">Classement</a><a href="#activite">Activité</a><a href="#membres">Membres</a><a href="#atelier">Métiers</a><a href="#guilde">La guilde</a><a href="#regles">Règles</a><a href="telecharger/">Addon</a><a href="aide/">Aide</a>
     </nav>
     <a class="btn btn-red" href="https://discord.gg/GhUZHfQtsp">Discord</a>
   </div>
@@ -381,16 +388,21 @@ footer a{color:#cfc4c2}
 <!-- ATELIER -->
 <section id="atelier" class="band paper">
   <div class="wrap reveal">
-    <p class="kicker">Craft, récolte et patrons · en jeu : /lds atelier</p>
-    <h2 class="disp h2">Atelier</h2>
+    <p class="kicker">Craft, récolte, recettes et campement · en jeu : /lds metiers</p>
+    <h2 class="disp h2">Métiers</h2>
     <p class="at-week" id="at-week"></p>
     <div class="cols">
       <div><h3 class="at-h">Demandes en cours</h3><ul class="feed" id="at-req"></ul></div>
       <div><h3 class="at-h">Dernières livraisons</h3><ul class="feed" id="at-done"></ul></div>
     </div>
     <h3 class="at-h">Artisans de la guilde</h3>
+    <p class="at-miss" id="at-miss"></p>
     <div class="at-grid" id="at-art"></div>
     <p class="at-cd" id="at-cd"></p>
+    <h3 class="at-h">Qui sait faire… ?</h3>
+    <input id="at-q" class="at-q" type="search" placeholder="Un objet : chemise, potion, arcanite…" aria-label="Chercher une recette dans la guilde">
+    <p class="at-cd" id="at-rec-info"></p>
+    <ul class="feed" id="at-rec"></ul>
   </div>
 </section>
 
@@ -624,9 +636,9 @@ function atelier(){
   const ago = iso => { const h = (Date.now() - new Date(iso)) / 3600000; return h < 1 ? "à l'instant" : h < 24 ? `il y a ${Math.round(h)} h` : `il y a ${Math.round(h / 24)} j`; };
   const req = at.demandes || [];
   document.getElementById("at-req").innerHTML = req.length ? req.slice(0, 8).map(d => `<li style="display:block">
-      <span class="tag">${esc(d.type)}${d.metier ? " · " + esc(d.metier) : ""}</span><span class="t">${d.type === "Patron recherché" ? "Patron : " + esc(d.objet) : `${d.quantite}× ${esc(d.objet)}`}</span><br>
-      <span class="s">${esc(d.de)}${d.pour ? " → " + esc(d.pour) : " → tous les artisans"} · ${d.etat === "ouverte" ? "ouverte" : `${esc(d.etat)} (${esc(d.par)})`}${d.pourboire ? ` · pourboire ${d.pourboire} po` : ""} · ${ago(d.date)}${d.note ? ` · « ${esc(d.note)} »` : ""}</span></li>`).join("")
-    : `<li class="muted" style="display:block">Aucune demande en cours. En jeu : /lds atelier, puis « + Nouvelle demande ».</li>`;
+      <span class="tag">${esc(d.type)}${d.metier ? " · " + esc(d.metier) : ""}</span><span class="t">${(d.type === "Recette à apprendre" || d.type === "Patron recherché") ? esc(d.mot || "Patron") + " : " + esc(d.objet) : `${d.quantite}× ${esc(d.objet)}`}</span><br>
+      <span class="s">${esc(d.de)}${d.pour ? " → " + esc(d.pour) : " → tous les artisans"} · ${d.etat === "ouverte" ? "ouverte" : `${esc(d.etat)} (${esc(d.par)})`} · ${ago(d.date)}${d.note ? ` · « ${esc(d.note)} »` : ""}</span></li>`).join("")
+    : `<li class="muted" style="display:block">Aucune demande en cours. En jeu : /lds metiers, puis « + Nouvelle demande ».</li>`;
   const done = at.livraisons || [];
   document.getElementById("at-done").innerHTML = done.length ? done.slice(0, 8).map(d => `<li style="display:block">
       <span class="t">${esc(d.par)}</span> a livré ${d.quantite}× ${esc(d.objet)} à ${esc(d.pour)}<br><span class="s">${ago(d.date)}</span></li>`).join("")
@@ -634,8 +646,30 @@ function atelier(){
   const arts = at.artisans || {};
   document.getElementById("at-art").innerHTML = PROFS.map(p => {
     const l = arts[p] || [];
-    return `<div class="at-prof"><b>${esc(p)}</b><span>${l.length ? l.slice(0, 5).map(a => `<span data-nom="${esc(a.nom)}" style="cursor:pointer;color:inherit">${esc(a.nom)}</span> ${a.niveau}`).join(" · ") + (l.length > 5 ? ` · +${l.length - 5}` : "") : `<span class="none">personne pour l'instant</span>`}</span></div>`;
+    return `<div class="at-prof"><b>${esc(p)}</b><span>${l.length ? l.slice(0, 5).map(a => `<span data-nom="${esc(a.nom)}" style="cursor:pointer;color:inherit">${esc(a.nom)}</span> ${a.niveau}`).join(" · ") + (l.length > 5 ? ` · +${l.length - 5}` : "") + (l.length === 1 ? ` <span class="seul">(seul)</span>` : "") : `<span class="none">personne : à recruter</span>`}</span></div>`;
   }).join("");
+  // Métiers manquants (recrutement)
+  const miss = at.manquants || {};
+  document.getElementById("at-miss").innerHTML = (miss.aucun || []).length
+    ? `Personne dans la guilde en <b>${(miss.aucun).map(esc).join(", ")}</b> : ces métiers sont à recruter.` + ((miss.un_seul || []).length ? ` Un seul membre en ${(miss.un_seul).map(esc).join(", ")}.` : "")
+    : ((miss.un_seul || []).length ? `Tous les métiers sont représentés ; un seul membre en ${(miss.un_seul).map(esc).join(", ")}.` : "");
+  // Catalogue : qui sait faire… ? (recettes partagées en jeu, les rares mises en avant)
+  const recs = at.recettes || [];
+  const norm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const q = document.getElementById("at-q");
+  const draw = () => {
+    const v = norm(q.value.trim());
+    const list = v.length >= 2 ? recs.filter(r => norm(r.nom).includes(v)) : recs.filter(r => r.rare);
+    const info = document.getElementById("at-rec-info");
+    if (!recs.length) info.textContent = "Les recettes apparaissent quand les artisans ouvrent une fois leur fenêtre de métier en jeu.";
+    else if (v.length >= 2) info.textContent = list.length ? `${list.length} recette${list.length > 1 ? "s" : ""} trouvée${list.length > 1 ? "s" : ""}${list.length > 30 ? " (les 30 premières)" : ""}.` : "Aucune recette trouvée dans la guilde.";
+    else info.textContent = `${recs.length} recettes connues dans la guilde. Ci-dessous, celles qu'un seul membre sait faire.`;
+    document.getElementById("at-rec").innerHTML = list.slice(0, 30).map(r => `<li style="display:block">
+      <span class="tag">${esc(r.metier)}</span><span class="t">${esc(r.nom)}</span>${r.rare ? `<span class="rare">rare</span>` : ""}<br>
+      <span class="s">${r.artisans.map(a => `<span data-nom="${esc(a.nom)}" style="cursor:pointer">${esc(a.nom)}</span> ${a.niveau}`).join(" · ")}</span></li>`).join("");
+  };
+  if (!q.dataset.on) { q.dataset.on = "1"; q.addEventListener("input", draw); }
+  draw();
   const cd = at.recharges || [];
   document.getElementById("at-cd").innerHTML = cd.length ? "Recharges : " + cd.slice(0, 6).map(c => {
       const ready = new Date(c.dispo) <= new Date();
@@ -665,7 +699,7 @@ function ics(s){
     `UID:lds-${stamp(s.date)}-${encodeURIComponent(s.titre || "").slice(0, 40)}@panzakk.github.io`, `DTSTAMP:${dtstamp}`,
     `DTSTART;TZID=Europe/Paris:${stamp(s.date)}`, `DTEND;TZID=Europe/Paris:${stamp(s.date, 2)}`,
     `SUMMARY:LDS · ${clean(s.titre)}`, `LOCATION:${clean(s.lieu || "")}`,
-    `DESCRIPTION:Sortie ${clean(s.type || "PvP")} de la guilde Lien du Sang. Inscription en jeu : /lds\\, onglet Sorties.`,
+    `DESCRIPTION:${s.type === "Camp" ? "Campement" : "Sortie " + clean(s.type || "PvP")} de la guilde Lien du Sang. Inscription en jeu : /lds\\, onglet Sorties.`,
     "END:VEVENT","END:VCALENDAR"];
   return "data:text/calendar;charset=utf-8," + encodeURIComponent(lines.join("\r\n"));
 }
@@ -707,7 +741,7 @@ function rest(){
   const so = x.sorties || [];
   document.getElementById("sorties").innerHTML = so.length ? so.map(s => `<li>
       <span class="when"><b>${fmt(s.date,{day:"numeric"})}</b><span>${fmt(s.date,{month:"short"}).replace(".","")}</span></span>
-      <span><span class="pill ${String(s.type).toLowerCase() === "pvp" ? "pvp" : ""}">${esc(s.type || "PvP")}</span><span class="t">${esc(s.titre)}</span><br>
+      <span><span class="pill ${String(s.type).toLowerCase() === "pvp" ? "pvp" : (s.type === "Camp" ? "camp" : "")}">${s.type === "Camp" ? "Campement" : esc(s.type || "PvP")}</span><span class="t">${esc(s.titre)}</span><br>
       <span class="s">${fmt(s.date,{weekday:"long",hour:"2-digit",minute:"2-digit"})} · ${esc(s.lieu || "lieu à préciser")} · ${s.places ? `${s.inscrits}/${s.places} inscrits (${s.roles?.tank||0} tank, ${s.roles?.heal||0} soin, ${s.roles?.dps||0} dégâts)` : `${s.inscrits} inscrit${s.inscrits > 1 ? "s" : ""}`} · par ${esc(s.organisateur)}</span>
       <span class="cal"><a href="${ics(s)}" download="sortie-lds.ics">Ajouter à mon agenda</a><a href="${gcal(s)}" target="_blank" rel="noopener">Google Agenda</a></span></span></li>`).join("")
     : `<li class="muted" style="display:block">Aucune sortie prévue. Pour en proposer une : /lds, onglet Sorties.</li>`;

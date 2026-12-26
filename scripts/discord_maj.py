@@ -112,7 +112,8 @@ def new_sorties(old, new, ref):
         t = ts(s.get("date"))
         if t is None or t < ref or (s.get("id") and s["id"] in known) or (s.get("date"), s.get("titre")) in known:
             continue
-        desc = (f"📅 **<t:{t}:F>** (<t:{t}:R>)\n📍 {s.get('lieu') or 'lieu à préciser'} · {s.get('type') or 'PvP'}\n"
+        typ = "Campement de guilde" if s.get("type") == "Camp" else (s.get("type") or "PvP")
+        desc = (f"📅 **<t:{t}:F>** (<t:{t}:R>)\n📍 {s.get('lieu') or 'lieu à préciser'} · {typ}\n"
                 f"Proposée par {s.get('organisateur') or '?'} · {inscrits(s.get('inscrits'), s.get('places'))} pour l'instant.\n"
                 f"Pour t'inscrire : /lds en jeu, onglet Sorties. [Ajouter à ton agenda]({SITE}#sorties)")
         out.append({"title": f"NOUVELLE SORTIE : {s.get('titre') or '?'}", "description": desc, "color": RED, "url": SITE + "#sorties"})
@@ -227,8 +228,13 @@ def atelier_news(old, new):
     for d in reversed(na.get("demandes") or []):
         if d.get("id") in known:
             continue
-        what = f"le patron « {d.get('objet')} »" if d.get("type") == "Patron recherché" else f"{d.get('quantite', 1)}× {d.get('objet')}"
-        extra = [x for x in (d.get("metier"), f"pour {d['pour']}" if d.get("pour") else "", f"pourboire {d['pourboire']} po" if d.get("pourboire") else "") if x]
+        if d.get("type") in ("Recette à apprendre", "Patron recherché"):
+            mot = (d.get("mot") or "Patron").lower()
+            art = {"plans": "les plans", "formule": "la formule", "recette": "la recette"}.get(mot, "le " + mot)
+            what = f"{art} « {d.get('objet')} »"
+        else:
+            what = f"{d.get('quantite', 1)}× {d.get('objet')}"
+        extra = [x for x in (d.get("metier"), f"pour {d['pour']}" if d.get("pour") else "") if x]
         lines.append(f"🔨 **{d.get('de', '?')}** cherche {what}" + (f" ({', '.join(extra)})" if extra else ""))
     old_done = {d.get("id") for d in oa.get("livraisons") or []}
     for d in reversed(na.get("livraisons") or []):
@@ -239,7 +245,7 @@ def atelier_news(old, new):
         return None
     if len(lines) > 12:
         lines = lines[:12] + [f"… et {len(lines) - 12} autres."]
-    return {"title": "ATELIER DE LA GUILDE", "description": "\n".join(lines) + "\n\nPour demander ou répondre : /lds atelier en jeu.",
+    return {"title": "MÉTIERS DE LA GUILDE", "description": "\n".join(lines) + "\n\nPour demander ou répondre : /lds metiers en jeu.",
             "color": GOLD, "url": SITE + "#atelier"}
 
 
@@ -263,8 +269,12 @@ def board(new):
                        "value": f"**{nxt.get('titre', '?')}** · <t:{t}:F> (<t:{t}:R>) · {inscrits(nxt.get('inscrits'), nxt.get('places'))}"})
     at = new.get("atelier") or {}
     if at.get("demandes"):
-        fields.append({"name": "Atelier", "inline": False,
-                       "value": f"{len(at['demandes'])} demande(s) en cours · /lds atelier en jeu"})
+        n = len(at["demandes"])
+        fields.append({"name": "Métiers", "inline": False,
+                       "value": f"{n} demande{'s' if n > 1 else ''} en cours · /lds metiers en jeu"})
+    manq = (at.get("manquants") or {}).get("aucun") or []
+    if manq:
+        fields.append({"name": "Métiers à recruter", "inline": False, "value": "Personne dans la guilde en " + ", ".join(manq) + "."})
     t = ts(new.get("mis_a_jour"))
     return {"title": "🩸 TABLEAU DE LA GUILDE", "color": RED, "url": SITE, "fields": fields,
             "description": f"Mis à jour avec la sauvegarde du jeu du <t:{t}:f>." if t else "",
