@@ -887,21 +887,12 @@ LDS.WELCOME_LINES = {
 }
 LDS.WELCOME = LDS.WELCOME_LINES[1]
 
--- Messages de bienvenue pour un nouveau (et le parrain proposé, s'il y en a un).
+-- Messages de bienvenue pour un nouveau (1.9.0 : plus de parrain proposé).
 function LDS:WelcomeLines(newName)
     local first = (newName or ""):match("^(%S+)") or newName or ""
     local lines = {}
     for i, l in ipairs(LDS.WELCOME_LINES) do lines[i] = (l:gsub("%%s", first)) end
-    local parrain = LDS.PickParrain and LDS:PickParrain(newName)
-    if parrain then
-        local lvl
-        for _, m in ipairs((LDS_DB.roster and LDS_DB.roster.members) or {}) do if m.name == parrain then lvl = m.level end end
-        lines[#lines + 1] = "Ton parrain dans la guilde : " .. parrain .. (lvl and (" (niveau " .. lvl .. ")") or "")
-            .. ", connecté en ce moment. Écris-lui pour un groupe ou une question !"
-        if LDS.SetParrain then LDS:SetParrain(newName, parrain) end
-        LDS:Send("PARRAIN", newName, parrain)
-    end
-    return lines, parrain
+    return lines
 end
 
 local joinPattern
@@ -939,12 +930,12 @@ function LDS:OnSystemMessage(msg)
         LDS:Send("WELC", name)                            -- prévient les autres officiers : c'est fait
         local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
         if not send then return end
-        local lines, parrain = LDS:WelcomeLines(name)
+        local lines = LDS:WelcomeLines(name)
         -- Un message toutes les 2 secondes, pour qu'ils arrivent dans l'ordre et sans être bloqués.
         for i, text in ipairs(lines) do
             C_Timer.After((i - 1) * 2, function() pcall(send, text, "WHISPER", nil, name) end)
         end
-        LDS:Print("Message de bienvenue envoyé en privé à " .. name .. "." .. (parrain and (" Parrain proposé : " .. parrain .. ".") or ""))
+        LDS:Print("Message de bienvenue envoyé en privé à " .. name .. ".")
     end)
 end
 
