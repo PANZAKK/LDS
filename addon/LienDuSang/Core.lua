@@ -6,7 +6,7 @@ _G.LDS = LDS
 
 LDS.VERSION  = "1.9.0"
 LDS.RELEASED = "2026-12-07"   -- date de sortie (mise à jour par la publication automatique)
-LDS.WHATSNEW = "onglets revus, nouvel onglet Métiers : demandes de craft, de récolte et de patrons"   -- résumé pour l'annonce en guilde
+LDS.WHATSNEW = "interface plus lisible avec aide au survol, nouvel onglet Métiers : craft, récolte, patrons"   -- résumé pour l'annonce en guilde
 LDS.PREFIX   = "LDS"
 LDS.DISCORD  = "https://discord.gg/GhUZHfQtsp"
 LDS.SITE     = "https://panzakk.github.io/LDS/"

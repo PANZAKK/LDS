@@ -173,7 +173,7 @@ function LDS:RemoveProfession(name)
     if not a.me[name] then return end
     a.me[name], a.myRecipes[name] = nil, nil
     LDS:ShareProfessions()
-    LDS:Print("Métier retiré de l'Atelier : " .. name .. ".")
+    LDS:Print("Métier retiré de ta liste : " .. name .. ".")
 end
 
 ------------------------------------------------------------------------
@@ -280,7 +280,7 @@ function LDS:ScanTradeSkill()
     if changed then
         LDS:ShareProfessions()
         LDS:SendRecipes(me(), res.prof)
-        LDS:Print("Atelier : " .. #res.list .. " recettes de " .. res.prof .. " partagées avec la guilde.")
+        LDS:Print("Métiers : " .. #res.list .. " recettes de " .. res.prof .. " partagées avec la guilde.")
     elseif next(res.cd) then
         LDS:ShareCooldowns()
     end
@@ -646,7 +646,7 @@ H.CRS = function(sender, id, state, actor, u)
         if state == "taken" then LDS:Print(gold(actor .. " s'occupe de ta demande : " .. r.qty .. "× " .. r.name .. "."))
         elseif state == "ready" then
             LDS:Print(gold("Prête : " .. r.qty .. "× " .. r.name .. " ! " .. actor .. " te l'envoie (échange ou courrier). Clique « Reçue » quand tu l'as."))
-            if UIErrorsFrame and UIErrorsFrame.AddMessage then UIErrorsFrame:AddMessage("Atelier : ta demande est prête", 1, .82, 0) end
+            if UIErrorsFrame and UIErrorsFrame.AddMessage then UIErrorsFrame:AddMessage("Métiers : ta demande est prête", 1, .82, 0) end
         elseif state == "refused" then
             LDS:Print(actor .. " ne peut pas s'en occuper : ta demande est maintenant ouverte à tous" .. (r.prof ~= "" and (" les artisans en " .. r.prof) or "") .. ".")
             notifyNew(r)

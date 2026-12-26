@@ -176,8 +176,8 @@ LDS.BADGES = {
     { id = "pilier",     name = "Pilier",     desc = "Sur un podium 4 semaines de suite" },
     { id = "fidele",     name = "Fidèle",     desc = "4 semaines avec au moins 1 h de jeu" },
     { id = "veteran",    name = "Vétéran",    desc = "12 semaines avec au moins 1 h de jeu" },
-    { id = "artisan",    name = "Artisan",    desc = "10 demandes de l'Atelier livrées" },
-    { id = "maitreartisan", name = "Maître artisan", desc = "50 demandes de l'Atelier livrées" },
+    { id = "artisan",    name = "Artisan",    desc = "10 demandes de métier livrées" },
+    { id = "maitreartisan", name = "Maître artisan", desc = "50 demandes de métier livrées" },
 }
 local BADGE = {}
 for _, b in ipairs(LDS.BADGES) do BADGE[b.id] = b end
