@@ -135,7 +135,7 @@ function LDS:PostDispo(kind, note, minutes)
                 t = now(), ends = now() + (minutes or 60) * 60 }
     LDS.dispos[myDispo.id] = myDispo
     broadcast(myDispo)
-    LDS:Print("Annonce publiée pour " .. (minutes or 60) .. " min : " .. kind .. (note ~= "" and (" — " .. note) or "") .. ". Les membres connectés la voient dans l'onglet Dispo.")
+    LDS:Print("Annonce publiée pour " .. (minutes or 60) .. " min : " .. kind .. (note ~= "" and (" — " .. note) or "") .. ". Les membres connectés la voient dans Sorties › Qui est dispo ?")
     if LDS.Refresh then LDS:Refresh() end
 end
 
@@ -215,7 +215,7 @@ function LDS:WelcomeBack()
         LDS:Print(gold("Bon retour après " .. days .. " jours !") .. " La guilde compte " .. (r.total or "?") .. " membres"
             .. (diff and diff ~= 0 and (" (" .. (diff > 0 and "+" or "") .. diff .. ")") or "") .. ". "
             .. "Les podiums des semaines passées sont dans Classement › Honneur"
-            .. (upcoming > 0 and (", et " .. upcoming .. " sortie(s) à venir dans l'onglet Sorties.") or "."))
+            .. (upcoming > 0 and (", et " .. upcoming .. " sortie(s) à venir dans Sorties › Sorties prévues.") or "."))
     end)
 end
 

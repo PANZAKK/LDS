@@ -566,13 +566,13 @@ local function notifyNew(r)
     local what = r.qty .. "× " .. r.name
     if r.kind == "p" then what = "le patron « " .. r.name .. " »" end
     local text = r.from .. (mine and " te demande : " or " cherche : ") .. what .. (r.tip > 0 and (" (pourboire " .. r.tip .. " po)") or "")
-    LDS:Print(gold(text) .. " — /lds atelier")
+    LDS:Print(gold(text) .. " — /lds metiers")
     if mine and StaticPopupDialogs and StaticPopup_Show and (not InCombatLockdown or not InCombatLockdown()) then
         StaticPopupDialogs["LDS_CRAFT_REQ"] = StaticPopupDialogs["LDS_CRAFT_REQ"] or {
             text = "%s", button1 = "Voir la demande", button2 = "Plus tard", timeout = 60, whileDead = true, hideOnEscape = true,
             OnAccept = function() if LDS.OpenAtelier then LDS:OpenAtelier("requests") end end,
         }
-        pcall(StaticPopup_Show, "LDS_CRAFT_REQ", "Lien du Sang · Atelier\n" .. text)
+        pcall(StaticPopup_Show, "LDS_CRAFT_REQ", "Lien du Sang · Métiers\n" .. text)
     end
 end
 

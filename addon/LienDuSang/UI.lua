@@ -808,6 +808,20 @@ local TABS = {
     { "look",    "Apparence" },
 }
 
+-- Onglets du haut : 6 catégories. « Sorties » regroupe les sorties prévues, « Qui est dispo ? » et les alertes
+-- (sous-onglets en haut de la page) ; « Métiers » a ses propres sous-onglets (Demandes, Artisans, Mes métiers).
+local GROUPS = {
+    { key = "home",    label = "Accueil",    subs = { "home" } },
+    { key = "rank",    label = "Classement", subs = { "rank" } },
+    { key = "play",    label = "Sorties",    subs = { "events", "dispo", "alerts" } },
+    { key = "atelier", label = "Métiers",    subs = { "atelier" } },
+    { key = "members", label = "Membres",    subs = { "members" } },
+    { key = "look",    label = "Réglages",   subs = { "look" } },
+}
+local SUBLABELS = { events = "Sorties prévues", dispo = "Qui est dispo ?", alerts = "Alertes" }
+local groupOf = {}
+for _, g in ipairs(GROUPS) do for _, k in ipairs(g.subs) do groupOf[k] = g end end
+
 local function ShowTab(key)
     if LDS.HideCard then LDS:HideCard() end
     if not LDS:IsMember() then key = "gate"
@@ -816,7 +830,12 @@ local function ShowTab(key)
     local prev = current
     current = key
     for k, p in pairs(pages) do p:SetShown(k == key) end
-    for k, b in pairs(nav) do b.active = (k == key); b:SetShown(key ~= "gate"); b:Paint() end
+    local g = groupOf[key]
+    if g then g.last = key end
+    for k, b in pairs(nav) do b.active = (g ~= nil and k == g.key); b:SetShown(key ~= "gate"); b:Paint() end
+    if pages[key] and pages[key].subnav then
+        for _, sb in ipairs(pages[key].subnav) do sb.active = sb.key == key; sb:Paint() end
+    end
     if key ~= "rank" and pages.rank then pages.rank.animSig = nil end
     if prev ~= key and pages[key] and main and main:IsShown() and AnimOn("Tabs") then FadeIn(pages[key], .16) end
     if RefreshNow then RefreshNow() end
@@ -848,6 +867,7 @@ end
 local function Header(p, kicker, title, y)
     local k = Text(p, "mono", 10, "muted", p.dark); k:SetPoint("TOPLEFT", 36, y or -28); k:SetText(Upper(kicker))
     local t = Text(p, "disp", 46, "accent", p.dark); t:SetPoint("TOPLEFT", 34, (y or -28) - 16); t:SetText(title)
+    p._kicker = k
     return k, t
 end
 
@@ -1469,7 +1489,7 @@ function LDS:ShowRequest(id)
 end
 
 local function BuildAtelier(p)
-    Header(p, "L'artisanat de la guilde", "Atelier", -24)
+    Header(p, "L'atelier de la guilde · craft, récolte, patrons", "Métiers", -24)
     p.week = Text(p, "mono", 9, "muted", nil, "RIGHT"); p.week:SetPoint("TOPRIGHT", -36, -30); p.week:SetWidth(380)
     p.viewBtns = {}
     local views = { { "requests", "Demandes", 110, "chip" }, { "artisans", "Artisans", 100, "chip" }, { "mine", "Mes métiers", 110, "chip" },
@@ -1906,7 +1926,7 @@ local function BuildLook(p)
         LDS:Repaint()
     end)
     local where = Text(right, "body", 10, "muted"); where:SetPoint("TOPLEFT", 0, -342); where:SetWidth(320)
-    where:SetText("Réglages enregistrés pour tout ton compte. Les alertes se règlent dans l'onglet Alertes. Raccourci : /lds options.")
+    where:SetText("Réglages enregistrés pour tout ton compte. Les alertes se règlent dans Sorties › Alertes. Raccourci : /lds options.")
 end
 
 ------------------------------------------------------------------------
@@ -2403,13 +2423,13 @@ function LDS:BuildUI()
     local brand = Text(head, "disp", 24, "accent"); brand:SetPoint("LEFT", emb, "RIGHT", 8, -1); brand:SetText("LDS")
 
     local prev
-    for i = #TABS, 1, -1 do
-        local t = TABS[i]
-        local b = Button(head, t[2], 80, 40, "link")
-        b:SetWidth(math.max(60, (b.text:GetStringWidth() or 60) + 22))
+    for i = #GROUPS, 1, -1 do
+        local g = GROUPS[i]
+        local b = Button(head, g.label, 80, 40, "link")
+        b:SetWidth(math.max(70, (b.text:GetStringWidth() or 60) + 30))
         if prev then b:SetPoint("RIGHT", prev, "LEFT", 0, 0) else b:SetPoint("RIGHT", head, "RIGHT", -56, 0) end
-        b:SetScript("OnClick", function() ShowTab(t[1]) end)
-        nav[t[1]], prev = b, b
+        b:SetScript("OnClick", function() ShowTab(g.last or g.subs[1]) end)
+        nav[g.key], prev = b, b
     end
     local close = Button(head, "×", 30, 30, "ghost"); close:SetPoint("RIGHT", -16, 0)
     close:SetLabelSize(16)
@@ -2421,6 +2441,25 @@ function LDS:BuildUI()
 
     local builders = { home = BuildHome, rank = BuildRank, events = BuildEvents, dispo = BuildDispo, atelier = BuildAtelier, alerts = BuildAlerts, members = BuildMembers, look = BuildLook }
     for _, t in ipairs(TABS) do builders[t[1]](NewPage(t[1], t.dark)) end
+    -- Sous-onglets des catégories qui regroupent plusieurs pages (à la place du petit titre au-dessus du grand).
+    for _, g in ipairs(GROUPS) do
+        if #g.subs > 1 then
+            for _, k in ipairs(g.subs) do
+                local p = pages[k]
+                if p._kicker then p._kicker:Hide() end
+                p.subnav = {}
+                local prevB
+                for _, sk in ipairs(g.subs) do
+                    local b = Button(p, SUBLABELS[sk] or sk, 100, 22, "chip", p.dark)
+                    b:SetWidth((b.text:GetStringWidth() or 80) + 26)
+                    if prevB then b:SetPoint("LEFT", prevB, "RIGHT", 4, 0) else b:SetPoint("TOPLEFT", 36, -12) end
+                    b.key = sk
+                    b:SetScript("OnClick", function() ShowTab(sk) end)
+                    p.subnav[#p.subnav + 1] = b; prevB = b
+                end
+            end
+        end
+    end
     BuildGate(NewPage("gate"))
 
     main:SetScript("OnShow", function(self)
