@@ -98,6 +98,13 @@ def new_exploits(old, new, ref):
     return {"title": "EXPLOITS DE LA GUILDE", "description": "\n".join(lines), "color": RED, "url": SITE}
 
 
+def inscrits(n, places=None):
+    """« 1 inscrit », « 4 inscrits », « 3 inscrits sur 5 places »."""
+    n = int(n or 0)
+    txt = f"{n} inscrit" + ("s" if n > 1 else "")
+    return txt + (f" sur {places} places" if places else "")
+
+
 def new_sorties(old, new, ref):
     known = {s.get("id") for s in old.get("sorties") or [] if s.get("id")} | {(s.get("date"), s.get("titre")) for s in old.get("sorties") or []}
     out = []
@@ -105,9 +112,9 @@ def new_sorties(old, new, ref):
         t = ts(s.get("date"))
         if t is None or t < ref or (s.get("id") and s["id"] in known) or (s.get("date"), s.get("titre")) in known:
             continue
-        places = f"/{s['places']} places" if s.get("places") else ""
-        desc = (f"📅 **<t:{t}:F>** (<t:{t}:R>)\n📍 {s.get('lieu') or 'lieu à préciser'} · {s.get('type') or 'PvP'}\n"
-                f"Proposée par {s.get('organisateur') or '?'} · {s.get('inscrits') or 0}{places} inscrit(s) pour l'instant.\n"
+        typ = "Campement de guilde" if s.get("type") == "Camp" else (s.get("type") or "PvP")
+        desc = (f"📅 **<t:{t}:F>** (<t:{t}:R>)\n📍 {s.get('lieu') or 'lieu à préciser'} · {typ}\n"
+                f"Proposée par {s.get('organisateur') or '?'} · {inscrits(s.get('inscrits'), s.get('places'))} pour l'instant.\n"
                 f"Pour t'inscrire : /lds en jeu, onglet Sorties. [Ajouter à ton agenda]({SITE}#sorties)")
         out.append({"title": f"NOUVELLE SORTIE : {s.get('titre') or '?'}", "description": desc, "color": RED, "url": SITE + "#sorties"})
     return out
@@ -162,6 +169,10 @@ def podium_of_finished_week(old, new):
     if week.get("recrues"):
         fields.append({"name": "Recrues", "inline": True,
                        "value": "\n".join(f"{MEDALS[i]} **{r['nom']}** · {fmt('pts', r['valeur'])}" for i, r in enumerate(week["recrues"]))})
+    art = next((a for a in (new.get("atelier") or {}).get("artisan_semaine") or [] if a.get("debut") == old_start), None)
+    if art:
+        fields.append({"name": "Artisan de la semaine", "inline": True,
+                       "value": f"🔨 **{art['nom']}** · {art['livraisons']} livraison{'s' if art['livraisons'] > 1 else ''}"})
     desc = f"Semaine du {ddmm(week.get('debut'))} au {ddmm(week.get('fin'))}."
     if week.get("peu_de_joueurs"):
         desc += " Peu de joueurs suivis cette semaine-là."
@@ -209,6 +220,35 @@ def summary(old, new):
             "color": GREY, "url": SITE}
 
 
+def atelier_news(old, new):
+    """Atelier : nouvelles demandes et livraisons depuis la dernière mise à jour (message silencieux)."""
+    oa, na = old.get("atelier") or {}, new.get("atelier") or {}
+    known = {d.get("id") for d in oa.get("demandes") or []} | {d.get("id") for d in oa.get("livraisons") or []}
+    lines = []
+    for d in reversed(na.get("demandes") or []):
+        if d.get("id") in known:
+            continue
+        if d.get("type") in ("Recette à apprendre", "Patron recherché"):
+            mot = (d.get("mot") or "Patron").lower()
+            art = {"plans": "les plans", "formule": "la formule", "recette": "la recette"}.get(mot, "le " + mot)
+            what = f"{art} « {d.get('objet')} »"
+        else:
+            what = f"{d.get('quantite', 1)}× {d.get('objet')}"
+        extra = [x for x in (d.get("metier"), f"pour {d['pour']}" if d.get("pour") else "") if x]
+        lines.append(f"🔨 **{d.get('de', '?')}** cherche {what}" + (f" ({', '.join(extra)})" if extra else ""))
+    old_done = {d.get("id") for d in oa.get("livraisons") or []}
+    for d in reversed(na.get("livraisons") or []):
+        if d.get("id") in old_done or not d.get("par"):
+            continue
+        lines.append(f"✅ **{d['par']}** a livré {d.get('quantite', 1)}× {d.get('objet')} à {d.get('pour', '?')}")
+    if not lines:
+        return None
+    if len(lines) > 12:
+        lines = lines[:12] + [f"… et {len(lines) - 12} autres."]
+    return {"title": "MÉTIERS DE LA GUILDE", "description": "\n".join(lines) + "\n\nPour demander ou répondre : /lds metiers en jeu.",
+            "color": GOLD, "url": SITE + "#atelier"}
+
+
 def board(new):
     """Le tableau de la guilde : un seul message, modifié à chaque mise à jour."""
     week = (new.get("classements") or {}).get("pts", {}).get("semaine") or []
@@ -226,7 +266,21 @@ def board(new):
     if nxt and ts(nxt.get("date")):
         t = ts(nxt["date"])
         fields.append({"name": "Prochaine sortie", "inline": False,
-                       "value": f"**{nxt.get('titre', '?')}** · <t:{t}:F> (<t:{t}:R>) · {nxt.get('inscrits') or 0} inscrit(s)"})
+                       "value": f"**{nxt.get('titre', '?')}** · <t:{t}:F> (<t:{t}:R>) · {inscrits(nxt.get('inscrits'), nxt.get('places'))}"})
+    at = new.get("atelier") or {}
+    if at.get("demandes"):
+        n = len(at["demandes"])
+        fields.append({"name": "Métiers", "inline": False,
+                       "value": f"{n} demande{'s' if n > 1 else ''} en cours · /lds metiers en jeu"})
+    rec = new.get("recrutement") or {}
+    manq = rec.get("metiers") or (at.get("manquants") or {}).get("aucun") or []
+    lignes = []
+    if rec.get("recherchees"):
+        lignes.append("Classes : " + ", ".join(rec["recherchees"]) + ".")
+    if manq:
+        lignes.append("Métiers : personne en " + ", ".join(manq) + ".")
+    if lignes:
+        fields.append({"name": "On recrute", "inline": False, "value": "\n".join(lignes) + "\nAnnonce prête en jeu : /lds recrute"})
     t = ts(new.get("mis_a_jour"))
     return {"title": "🩸 TABLEAU DE LA GUILDE", "color": RED, "url": SITE, "fields": fields,
             "description": f"Mis à jour avec la sauvegarde du jeu du <t:{t}:f>." if t else "",
@@ -264,7 +318,7 @@ def main():
     for e in (goal_reached(old, new) if old else None, podium_of_finished_week(old, new) if old else None):
         if e:
             loud.append(e)
-    for e in (new_exploits(old, new, ref) if old else None, summary(old, new) if old else None):
+    for e in (new_exploits(old, new, ref) if old else None, atelier_news(old, new) if old else None, summary(old, new) if old else None):
         if e:
             quiet.append(e)
     role = os.environ.get("ROLE_SORTIES", "").strip()

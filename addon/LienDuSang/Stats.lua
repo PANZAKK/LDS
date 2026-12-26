@@ -200,13 +200,15 @@ end
 -- Stats reçues (du joueur lui-même ou relayées) : on garde toujours la mesure la plus récente,
 -- pour que tout le monde finisse avec les mêmes chiffres.
 function LDS:OnStats(sender, class, level, week, lvlW, hkW, hkT, secW, secT, dW, dT, ptsW, ptsT, t, version)
-    local n = tonumber
+    if not sender or sender == "" then return false end
+    -- Chiffres reçus : finis et positifs (un message abîmé ne doit rien afficher d'absurde).
+    local function n(v) return LDS.Num(v, 0, 1e10) end
     t = n(t) or now()
     if t > now() + 300 then t = now() end
     local old = LDS_DB.board and LDS_DB.board[LDS:Key(sender)]
     if type(old) == "table" and (n(old.t) or 0) > t then return false end
     LDS:StoreBoard(sender, {
-        class = class, level = n(level) or 0, week = n(week) or 0, lvlW = n(lvlW) or 0, hkW = n(hkW) or 0, hkT = n(hkT) or 0,
+        class = (type(class) == "string" and class:match("^%u+$")) and class or "", level = math.min(n(level) or 0, 200), week = n(week) or 0, lvlW = n(lvlW) or 0, hkW = n(hkW) or 0, hkT = n(hkT) or 0,
         secW = n(secW) or 0, secT = n(secT) or 0, deathsW = n(dW) or 0, deathsT = n(dT) or 0,
         ptsW = n(ptsW) or 0, ptsT = n(ptsT) or 0, t = t,
         v = (version and version ~= "" and version) or (type(old) == "table" and old.v) or nil,   -- version de l'addon du joueur
@@ -227,6 +229,8 @@ local relayTicker
 function LDS:HeardStats(full) heard[LDS:Key(full)] = GetTime() end
 
 local function pumpRelay()
+    -- Plus membre de la guilde (départ en cours de session) : on arrête de relayer.
+    if not (IsInGuild() and LDS:IsMember()) then relayQueue, relaySince = {}, {} end
     while #relayQueue > 0 do
         local k = table.remove(relayQueue, 1)
         local since = relaySince[k]; relaySince[k] = nil
@@ -310,7 +314,7 @@ end
 function LDS:SendGuildMessage(text, toGuild, toDiscord)
     text = strtrim(text or "")
     if text == "" then return LDS:Print("Écris un message d'abord.") end
-    if #text > 200 then text = text:sub(1, 200) end
+    if #text > 200 then text = LDS.Utf8Sub(text, 200) end
     if toGuild then LDS:GuildChat(text) end
     if toDiscord then
         local id = LDS:MyDisplay() .. "-" .. now()

@@ -1,5 +1,54 @@
 # Lien du Sang <LDS>
 
+## 1.9.0
+**EN** — Redesigned, easier-to-read window: a tooltip on every button, a "?" button that explains the current page, larger minimum text sizes and better contrast on the transparent background, a new Home page ("What's next for you": next outing, who's looking for a group, profession requests for you, who's online), outing rows on two lines with every sign-up in a tooltip, a confirmation before deleting an outing, balanced member columns, a "window and text size" slider up to 150%, and several fixes (texts hidden or cut off, overlapping labels, characters missing from the fonts, request card left open on another tab). Full bug check: profession cooldowns of other members now arrive, malformed messages from other players can no longer break the window or lock a request, no more colour/link codes injected through guild messages, accented text is never cut in half, safer handling of the new client's "secret" values and renamed functions, outing deletion and appearance reset ask for confirmation. Professions follow WoW Forever: "Recipe to learn" requests use the game's word for each profession (plans, formula, schematic, pattern, recipe, manual); guild campsite outings show who lights the fire and which camp features the attendees can place (tiers at 20, 140 and 300); milestones 150/225/300 are announced, with a "Mastery" badge at 300; main professions nobody has are flagged for recruiting (Cooking, First Aid and Fishing are left out: anyone can learn them); a guild recipe catalogue (in game and on the website) highlights rare recipes; player cards show professions with an "Ask for a craft" button. New Members › Recruitment sub-tab (/lds recrute): classes of active members (seen in the last 30 days), the scarcest first; a class is "to recruit" when nobody plays it or it has under three quarters of the average; professions according to the addon; a recruitment message that updates itself, placed in the Guild Recruitment channel in one click when you are in a city (you read it and press Enter) or ready to copy elsewhere. The same needs appear on the website and on the Discord board. Removed: manual profession declaration, per-reagent contributions and tips; the welcome message no longer proposes a sponsor. Top tabs reorganised (Home · Ranking · Outings · Professions · Members · Settings; Outings has three sub-tabs: planned outings, who's available, alerts). New "Professions" tab (the guild workshop): a guild directory of professions and levels (read automatically, or declared by hand), the recipes of every member when they open their profession window, a "who can craft…?" search (by name or shift-click on an item), and requests: craft, gathering (ore, herbs, leather…) or wanted patterns, sent to one crafter or to everyone in the profession. The crafter accepts, marks it ready, the requester confirms receipt; missing reagents are listed and any member can provide them. Profession cooldowns (transmutes, Mooncloth…) are shared. New badges: Artisan (10 deliveries) and Master artisan (50), plus a weekly "Artisan of the week". Website: an Atelier section; Discord: new requests and deliveries (silently) and the artisan of the week on the weekly podium. Crafting gives no points in the overall ranking.
+
+**FR**
+- Interface revue, plus lisible et plus claire :
+  - une bulle d'aide sur chaque bouton, et un bouton « ? » en haut à droite qui explique la page affichée (clic : le guide complet) ;
+  - textes plus grands (plus rien de minuscule) et meilleur contraste sur le fond transparent ;
+  - nouvel Accueil : ta semaine à gauche (défi, titre, ta course, qui n'était plus visible), « Ce qui t'attend » à droite (prochaine sortie, qui cherche du monde, demandes de métier pour toi, qui est en ligne) ;
+  - sous-onglets présentés comme Semaine / Total / Honneur, partout pareil ;
+  - sorties sur deux lignes (quand, où, qui organise / inscrits et rôles), tous les inscrits au survol, et confirmation avant de supprimer une sortie ;
+  - membres répartis sur deux colonnes équilibrées, avec une bulle par membre (rang, dernière connexion, ancienneté, version de l'addon) ;
+  - réglage « Taille de la fenêtre et du texte » jusqu'à 150 % ;
+  - corrections : libellés qui se chevauchaient (Qui est dispo ?, Mes métiers), textes coupés (sorties, demandes), caractères absents des polices (flèche, point, coche), fiche d'une demande restée ouverte sur un autre onglet, mini-barre lisible.
+- Métiers de WoW Forever :
+  - « Recette à apprendre » remplace « Patron recherché », avec le mot du jeu selon le métier : plans (Forge), formule (Enchantement), schéma (Ingénierie), patron (Couture, Travail du cuir), recette (Alchimie, Cuisine), manuel (Secourisme) ;
+  - campement de guilde : nouveau type de sortie « Camp ». L'addon montre qui allume le feu (le meilleur en Cuisine) et quels objets de camp les inscrits peuvent poser (un par personne ; palier 1 dès 20, palier 2 dès 140, palier 3 à 300 avec le plan) ;
+  - paliers 150, 225 et 300 annoncés à la guilde (chacun rapporte un point d'Héritage aux métiers d'artisanat), badge « Maîtrise » à 300 ;
+  - métiers manquants : les métiers principaux que personne n'a dans la guilde sont signalés « à recruter » (onglet Artisans, site et tableau Discord) ; Cuisine, Secourisme et Pêche n'y sont pas, tout le monde peut les apprendre ;
+  - catalogue des recettes : clique sur un métier dans Artisans pour voir toutes ses recettes connues dans la guilde, les rares (un seul membre) signalées ; sur le site, recherche « Qui sait faire… ? » ;
+  - fiche d'un joueur : ses métiers et un bouton « Lui demander un craft » ;
+  - Mes métiers : ton objet de camp et tes prochains paliers ;
+  - retirés pour simplifier : la déclaration d'un métier à la main (le jeu donne tes métiers), le « Je fournis » composant par composant et le pourboire.
+- Recrutement (Membres › Recrutement, ou /lds recrute) :
+  - les classes des membres actifs (vus ces 30 jours), les moins nombreuses en haut ; « à recruter » quand personne ne la joue ou qu'elle compte moins des trois quarts de la moyenne ;
+  - les métiers d'après l'addon (seulement quand 5 membres au moins partagent les leurs) ;
+  - une annonce qui se met à jour toute seule : en ville, un clic la met dans le canal Recrutement (tu la relis, puis Entrée) ; ailleurs, « Copier le texte » ;
+  - les mêmes besoins sur le site (« Recrutement ouvert ») et dans le tableau Discord (« On recrute »).
+- Membres : le nombre de connectés et de membres avec l'addon passe en bas de la page.
+- Message de bienvenue aux nouveaux : plus de parrain proposé (trois messages : bienvenue, Discord, addon).
+- Contrôle complet des bugs :
+  - les recharges de métier (transmutations, étoffe lunaire…) des autres membres arrivent enfin (elles se perdaient à l'envoi) ;
+  - un message abîmé ou trafiqué venu d'un autre joueur ne peut plus casser la fenêtre, afficher des chiffres absurdes ni bloquer une demande de métier ;
+  - plus aucun code de couleur, lien ou image glissé dans un message de la guilde ;
+  - les textes trop longs sont coupés sans abîmer les lettres accentuées ;
+  - client récent : valeurs « secrètes » de la liste de guilde jamais testées, fonctions renommées prises en charge (écrire à un membre, couleur des objets) ;
+  - le bouton « Barème » ne chevauche plus le tableau d'honneur, la liste des membres ne passe plus sous le bas de la fenêtre, les noms accentués s'écrivent bien en majuscules (Ø, Ñ, Æ…) ;
+  - confirmation avant « Réglages par défaut » ;
+  - site : tes propres métiers et recharges apparaissent même si ta fiche manquait à l'annuaire ; Discord : « 3 inscrits sur 5 places » au lieu de « 3/5 places inscrit(s) ».
+- Onglets du haut revus, la fenêtre est moins chargée : Accueil · Classement · Sorties · Métiers · Membres · Réglages. « Sorties » regroupe trois sous-onglets : Sorties prévues, Qui est dispo ? et Alertes. « Réglages » remplace « Apparence ».
+- Nouvel onglet « Métiers » (l'atelier de la guilde) : qui sait fabriquer quoi, et des demandes en quelques clics, avec trois sous-onglets : Demandes, Artisans et Mes métiers.
+- Annuaire des métiers : métiers et niveaux de chacun, lus tout seuls (ou déclarés à la main dans « Mes métiers »).
+- Recettes de chacun, partagées quand on ouvre sa fenêtre de métier, et recherche « qui sait faire… ? » par nom ou par Maj+clic sur un objet.
+- Demandes de craft, de récolte (minerai, herbes, cuir…) ou de patron recherché, à un artisan précis ou à tout le métier, avec quantité, composants et pourboire. L'artisan reçoit une fenêtre, prend la demande en charge, la marque « prête », et tu confirmes la réception.
+- Composants : la demande montre ce qui manque, et n'importe quel membre peut cliquer « Je fournis ».
+- Recharges des métiers (transmutations, étoffe lunaire…) visibles par toute la guilde.
+- Nouveaux badges : Artisan (10 livraisons) et Maître artisan (50), et un « Artisan de la semaine ». Les crafts ne rapportent pas de points au classement Général.
+- Site : nouvelle section Atelier (demandes en cours, livraisons, artisans par métier). Discord : nouvelles demandes et livraisons (sans notification) et l'artisan de la semaine avec le podium.
+- Commande : /lds metiers [objet] (ou /lds atelier). Réglage : « Demandes de métier » dans Sorties › Alertes. Sur le site et Discord, la section s'appelle maintenant « Métiers ».
+
 ## 1.8.0
 **EN** — "Who's available?" tab to find people to play with right now; 1v1 duels from a member's card; one-click invite of everyone signed up to an outing; a sponsor (an online member close in level) proposed to each newcomer; your weekly race (players just above and below you) and your share of the weekly challenge on the home page; challenge targets now follow the guild (last week's total + 10%); two new badges (Faithful, Veteran); arrivals and departures tracked; a short summary when you come back after two weeks or more. Fixes: /lds aide now shows help (the alert is /lds alerte), right-click on the minimap button asks for confirmation, messages blocked during a PvP match are sent afterwards (alerts first), badges earned at login are announced, outings are resent by any member who knows them, the goal editor resets its number when the category changes. Website and Discord: every member listed with addon version, full player cards, outing calendar to subscribe to, a live guild board on Discord and quieter notifications.
 

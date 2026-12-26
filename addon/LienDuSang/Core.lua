@@ -4,9 +4,9 @@
 local ADDON, LDS = ...
 _G.LDS = LDS
 
-LDS.VERSION  = "1.8.0"
+LDS.VERSION  = "1.9.0"
 LDS.RELEASED = "2026-12-07"   -- date de sortie (mise à jour par la publication automatique)
-LDS.WHATSNEW = "onglet Dispo, duels, ta course, invitations en un clic, parrains"   -- résumé pour l'annonce en guilde
+LDS.WHATSNEW = "interface plus lisible, nouvel onglet Métiers (craft, recettes, campement), page Recrutement"   -- résumé pour l'annonce en guilde
 LDS.PREFIX   = "LDS"
 LDS.DISCORD  = "https://discord.gg/GhUZHfQtsp"
 LDS.SITE     = "https://panzakk.github.io/LDS/"
@@ -42,6 +42,30 @@ end
 LDS.Short = short
 
 local function now() return GetServerTime and GetServerTime() or time() end
+
+-- Nombre reçu d'un autre membre : fini et dans les bornes, sinon nil (« nan », « inf » ou 1e309 cassaient
+-- l'affichage des dates et pouvaient bloquer une demande).
+function LDS.Num(v, lo, hi)
+    v = tonumber(v)
+    if not v or v ~= v or v == math.huge or v == -math.huge then return nil end
+    if (lo and v < lo) or (hi and v > hi) then return nil end
+    return v
+end
+
+-- Coupe un texte à « n » octets sans casser un caractère accentué (UTF-8) en deux.
+function LDS.Utf8Sub(s, n)
+    s = tostring(s or "")
+    if #s <= n then return s end
+    s = s:sub(1, n)
+    -- Retire un caractère multi-octets incomplet en fin de chaîne.
+    local i = #s
+    while i > 0 and s:byte(i) >= 128 and s:byte(i) < 192 do i = i - 1 end
+    if i > 0 and s:byte(i) >= 192 then
+        local need = s:byte(i) >= 240 and 4 or (s:byte(i) >= 224 and 3 or 2)
+        if #s - i + 1 < need then s = s:sub(1, i - 1) end
+    end
+    return s
+end
 
 -- Enregistre un événement sans erreur s'il n'existe pas dans ce client.
 function LDS.SafeRegister(frame, ...)
@@ -255,7 +279,7 @@ end
 function LDS:IsMember()
     if not IsInGuild() then return not LDS.guildReady end
     local name = GetGuildInfo("player")
-    if not name then return true end
+    if not name or isSecret(name) then return true end
     local n = norm(name)
     if n == "lds" or n:find("liendusang", 1, true) then return true end
     for _, g in ipairs(LDS.GUILD_NAMES) do
@@ -298,6 +322,7 @@ local DEFAULTS = {
             quietInstance = true,-- rien d'intrusif en donjon, raid ou champ de bataille
             events = true,       -- annonce des nouvelles sorties
             exploits = true,     -- annonce des exploits de la guilde
+            craft = true,        -- demandes de l'Atelier pour moi ou mon métier
             rankNotes = true,    -- petites notifications du classement (« Zul te dépasse »…)
             welcome = true,      -- maître de guilde : message privé de bienvenue aux nouveaux membres
         },
@@ -343,7 +368,8 @@ end
 -- File d'envoi. Le jeu accepte une dizaine de messages d'un coup, puis un par seconde ; il les bloque
 -- aussi pendant un match PvP, une clé mythique ou un combat de boss. Les messages en trop attendent
 -- leur tour (les alertes passent devant) et sont réessayés quand le jeu le permet.
-local PRIORITY = { ALERT = 1, OMW = 1, DUEL = 2, DUELOK = 2, DUELNO = 2, DUELEND = 2, DISPO = 2, EVT = 2, SIGN = 2 }
+local PRIORITY = { ALERT = 1, OMW = 1, DUEL = 2, DUELOK = 2, DUELNO = 2, DUELEND = 2, DISPO = 2, EVT = 2, SIGN = 2,
+                   CRQ = 2, CRS = 2, CRD = 2, CRC = 2, CRM = 2, REC = 4, RECQ = 4, PROF = 4, PCD = 4 }
 local REPLACE = { ST = true, HELLO = true, STREQ = true, GOAL = true }   -- seul le plus récent compte
 local sendQ, tokens, lastFill, holdUntil, pumpTicker = {}, 8, 0, 0, nil
 
@@ -388,7 +414,7 @@ function LDS:Send(...)
     local parts = { ... }
     for i = 1, #parts do parts[i] = clean(parts[i]) end
     local msg = table.concat(parts, LDS.SEP)
-    if #msg > 250 then msg = msg:sub(1, 250) end
+    if #msg > 250 then msg = LDS.Utf8Sub(msg, 250) end
     if not (C_ChatInfo and C_ChatInfo.SendAddonMessage) then return false end
     refill()
     if #sendQ == 0 and tokens >= 1 and GetTime() >= holdUntil then
@@ -639,25 +665,29 @@ handlers.OMW = function(sender, target)
 end
 
 handlers.EVT = function(sender, id, t, etype, title, place, author, places)
-    if not id or not title then return end
+    if not id or id == "" or not title or title == "" then return end
+    t = LDS.Num(t, now() - 2 * 86400, now() + 400 * 86400)
+    if not t then return end
+    places = LDS.Num(places, 1, 40)
+    etype = (etype == "PvE" or etype == "Camp") and etype or "PvP"   -- « Camp » : campement de guilde (WoW Forever)
     LDS:HeardEvent(id)
     local e = LDS_DB.events[id]
-    if e then e.places = tonumber(places) or e.places end
+    if e then e.places = places or e.places end
     if not e then
-        LDS_DB.events[id] = { id = id, time = tonumber(t) or 0, type = etype, title = title, place = place, author = author, signups = {}, places = tonumber(places) }
-        LDS:Log("event", { id = "evt-" .. id, title = title, place = place, type = etype, when = tonumber(t) or 0, author = author })
+        LDS_DB.events[id] = { id = id, time = t, type = etype, title = title, place = place or "", author = (author and author ~= "") and author or sender, signups = {}, places = places }
+        LDS:Log("event", { id = "evt-" .. id, title = title, place = place, type = etype, when = t, author = author })
         if not LDS:IsMe(sender) and LDS_DB.settings.alerts.events then LDS:Print("Nouvelle sortie : |c" .. LDS.HEX .. title .. "|r (" .. (place or "") .. ")") end
     end
     if LDS.Refresh then LDS:Refresh() end
 end
 
 handlers.EVTDEL = function(sender, id)
-    if LDS_DB.events[id] then LDS_DB.events[id] = nil; if LDS.Refresh then LDS:Refresh() end end
+    if id and LDS_DB.events[id] then LDS_DB.events[id] = nil; if LDS.Refresh then LDS:Refresh() end end
 end
 
 handlers.SIGN = function(sender, id, who, on, role)
-    local e = LDS_DB.events[id]
-    if not e then return end
+    local e = id and LDS_DB.events[id]
+    if not e or not who or who == "" then return end
     if on == "1" then
         e.signups[who] = (role == "tank" or role == "heal" or role == "dps") and role or true
     else
@@ -764,6 +794,9 @@ function LDS:SnapshotRoster()
     local list, online = {}, 0
     for i = 1, GetNumGuildMembers() do
         local name, rank, rankIndex, level, class, zone, _, _, isOnline, _, classFile = GetGuildRosterInfo(i)
+        -- Valeurs « secrètes » (instance, combat) : on ne les garde pas, et on ne les teste surtout pas.
+        local function pub(v) if isSecret(v) then return nil end return v end
+        rank, rankIndex, level, class, zone, isOnline, classFile = pub(rank), pub(rankIndex), pub(level), pub(class), pub(zone), pub(isOnline), pub(classFile)
         if name and not isSecret(name) then
             if isOnline then online = online + 1 end
             -- Temps depuis la dernière connexion, en heures (membres hors ligne).
@@ -843,6 +876,9 @@ f:SetScript("OnEvent", function(_, event, ...)
         local prefix, text, channel, sender = ...
         if isSecret(prefix) or isSecret(text) or isSecret(channel) or isSecret(sender) then return end
         if prefix ~= LDS.PREFIX or channel ~= "GUILD" or type(text) ~= "string" or not LDS:IsMember() then return end
+        -- L'addon retire les « | » avant d'envoyer : ceux qui arrivent quand même (client modifié)
+        -- ne doivent pas injecter de couleurs, de liens ou d'images dans la discussion.
+        if text:find("|", 1, true) then text = text:gsub("|", "/") end
         local parts = { strsplit(LDS.SEP, text) }
         local cmd = table.remove(parts, 1)
         local h = handlers[cmd]
@@ -891,7 +927,7 @@ SlashCmdList.LDS = function(input)
     if cmd == "alerte" or cmd == "sos" then
         LDS:SendAlert(rest)
     elseif cmd == "aide" or cmd == "help" or cmd == "?" or cmd == "commandes" then
-        LDS:Print("/lds — ouvrir · /lds alerte [note] — appeler la guilde à l'aide · /lds msg [texte] — message guilde + Discord · /lds dispo — chercher du monde · /lds classement · /lds honneur · /lds objectif · /lds duel · /lds inviter · /lds fleche · /lds alertes [on|off] · /lds son · /lds transparent · /lds options · /lds discord · /lds site · /lds sync")
+        LDS:Print("/lds — ouvrir · /lds alerte [note] — appeler la guilde à l'aide · /lds msg [texte] — message guilde + Discord · /lds dispo — chercher du monde · /lds metiers [objet] — demandes de craft · /lds classement · /lds recrute · /lds honneur · /lds objectif · /lds duel · /lds inviter · /lds fleche · /lds alertes [on|off] · /lds son · /lds transparent · /lds options · /lds discord · /lds site · /lds sync")
         LDS:Print("Aide complète : " .. LDS.SITE .. "aide/")
     elseif cmd == "discord" then
         if LDS.ShowCopy then LDS:ShowCopy("Discord de la guilde", LDS.DISCORD) end
@@ -938,6 +974,10 @@ SlashCmdList.LDS = function(input)
         LDS:DuelCommand(rest)
     elseif cmd == "dispo" then
         if LDS.DispoCommand then LDS:DispoCommand(rest) end
+    elseif cmd == "atelier" or cmd == "craft" or cmd == "metiers" or cmd == "métiers" or cmd == "metier" or cmd == "métier" then
+        if LDS.AtelierCommand then LDS:AtelierCommand(rest) end
+    elseif cmd == "recrute" or cmd == "recrutement" or cmd == "recruter" then
+        if LDS.OpenTab then LDS:OpenTab("recruit") end
     elseif cmd == "inviter" then
         -- Invite les inscrits de la prochaine sortie qu'on organise.
         local best

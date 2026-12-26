@@ -176,16 +176,20 @@ LDS.BADGES = {
     { id = "pilier",     name = "Pilier",     desc = "Sur un podium 4 semaines de suite" },
     { id = "fidele",     name = "Fidèle",     desc = "4 semaines avec au moins 1 h de jeu" },
     { id = "veteran",    name = "Vétéran",    desc = "12 semaines avec au moins 1 h de jeu" },
+    { id = "artisan",    name = "Artisan",    desc = "10 demandes de métier livrées" },
+    { id = "maitreartisan", name = "Maître artisan", desc = "50 demandes de métier livrées" },
+    { id = "maitrise",   name = "Maîtrise",   desc = "300 dans un métier" },
 }
 local BADGE = {}
 for _, b in ipairs(LDS.BADGES) do BADGE[b.id] = b end
 
-local function award(k, full, name, id, wk)
+local function award(k, full, name, id, wk, silent)
     LDS_DB.badges = LDS_DB.badges or {}
     local mine = LDS_DB.badges[k]
     if not mine then mine = { full = full, n = name, got = {} }; LDS_DB.badges[k] = mine end
     if mine.got[id] then return end
     mine.got[id] = wk
+    if silent then return end
     -- Son propre badge : annoncé à la guilde (et sur Discord), une seule fois. Gagné juste après la connexion :
     -- annoncé un peu plus tard (avant, ces badges-là n'étaient jamais annoncés).
     if LDS:IsMe(full) and LDS.Exploit then
@@ -193,6 +197,13 @@ local function award(k, full, name, id, wk)
         if GetTime() >= LDS.notesFrom then LDS:Exploit("badge", id, text)
         else LDS.pendingBadges = LDS.pendingBadges or {}; table.insert(LDS.pendingBadges, { id = id, text = text }) end
     end
+end
+
+-- Badge gagné hors du tableau d'honneur (Atelier).
+function LDS:AwardBadge(who, id, silent)
+    if not who or who == "" or not BADGE[id] then return end
+    local full = LDS:IsMe(who) and LDS:Me() or who
+    award(LDS:Key(full), full, LDS.Short(LDS:IsMe(who) and LDS:MyDisplay() or who), id, LDS:WeekId(), silent)
 end
 
 function LDS:FlushBadges()
@@ -451,7 +462,7 @@ local H = LDS.handlers
 local heard = {}   -- [« HOF:sem:cat » ou « GOAL:sem »] = GetTime() du dernier message entendu
 
 H.GOAL = function(sender, wk, key, target, t)
-    wk, target, t = tonumber(wk), tonumber(target), tonumber(t) or 0
+    wk, target, t = LDS.Num(wk, 0, 1e6), LDS.Num(target, 1, 1e9), LDS.Num(t, 0, now() + 300) or 0
     if not (wk and target and target > 0) or not VALID[key or ""] then return end
     heard["GOAL:" .. wk] = GetTime()
     if wk ~= LDS:WeekId() then return end
@@ -463,13 +474,13 @@ end
 
 -- Podium d'une semaine passée : « HOF~semaine~catégorie~nom~classe~valeur~… » (3 joueurs au plus).
 H.HOF = function(sender, wk, key, ...)
-    wk = tonumber(wk)
+    wk = LDS.Num(wk, 0, 1e6)
     if not wk or not (VALID[key or ""] or key == "deaths") then return end
     heard["HOF:" .. wk .. ":" .. key] = GetTime()
     if wk >= LDS:WeekId() or wk < LDS:WeekId() - KEEP_WEEKS then return end
     local v = { ... }
     for i = 1, #v, 3 do
-        local full, class, value = v[i], v[i + 1], tonumber(v[i + 2])
+        local full, class, value = v[i], v[i + 1], LDS.Num(v[i + 2], 0, 1e10)
         if full and full ~= "" and value and not LDS:IsMe(full) then record(wk, full, LDS.Short(full), class, key, value) end
     end
 end
@@ -588,7 +599,7 @@ end
 function LDS:IsGuildMaster()
     if not IsInGuild() then return false end
     local ok, _, _, rankIndex = pcall(GetGuildInfo, "player")
-    return ok and rankIndex == 0
+    return ok and not (issecretvalue and issecretvalue(rankIndex)) and rankIndex == 0
 end
 
 -- La 1.5.1 faisait annoncer chaque officier à sa connexion. Quand un membre en 1.5.1 se connecte,
@@ -795,8 +806,10 @@ function LDS:CheckDuels()
 end
 
 H.DUEL = function(sender, id, from, to, key, ends, base)
-    if not (id and from and to and metricOf(key)) or LDS:IsMe(sender) then return end
-    local d = { id = id, from = from, to = to, key = key, ends = tonumber(ends) or now(), base = { from = tonumber(base) or 0 }, state = "ask", asked = now() }
+    if not (id and id ~= "" and from and from ~= "" and to and to ~= "" and metricOf(key)) or LDS:IsMe(sender) then return end
+    ends = LDS.Num(ends, now(), now() + 8 * 86400)
+    if not ends then return end
+    local d = { id = id, from = from, to = to, key = key, ends = ends, base = { from = LDS.Num(base, 0, 1e10) or 0 }, state = "ask", asked = now() }
     duels()[id] = d
     if LDS:IsMe(to) then
         local m = metricOf(key)
@@ -815,26 +828,26 @@ H.DUEL = function(sender, id, from, to, key, ends, base)
 end
 
 H.DUELOK = function(sender, id, base)
-    local d = duels()[id]
-    if not d then return end
-    d.base.to, d.state = tonumber(base) or 0, "on"
+    local d = id and duels()[id]
+    if not d or d.state ~= "ask" then return end
+    d.base.to, d.state = LDS.Num(base, 0, 1e10) or 0, "on"
     if LDS:IsMe(d.from) then LDS:Print("|cffffd200" .. d.to .. " accepte ton duel. Que le meilleur gagne !|r") end
 end
 
 H.DUELNO = function(sender, id)
-    local d = duels()[id]
-    if not d then return end
+    local d = id and duels()[id]
+    if not d or d.state ~= "ask" then return end
     d.state = "no"
     if LDS:IsMe(d.from) then LDS:Print(d.to .. " refuse ton duel.") end
 end
 
 H.DUELEND = function(sender, id, a, b)
-    local d = duels()[id]
+    local d = id and duels()[id]
     if not d then return end
     d.endHeard = true
     if d.state == "done" then return end
     d.state = "done"
-    local who, rest, text = duelText(d, tonumber(a) or 0, tonumber(b) or 0)
+    local who, rest, text = duelText(d, LDS.Num(a, 0, 1e10) or 0, LDS.Num(b, 0, 1e10) or 0)
     LDS:Log("exploit", { id = "duel-" .. id, from = who, ex = "duel", value = id, text = rest })
     if LDS:IsMe(d.from) or LDS:IsMe(d.to) then LDS:Print("|cffffd200" .. text .. "|r") end
 end
@@ -874,21 +887,12 @@ LDS.WELCOME_LINES = {
 }
 LDS.WELCOME = LDS.WELCOME_LINES[1]
 
--- Messages de bienvenue pour un nouveau (et le parrain proposé, s'il y en a un).
+-- Messages de bienvenue pour un nouveau (1.9.0 : plus de parrain proposé).
 function LDS:WelcomeLines(newName)
     local first = (newName or ""):match("^(%S+)") or newName or ""
     local lines = {}
     for i, l in ipairs(LDS.WELCOME_LINES) do lines[i] = (l:gsub("%%s", first)) end
-    local parrain = LDS.PickParrain and LDS:PickParrain(newName)
-    if parrain then
-        local lvl
-        for _, m in ipairs((LDS_DB.roster and LDS_DB.roster.members) or {}) do if m.name == parrain then lvl = m.level end end
-        lines[#lines + 1] = "Ton parrain dans la guilde : " .. parrain .. (lvl and (" (niveau " .. lvl .. ")") or "")
-            .. ", connecté en ce moment. Écris-lui pour un groupe ou une question !"
-        if LDS.SetParrain then LDS:SetParrain(newName, parrain) end
-        LDS:Send("PARRAIN", newName, parrain)
-    end
-    return lines, parrain
+    return lines
 end
 
 local joinPattern
@@ -926,12 +930,12 @@ function LDS:OnSystemMessage(msg)
         LDS:Send("WELC", name)                            -- prévient les autres officiers : c'est fait
         local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
         if not send then return end
-        local lines, parrain = LDS:WelcomeLines(name)
+        local lines = LDS:WelcomeLines(name)
         -- Un message toutes les 2 secondes, pour qu'ils arrivent dans l'ordre et sans être bloqués.
         for i, text in ipairs(lines) do
             C_Timer.After((i - 1) * 2, function() pcall(send, text, "WHISPER", nil, name) end)
         end
-        LDS:Print("Message de bienvenue envoyé en privé à " .. name .. "." .. (parrain and (" Parrain proposé : " .. parrain .. ".") or ""))
+        LDS:Print("Message de bienvenue envoyé en privé à " .. name .. ".")
     end)
 end
 
@@ -943,7 +947,7 @@ function LDS:GuildMasterOnline()
     if not (GetNumGuildMembers and GetGuildRosterInfo) then return false end
     for i = 1, (GetNumGuildMembers() or 0) do
         local ok, name, _, rankIndex, _, _, _, _, _, online = pcall(GetGuildRosterInfo, i)
-        if ok and name and not secret(rankIndex) and rankIndex == 0 then return (not secret(online)) and online and true or false end
+        if ok and name and not secret(name) and not secret(rankIndex) and rankIndex == 0 then return (not secret(online)) and online and true or false end
     end
     return false
 end
@@ -956,7 +960,7 @@ function LDS:WelcomeDelay()
     local list = {}
     for i = 1, (GetNumGuildMembers and GetNumGuildMembers() or 0) do
         local ok, name, _, rankIndex, _, _, _, _, _, online = pcall(GetGuildRosterInfo, i)
-        if ok and name and online and not secret(name) and not secret(rankIndex) and rankIndex >= 1 and rankIndex <= myRank
+        if ok and name and not secret(name) and not secret(online) and not secret(rankIndex) and online and rankIndex >= 1 and rankIndex <= myRank
             and (LDS:IsMe(name) or LDS:HasAddon(name)) then
             list[#list + 1] = { name = LDS.Short(name), rank = rankIndex, me = LDS:IsMe(name) }
         end

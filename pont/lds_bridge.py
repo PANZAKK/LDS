@@ -259,7 +259,7 @@ def embed_for(entry, cfg):
             "footer": {"text": "Lien du Sang · Alerte PvP · /lds aide en jeu"},
         }
     if kind == "event":
-        typ = entry.get("type", "PvP")
+        typ = "Campement" if entry.get("type") == "Camp" else entry.get("type", "PvP")
         return "", {
             "title": f"🩸 Nouvelle sortie {typ} : {entry.get('title', '')}",
             "description": f"📅 {fmt_when(entry.get('when'))}\n📍 {entry.get('place') or 'Lieu à préciser'}\n👑 Organisée par **{short(entry.get('author'))}**\n\nInscris-toi en jeu : `/lds` → onglet Sorties.",
