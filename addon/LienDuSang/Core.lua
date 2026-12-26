@@ -6,7 +6,7 @@ _G.LDS = LDS
 
 LDS.VERSION  = "1.9.0"
 LDS.RELEASED = "2026-12-07"   -- date de sortie (mise à jour par la publication automatique)
-LDS.WHATSNEW = "interface plus lisible, nouvel onglet Métiers : craft, recettes, campement de guilde"   -- résumé pour l'annonce en guilde
+LDS.WHATSNEW = "interface plus lisible, nouvel onglet Métiers (craft, recettes, campement), page Recrutement"   -- résumé pour l'annonce en guilde
 LDS.PREFIX   = "LDS"
 LDS.DISCORD  = "https://discord.gg/GhUZHfQtsp"
 LDS.SITE     = "https://panzakk.github.io/LDS/"
@@ -927,7 +927,7 @@ SlashCmdList.LDS = function(input)
     if cmd == "alerte" or cmd == "sos" then
         LDS:SendAlert(rest)
     elseif cmd == "aide" or cmd == "help" or cmd == "?" or cmd == "commandes" then
-        LDS:Print("/lds — ouvrir · /lds alerte [note] — appeler la guilde à l'aide · /lds msg [texte] — message guilde + Discord · /lds dispo — chercher du monde · /lds metiers [objet] — demandes de craft · /lds classement · /lds honneur · /lds objectif · /lds duel · /lds inviter · /lds fleche · /lds alertes [on|off] · /lds son · /lds transparent · /lds options · /lds discord · /lds site · /lds sync")
+        LDS:Print("/lds — ouvrir · /lds alerte [note] — appeler la guilde à l'aide · /lds msg [texte] — message guilde + Discord · /lds dispo — chercher du monde · /lds metiers [objet] — demandes de craft · /lds classement · /lds recrute · /lds honneur · /lds objectif · /lds duel · /lds inviter · /lds fleche · /lds alertes [on|off] · /lds son · /lds transparent · /lds options · /lds discord · /lds site · /lds sync")
         LDS:Print("Aide complète : " .. LDS.SITE .. "aide/")
     elseif cmd == "discord" then
         if LDS.ShowCopy then LDS:ShowCopy("Discord de la guilde", LDS.DISCORD) end
@@ -976,6 +976,8 @@ SlashCmdList.LDS = function(input)
         if LDS.DispoCommand then LDS:DispoCommand(rest) end
     elseif cmd == "atelier" or cmd == "craft" or cmd == "metiers" or cmd == "métiers" or cmd == "metier" or cmd == "métier" then
         if LDS.AtelierCommand then LDS:AtelierCommand(rest) end
+    elseif cmd == "recrute" or cmd == "recrutement" or cmd == "recruter" then
+        if LDS.OpenTab then LDS:OpenTab("recruit") end
     elseif cmd == "inviter" then
         -- Invite les inscrits de la prochaine sortie qu'on organise.
         local best

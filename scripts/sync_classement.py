@@ -332,6 +332,40 @@ CLASS_FR = {"WARRIOR": "Guerrier", "PALADIN": "Paladin", "HUNTER": "Chasseur", "
             "MONK": "Moine", "DEMONHUNTER": "Chasseur de démons", "EVOKER": "Évocateur"}
 
 
+CLASSES = ["DRUID", "HUNTER", "MAGE", "PALADIN", "PRIEST", "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR"]  # les 9 classes de WoW Forever
+SECONDARY = {"Cuisine", "Secourisme", "Pêche"}
+
+
+def recrutement(data, db):
+    """Classes à recruter (même règle que l'addon) : membres actifs (vus ces 30 jours) par classe ;
+    à recruter si personne ne la joue ou si elle compte moins des 3/4 de la moyenne. + métiers sans personne."""
+    roster = db.get("roster") or {}
+    count, actifs = {c: 0 for c in CLASSES}, 0
+    for m in roster.get("members") or []:
+        if not isinstance(m, dict):
+            continue
+        try:
+            away = float(m["away"]) if m.get("away") is not None else None
+        except (TypeError, ValueError):
+            away = None
+        if m.get("online") or away is None or away < 30 * 24:
+            actifs += 1
+            if m.get("classFile") in count:
+                count[m["classFile"]] += 1
+    if not actifs:
+        return
+    moyenne = actifs / len(CLASSES)
+    ordre = sorted(CLASSES, key=lambda c: (count[c], CLASS_FR[c]))
+    voulues = [c for c in ordre if count[c] == 0 or count[c] < moyenne * .75]
+    data["recrutement"] = {
+        "actifs": actifs, "moyenne": round(moyenne, 1),
+        "classes": [{"classe": c, "nom": CLASS_FR[c], "n": count[c], "a_recruter": c in voulues} for c in ordre],
+        "recherchees": [CLASS_FR[c] for c in voulues],
+        "metiers": ((data.get("atelier") or {}).get("manquants") or {}).get("aucun") or [],
+        "date": B.iso(roster.get("t")) if roster.get("t") else None,
+    }
+
+
 def members_list(data, db, players, when):
     """Tous les membres de la guilde (liste du jeu), avec ou sans l'addon, + arrivées, départs et anciens membres."""
     roster = db.get("roster") or {}
@@ -434,7 +468,13 @@ def atelier(data, db, when):
         debut, _ = week_dates(wk)
         semaines.append({"debut": debut, "nom": best[0], "livraisons": best[1], "en_cours": wk == week_of(when)})
     # Métiers manquants (personne, ou un seul membre) : utile pour le recrutement.
-    manquants = {"aucun": [p for p in PROFESSIONS if not profs.get(p)], "un_seul": [p for p in PROFESSIONS if len(profs.get(p) or []) == 1]}
+    # Métiers secondaires (Cuisine, Secourisme, Pêche) : tout le monde peut les apprendre, on ne les recrute pas.
+    # Et seulement si 5 membres au moins partagent leurs métiers (sinon « personne » ne veut rien dire).
+    principaux = [p for p in PROFESSIONS if p not in SECONDARY]
+    connus = {a["nom"] for lst in profs.values() for a in lst}
+    manquants = {"aucun": [p for p in principaux if not profs.get(p)], "un_seul": [p for p in principaux if len(profs.get(p) or []) == 1]}
+    if len(connus) < 5:
+        manquants = {"aucun": [], "un_seul": []}
     data["atelier"] = {"artisans": dict(sorted(profs.items())), "demandes": demandes[:30], "livraisons": livraisons[:30],
                        "artisan_semaine": semaines, "recharges": sorted(recharges, key=lambda c: c["dispo"])[:12],
                        "manquants": manquants, "recettes": catalogue(db, entries, when)}
@@ -534,6 +574,7 @@ def main():
     player_pages(data, db, when, players)
     members_list(data, db, players, when)
     atelier(data, db, when)
+    recrutement(data, db)
     discord_messages(data, db, when)
     data["guilde"] = "Lien du Sang"
     data["mis_a_jour"] = datetime.fromtimestamp(mtime, PARIS).isoformat(timespec="seconds")

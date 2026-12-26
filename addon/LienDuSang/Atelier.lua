@@ -12,6 +12,8 @@ local function gold(t) return "|cffffd200" .. t .. "|r" end
 LDS.PROFESSIONS = { "Alchimie", "Forge", "Couture", "Enchantement", "Ingénierie", "Travail du cuir",
                     "Herboristerie", "Minage", "Dépeçage", "Cuisine", "Secourisme", "Pêche" }
 LDS.GATHERING = { ["Herboristerie"] = true, ["Minage"] = true, ["Dépeçage"] = true, ["Pêche"] = true }
+-- Métiers secondaires : tout le monde peut les apprendre, on ne les recrute pas.
+LDS.SECONDARY = { ["Cuisine"] = true, ["Secourisme"] = true, ["Pêche"] = true }
 LDS.REQ_KINDS = { c = "Craft", r = "Récolte", p = "Recette à apprendre" }
 -- Le mot du jeu pour une recette à apprendre, selon le métier (« Plans : Cuirasse… », « Formule : … »).
 local RECIPE_WORD = {
@@ -612,20 +614,26 @@ function LDS:CampPlan(names)
 end
 
 -- Métiers sans personne, ou avec un seul membre, dans la guilde (annuaire des 60 derniers jours).
+-- 4e valeur : nombre de membres dont on connaît les métiers (avec l'addon 1.9+).
 function LDS:ProfessionCoverage()
-    local a, count = A(), {}
+    local a, count, people = A(), {}, 0
     for _, prof in ipairs(LDS.PROFESSIONS) do count[prof] = 0 end
+    if next(a.me) then people = 1 end
     for prof in pairs(a.me) do if count[prof] then count[prof] = count[prof] + 1 end end
     for _, e in pairs(a.dir) do
         if not isMe(e.name) and now() - (e.t or 0) < 60 * 86400 then
+            if next(e.profs or {}) then people = people + 1 end
             for prof in pairs(e.profs or {}) do if count[prof] then count[prof] = count[prof] + 1 end end
         end
     end
+    -- Manquants (personne) et fragiles (un seul) : métiers principaux seulement.
     local none, one = {}, {}
     for _, prof in ipairs(LDS.PROFESSIONS) do
-        if count[prof] == 0 then none[#none + 1] = prof elseif count[prof] == 1 then one[#one + 1] = prof end
+        if not LDS.SECONDARY[prof] then
+            if count[prof] == 0 then none[#none + 1] = prof elseif count[prof] == 1 then one[#one + 1] = prof end
+        end
     end
-    return none, one, count
+    return none, one, count, people
 end
 
 -- Catalogue d'un métier : toutes les recettes connues dans la guilde, avec ceux qui savent les faire.

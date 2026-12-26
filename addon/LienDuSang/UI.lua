@@ -586,24 +586,27 @@ end
 -- Fenêtre « copier un lien »
 ------------------------------------------------------------------------
 local copy
-function LDS:ShowCopy(title, url)
+function LDS:ShowCopy(title, url, kicker)
     if not copy then
         copy = CreateFrame("Frame", "LDSCopyFrame", UIParent)
         copy:SetSize(420, 132); copy:SetPoint("CENTER", 0, 180); copy:SetFrameStrata("FULLSCREEN_DIALOG")
         copy:EnableMouse(true)
         Background(copy); Border(copy, "ink")
         local bar = Fill(copy, "ARTWORK", "accent"); bar:SetPoint("TOPLEFT"); bar:SetPoint("TOPRIGHT"); bar:SetHeight(4)
-        copy.kicker = Text(copy, "mono", 9, "muted"); copy.kicker:SetPoint("TOPLEFT", 18, -18); copy.kicker:SetText("CTRL+C POUR COPIER, PUIS COLLE DANS TON NAVIGATEUR")
+        copy.kicker = Text(copy, "mono", 9, "muted"); copy.kicker:SetPoint("TOPLEFT", 18, -18); copy.kicker:SetWidth(316); copy.kicker:SetWordWrap(false)
         copy.title = Text(copy, "disp", 24, "accent"); copy.title:SetPoint("TOPLEFT", 18, -32)
         copy.box = Input(copy, 384); copy.box:SetPoint("TOPLEFT", 18, -76)
         copy.box:SetScript("OnEscapePressed", function() copy:Hide() end)
-        copy.box:SetScript("OnKeyUp", function(_, key) if key == "C" and IsControlKeyDown() then copy:Hide(); LDS:Print("Lien copié.") end end)
+        copy.box:SetScript("OnKeyUp", function(_, key) if key == "C" and IsControlKeyDown() then copy:Hide(); LDS:Print(copy.isLink and "Lien copié." or "Texte copié.") end end)
         local close = Button(copy, "Fermer", 70, 22, "ghost"); close:SetPoint("TOPRIGHT", -12, -12)
         close:SetScript("OnClick", function() copy:Hide() end)
         tinsert(UISpecialFrames, "LDSCopyFrame")
     end
     copy.title:SetText(title)
+    copy.isLink = kicker == nil
+    copy.kicker:SetText(kicker or "CTRL+C POUR COPIER, PUIS COLLE DANS TON NAVIGATEUR")
     copy.box:SetText(url)
+    if copy.box.SetCursorPosition then copy.box:SetCursorPosition(0) end
     copy:Show(); copy.box:SetFocus(); copy.box:HighlightText()
 end
 
@@ -871,6 +874,7 @@ local TABS = {
     { "atelier", "Atelier" },
     { "alerts",  "Alertes" },
     { "members", "Membres" },
+    { "recruit", "Recrutement" },
     { "look",    "Apparence" },
 }
 
@@ -881,14 +885,16 @@ local GROUPS = {
     { key = "rank",    label = "Classement", subs = { "rank" }, tip = "Classements de la semaine, depuis toujours, et tableau d'honneur." },
     { key = "play",    label = "Sorties",    subs = { "events", "dispo", "alerts" }, tip = "Sorties prévues, qui cherche du monde, et alertes quand un membre est attaqué." },
     { key = "atelier", label = "Métiers",    subs = { "atelier" }, tip = "Demandes de craft, de récolte et de recettes ; qui sait faire quoi ; campement." },
-    { key = "members", label = "Membres",    subs = { "members" }, tip = "Qui est connecté, où, et qui a l'addon." },
+    { key = "members", label = "Membres",    subs = { "members", "recruit" }, tip = "Qui est connecté, où, qui a l'addon ; et les classes et métiers à recruter." },
     { key = "look",    label = "Réglages",   subs = { "look" }, tip = "Apparence de la fenêtre et animations." },
 }
-local SUBLABELS = { events = "Sorties prévues", dispo = "Qui est dispo ?", alerts = "Alertes" }
+local SUBLABELS = { events = "Sorties prévues", dispo = "Qui est dispo ?", alerts = "Alertes", members = "Membres", recruit = "Recrutement" }
 local SUBTIPS = {
     events = "Les sorties proposées par la guilde : inscris-toi ou propose la tienne.",
     dispo = "Chercher du monde maintenant, ou voir qui cherche un groupe.",
     alerts = "Prévenir la guilde quand tu es attaqué, et choisir les alertes que tu reçois.",
+    members = "Qui est connecté, où, et qui a l'addon.",
+    recruit = "Les classes et les métiers qui manquent, et une annonce prête à envoyer.",
 }
 -- Bulle du bouton « ? » : à quoi sert la page affichée.
 local HELP = {
@@ -910,6 +916,9 @@ local HELP = {
         "« + Nouvelle demande » pour demander un objet (Maj+clic sur un objet remplit son nom)." } },
     members = { "Membres", { "Les membres de la guilde avec leur niveau, leur classe et leur zone.",
         "Le petit emblème devant un nom : ce membre a l'addon (survole-le pour sa version)." } },
+    recruit = { "Recrutement", { "Les classes des membres actifs (vus ces 30 jours). « À recruter » : personne ne la joue, ou bien moins que la moyenne.",
+        "Les métiers comptent les membres qui ont l'addon ; « personne » : à chercher en priorité.",
+        "« Écrire dans le canal Recrutement » met l'annonce dans ta fenêtre de discussion : relis-la et appuie sur Entrée. Ce canal n'existe qu'en ville." } },
     look = { "Réglages", { "Apparence de la fenêtre : thème, couleur, transparence, taille, animations.",
         "Les alertes se règlent dans Sorties › Alertes." } },
     gate = { "Lien du Sang", { "Cette fenêtre est réservée aux membres de la guilde." } },
@@ -977,8 +986,20 @@ end
 local function className(token)
     return (LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[token or ""]) or ""
 end
-local function colored(name, token)
+-- onTheme : le texte suit le thème de la page (papier ou nuit). Sur papier, les couleurs de classe
+-- trop claires (Prêtre blanc, Voleur jaune, Chasseur, Mage…) sont foncées pour rester lisibles.
+local function colored(name, token, onTheme)
     local c = classColor(token)
+    if c and onTheme and Pal() == PALETTES.papier then
+        local r, g, b = tonumber(c:sub(5, 6), 16), tonumber(c:sub(7, 8), 16), tonumber(c:sub(9, 10), 16)
+        if r and g and b then
+            local lum = (.299 * r + .587 * g + .114 * b) / 255
+            if lum > .45 then
+                local k = .45 / lum
+                c = string.format("|cff%02x%02x%02x", math.floor(r * k), math.floor(g * k), math.floor(b * k))
+            end
+        end
+    end
     return c and (c .. name .. "|r") or name
 end
 
@@ -2030,7 +2051,8 @@ function LDS:RefreshAtelier(p)
                 for j, c in ipairs(list) do if j <= 6 then names[#names + 1] = (c.online and "|cff7fd383•|r " or "") .. c.name .. " |cff999999" .. c.s .. "|r" end end
                 -- Métiers manquants (à recruter) et métiers tenus par un seul membre, bien visibles.
                 l.v:SetText(#names > 0 and (table.concat(names, "  ·  ") .. (#list > 6 and ("  +" .. (#list - 6)) or "") .. (#list == 1 and "  |cff999999(seul)|r" or ""))
-                    or "|cffff8040personne dans la guilde : à recruter|r")
+                    or (LDS.SECONDARY[prof] and "personne pour l'instant : tout le monde peut l'apprendre"
+                        or "|cffff8040personne dans la guilde : à recruter|r"))
                 l:Show()
             end
             Ar.info:SetText(asked > 0 and "Récupération des listes de recettes…" or "|cff7fd383•|r = connecté · niveau · clic : ses recettes")
@@ -2136,6 +2158,48 @@ local function BuildMembers(p)
     Skin(function() local pl = Pal(); li:SetVertexColor(pl.accent[1], pl.accent[2], pl.accent[3]) end)
     p:EnableMouseWheel(true)
     p:SetScript("OnMouseWheel", function(_, delta) p.offset = math.max(0, p.offset - delta * 2); RefreshNow() end)
+end
+
+-- RECRUTEMENT ----------------------------------------------------------
+local RECRUIT_BAR = 130
+local function BuildRecruit(p)
+    p.kicker, p.title = Header(p, "Pour faire grandir la guilde", "Recrutement", -24)
+    p.info = Text(p, "mono", 10, "muted", false, "RIGHT"); p.info:SetPoint("TOPRIGHT", -36, -62); p.info:SetWidth(380)
+    -- Classes des membres actifs
+    local cl = Text(p, "mono", 10, "muted"); cl:SetPoint("TOPLEFT", 36, -104); cl:SetText(Upper("Classes des membres actifs"))
+    p.cls = {}
+    for i, c in ipairs(LDS.CLASSES) do
+        local r = CreateFrame("Frame", nil, p); r:SetSize(340, 26); r:SetPoint("TOPLEFT", 36, -120 - (i - 1) * 27)
+        local ln = Line(r); ln:SetPoint("BOTTOMLEFT"); ln:SetPoint("BOTTOMRIGHT")
+        r.nm = Text(r, "bold", 12, "ink"); r.nm:SetPoint("LEFT", 0, 0); r.nm:SetWidth(96); r.nm:SetWordWrap(false)
+        r.track = Fill(r, "ARTWORK", "line"); r.track:SetPoint("LEFT", 100, 0); r.track:SetSize(RECRUIT_BAR, 5)
+        r.bar = Fill(r, "OVERLAY", "accent"); r.bar:SetPoint("LEFT", r.track, "LEFT"); r.bar:SetHeight(5)
+        r.n = Text(r, "bold", 12, "ink", false, "RIGHT"); r.n:SetPoint("LEFT", 234, 0); r.n:SetWidth(26)
+        r.tag = Text(r, "body", 11, "muted", false, "RIGHT"); r.tag:SetPoint("RIGHT", 0, 0); r.tag:SetWidth(76); r.tag:SetWordWrap(false)
+        Tip(r, function() return r.tipT, r.tipB end, nil, "ANCHOR_RIGHT")
+        r.class = c
+        p.cls[i] = r
+    end
+    -- Métiers (d'après les membres qui ont l'addon)
+    p.profHead = Text(p, "mono", 10, "muted"); p.profHead:SetPoint("TOPLEFT", 414, -104); p.profHead:SetWidth(330); p.profHead:SetWordWrap(false)
+    p.profs = {}
+    for i = 1, #LDS.PROFESSIONS do
+        local r = CreateFrame("Frame", nil, p); r:SetSize(330, 20); r:SetPoint("TOPLEFT", 414, -120 - (i - 1) * 20)
+        r.nm = Text(r, "body", 11, "ink"); r.nm:SetPoint("LEFT"); r.nm:SetWidth(150); r.nm:SetWordWrap(false)
+        r.v = Text(r, "body", 11, "muted", false, "RIGHT"); r.v:SetPoint("RIGHT"); r.v:SetWidth(176); r.v:SetWordWrap(false)
+        p.profs[i] = r
+    end
+    -- L'annonce
+    local sep = Line(p); sep:SetPoint("TOPLEFT", 36, -372); sep:SetPoint("TOPRIGHT", -36, -372)
+    local al = Text(p, "mono", 10, "muted"); al:SetPoint("TOPLEFT", 36, -382); al:SetText(Upper("L'annonce · mise à jour toute seule"))
+    p.ad = Text(p, "body", 11, "ink"); p.ad:SetPoint("TOPLEFT", 36, -398); p.ad:SetWidth(708)
+    p.post = Button(p, "Écrire dans le canal Recrutement", 250, 28); p.post:SetPoint("BOTTOMLEFT", 36, 14)
+    p.post:SetScript("OnClick", function() LDS:PostRecruitAd() end)
+    p.post:SetTip("Écrire l'annonce", "L'annonce s'ouvre dans ta fenêtre de discussion, dans le canal Recrutement : relis-la, puis appuie sur Entrée.")
+    p.copy = Button(p, "Copier le texte", 140, 28, "ghost"); p.copy:SetPoint("BOTTOMLEFT", 296, 14)
+    p.copy:SetScript("OnClick", function() LDS:ShowCopy("Annonce de recrutement", LDS:RecruitAd(), "CTRL+C, PUIS COLLE-LA DANS LE CANAL RECRUTEMENT") end)
+    p.copy:SetTip("Copier le texte", "Pour la coller ailleurs : canal Commerce, Discord d'un serveur, forum…")
+    p.chan = Text(p, "body", 11, "muted"); p.chan:SetPoint("BOTTOMLEFT", 450, 20); p.chan:SetWidth(294); p.chan:SetWordWrap(false)
 end
 
 -- APPARENCE ------------------------------------------------------------
@@ -2553,7 +2617,7 @@ RefreshNow = function()
             row:SetShown(d ~= nil)
             if d then
                 local me = d == mine
-                row.name:SetText(colored(d.who, d.class) .. ((tonumber(d.level) or 0) > 0 and ("  |cff999999niv. " .. d.level .. "|r") or "") .. (me and "  |cff999999(toi)|r" or ""))
+                row.name:SetText(colored(d.who, d.class, true) .. ((tonumber(d.level) or 0) > 0 and ("  |cff999999niv. " .. d.level .. "|r") or "") .. (me and "  |cff999999(toi)|r" or ""))
                 row.what:SetText(d.kind .. (d.note ~= "" and (" — " .. d.note) or ""))
                 local left = math.max(0, math.floor((d.ends - ((GetServerTime and GetServerTime()) or time())) / 60))
                 row.when:SetText(Upper("encore " .. left .. " min"))
@@ -2563,6 +2627,55 @@ RefreshNow = function()
             end
         end
         p.empty:SetShown(#list == 0)
+
+    elseif current == "recruit" then
+        local p = pages.recruit
+        local nd = LDS:RecruitNeeds()
+        local want, maxN = {}, 1
+        for _, c in ipairs(nd.classes) do want[c] = true end
+        for _, c in ipairs(LDS.CLASSES) do maxN = math.max(maxN, nd.count[c] or 0) end
+        p.info:SetText(nd.loaded and Upper(nd.active .. (nd.active > 1 and " membres actifs" or " membre actif") .. " (vus ces 30 jours) sur " .. nd.total)
+            or Upper("Chargement de la liste de guilde…"))
+        local avgTxt = (string.format("%.1f", nd.avg):gsub("%.", ","))
+        -- Les moins nombreuses en haut.
+        local order = {}
+        for i, c in ipairs(LDS.CLASSES) do order[i] = c end
+        table.sort(order, function(a, b)
+            local na, nb = nd.count[a] or 0, nd.count[b] or 0
+            if na ~= nb then return na < nb end
+            return LDS.CLASS_FR[a] < LDS.CLASS_FR[b]
+        end)
+        for i, r in ipairs(p.cls) do
+            r.class = order[i]
+            local n, nm = nd.count[r.class] or 0, LDS.CLASS_FR[r.class]
+            r.nm:SetText(colored(nm, r.class, true))
+            r.n:SetText(nd.loaded and n or "–")
+            r.bar:SetShown(n > 0); r.bar:SetWidth(math.max(1, RECRUIT_BAR * n / maxN))
+            r.tag:SetText(not nd.loaded and "" or (n == 0 and "|cffff8040absente|r")
+                or (want[r.class] and "|cffff8040à recruter|r") or ((n >= 3 and n >= nd.avg * 1.5) and "nombreux" or ""))
+            r.tipT = nm
+            r.tipB = { n == 0 and "Aucun membre actif." or (n .. (n > 1 and " membres actifs." or " membre actif.")),
+                "Moyenne par classe : " .. avgTxt .. ".",
+                want[r.class] and "|cffff8040À recruter : dans l'annonce.|r" or "Pas besoin de la chercher en priorité." }
+        end
+        local _, _, count, people = LDS:ProfessionCoverage()
+        local enough = people >= LDS.RECRUIT_MIN_PROFS
+        p.profHead:SetText(Upper("Métiers · " .. people .. (people > 1 and " membres connus" or " membre connu") .. " (addon 1.9+)"))
+        for i, r in ipairs(p.profs) do
+            local prof = LDS.PROFESSIONS[i]
+            local n = count[prof] or 0
+            r.nm:SetText(prof)
+            r.v:SetText(n == 0 and (LDS.SECONDARY[prof] and "personne · à apprendre"
+                    or (enough and "|cffff8040personne · à recruter|r" or "personne pour l'instant"))
+                or (n == 1 and "1 seul membre" or (n .. " membres")))
+        end
+        p.ad:SetText(LDS:RecruitAd(nd))
+        local cid = LDS:RecruitChannel()
+        p.post:SetShown(cid ~= nil)
+        p.copy:ClearAllPoints(); p.copy:SetPoint("BOTTOMLEFT", cid and 296 or 36, 14)
+        p.chan:ClearAllPoints(); p.chan:SetPoint("BOTTOMLEFT", cid and 450 or 190, 20); p.chan:SetWidth(cid and 294 or 554)
+        p.chan:SetText(cid and ("Canal Recrutement : /" .. cid .. ". Relis, puis Entrée.")
+            or "Le canal Recrutement n'existe qu'en ville : va à Orgrimmar ou copie le texte.")
 
     elseif current == "members" then
         local p = pages.members
@@ -2601,7 +2714,7 @@ RefreshNow = function()
                 if m then
                     row.badge:SetShown(m.hasAddon and true or false)
                     row.badge.version = m.version
-                    row.nm:SetText(colored(m.name, m.classFile))
+                    row.nm:SetText(colored(m.name, m.classFile, true))
                     if m.online then
                         row.info:SetText("niv. " .. (m.level or "?") .. " · " .. (m.class or "") .. " · " .. (m.zone or ""))
                     else
@@ -2617,7 +2730,7 @@ RefreshNow = function()
                 end
             end
         end
-        p.more:SetText(#list > per and Upper("Molette pour voir la suite") or "")
+        p.more:SetText(p.kicker:GetText() .. (#list > per and Upper(" · Molette pour voir la suite") or ""))
         p.empty:SetShown(#list == 0)
         p.empty:SetText(not r.members and "Chargement de la liste de guilde…"
             or (inactive and "Aucun membre absent depuis 2 semaines ou plus." or "Personne n'est connecté pour l'instant."))
@@ -2848,7 +2961,7 @@ function LDS:BuildUI()
     Border(frameBorder, "ink")
     local runner = AnimatedBorder(main)
 
-    local builders = { home = BuildHome, rank = BuildRank, events = BuildEvents, dispo = BuildDispo, atelier = BuildAtelier, alerts = BuildAlerts, members = BuildMembers, look = BuildLook }
+    local builders = { home = BuildHome, rank = BuildRank, events = BuildEvents, dispo = BuildDispo, atelier = BuildAtelier, alerts = BuildAlerts, members = BuildMembers, recruit = BuildRecruit, look = BuildLook }
     for _, t in ipairs(TABS) do builders[t[1]](NewPage(t[1], t.dark)) end
     -- Sous-onglets des catégories qui regroupent plusieurs pages (à la place du petit titre au-dessus du grand).
     for _, g in ipairs(GROUPS) do

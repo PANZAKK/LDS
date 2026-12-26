@@ -185,6 +185,102 @@ function LDS:InviteName(name)
     if fn then pcall(fn, target); LDS:Print("Invitation envoyée à " .. target .. ".") end
 end
 
+------------------------------------------------------------------------
+-- Recrutement : classes et métiers qui manquent, annonce prête à envoyer.
+------------------------------------------------------------------------
+-- Les 9 classes de WoW Forever (toutes jouables côté Horde).
+LDS.CLASSES = { "DRUID", "HUNTER", "MAGE", "PALADIN", "PRIEST", "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR" }
+LDS.CLASS_FR = { DRUID = "Druide", HUNTER = "Chasseur", MAGE = "Mage", PALADIN = "Paladin", PRIEST = "Prêtre",
+                 ROGUE = "Voleur", SHAMAN = "Chaman", WARLOCK = "Démoniste", WARRIOR = "Guerrier" }
+LDS.RECRUIT_ACTIVE_H = 30 * 24   -- membre actif : vu ces 30 derniers jours
+LDS.RECRUIT_MIN_PROFS = 5         -- métiers « à recruter » seulement si 5 membres au moins partagent les leurs
+
+local function secret(v) return issecretvalue and issecretvalue(v) end
+
+-- Membres actifs par classe. Une classe est « à recruter » si personne ne la joue,
+-- ou si elle compte moins des trois quarts de la moyenne par classe.
+function LDS:RecruitNeeds()
+    local r = LDS_DB and LDS_DB.roster
+    local count, active = {}, 0
+    for _, c in ipairs(LDS.CLASSES) do count[c] = 0 end
+    for _, m in ipairs(r and r.members or {}) do
+        local away = tonumber(m.away)
+        if m.online or not away or away < LDS.RECRUIT_ACTIVE_H then
+            active = active + 1
+            if count[m.classFile] then count[m.classFile] = count[m.classFile] + 1 end
+        end
+    end
+    local avg = active / #LDS.CLASSES
+    local classes = {}
+    if active > 0 then
+        for _, c in ipairs(LDS.CLASSES) do
+            if count[c] == 0 or count[c] < avg * .75 then classes[#classes + 1] = c end
+        end
+        table.sort(classes, function(a, b)
+            if count[a] ~= count[b] then return count[a] < count[b] end
+            return LDS.CLASS_FR[a] < LDS.CLASS_FR[b]
+        end)
+    end
+    -- Métiers : seulement si assez de membres partagent les leurs (sinon « personne » ne veut rien dire).
+    local none, one, people = {}, {}, 0
+    if LDS.ProfessionCoverage then
+        local _
+        none, one, _, people = LDS:ProfessionCoverage()
+        if people < LDS.RECRUIT_MIN_PROFS then none, one = {}, {} end
+    end
+    return { active = active, total = r and r.total or 0, count = count, avg = avg, classes = classes,
+             profs = none, rareProfs = one, profPeople = people, loaded = r ~= nil and active > 0 }
+end
+
+-- Annonce de recrutement (255 octets au plus, la limite du chat).
+function LDS:RecruitAd(needs)
+    needs = needs or LDS:RecruitNeeds()
+    local guild = (LDS_DB and LDS_DB.roster and LDS_DB.roster.guild) or "Lien du Sang"
+    if secret(guild) or type(guild) ~= "string" or guild == "" then guild = "Lien du Sang" end
+    local head = "<" .. guild .. ">, guilde Horde francophone, recrute ! Tous niveaux, débutants bienvenus."
+    local tail = " Entraide PvP, sorties, métiers, Discord. Chuchote-moi pour une invitation !"
+    local cls = {}
+    for i, c in ipairs(needs.classes) do cls[i] = LDS.CLASS_FR[c] end
+    local profs = needs.profs or {}
+    for nc = #cls, 0, -1 do
+        for np = (nc == #cls) and #profs or 0, 0, -1 do
+            local want = {}
+            if nc > 0 then want[#want + 1] = table.concat(cls, ", ", 1, nc) end
+            if np > 0 then want[#want + 1] = "métiers : " .. table.concat(profs, ", ", 1, np) end
+            local mid = #want > 0 and (" On cherche surtout : " .. table.concat(want, " · ") .. ".") or ""
+            local s = head .. mid .. tail
+            if #s <= 255 then return s end
+        end
+    end
+    return head .. tail
+end
+
+-- Numéro du canal « Recrutement de guilde » s'il est rejoint (en ville seulement).
+function LDS:RecruitChannel()
+    if not GetChannelName then return end
+    for id = 1, 20 do
+        local ok, cid, name = pcall(GetChannelName, id)
+        if ok and not secret(cid) and not secret(name) and type(name) == "string" and (tonumber(cid) or 0) > 0 then
+            local low = name:lower()
+            if low:find("recrut", 1, true) or low:find("recruit", 1, true) then return cid, name end
+        end
+    end
+end
+
+-- Prépare l'annonce dans la fenêtre de discussion (il ne reste qu'à appuyer sur Entrée).
+-- Sans canal de recrutement (hors des villes) : fenêtre « copier ».
+function LDS:PostRecruitAd()
+    local ad = LDS:RecruitAd()
+    local cid = LDS:RecruitChannel()
+    local open = ChatFrame_OpenChat or (ChatFrameUtil and ChatFrameUtil.OpenChat)
+    if cid and open and pcall(open, "/" .. cid .. " " .. ad) then
+        LDS:Print("Annonce prête dans le canal Recrutement : appuie sur Entrée pour l'envoyer.")
+        return true
+    end
+    if LDS.ShowCopy then LDS:ShowCopy("Annonce de recrutement", ad, "CTRL+C, PUIS COLLE-LA DANS LE CANAL RECRUTEMENT") end
+    return false
+end
+
 function LDS:DispoCommand(rest)
     rest = strtrim(rest or "")
     if rest == "stop" or rest == "fin" then return LDS:CancelDispo() end

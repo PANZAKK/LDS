@@ -175,6 +175,8 @@ dialog.pj::backdrop{background:rgba(0,0,0,.6)}
 .ico svg{width:26px;height:26px}
 .point h3{margin:0 0 4px;font:400 28px/1.05 'New Rocker',serif;color:#fff}
 .point p{margin:0;color:#c8bebc}
+.point p.recrute{margin-top:10px;color:#ECEAE6}
+.recrute .cl{display:inline-block;font:700 11px/1 'Space Mono',monospace;border:1px solid var(--sang);color:#fff;padding:5px 8px;margin:6px 6px 0 0}
 .addon{background:#1b1b1b;border:1px solid #333;padding:28px}
 .addon h3{font:400 36px/1 'New Rocker',serif;color:var(--sang);margin:0 0 14px}
 .cmd{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:8px 18px;margin:18px 0 0;font-size:14px}
@@ -418,7 +420,7 @@ footer a{color:#cfc4c2}
         <div class="point"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
           <div><h3>Pas d'horaires</h3><p>Aucune présence obligatoire. Les sorties sont proposées à l'avance et chacun s'inscrit s'il peut.</p></div></div>
         <div class="point"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c2 .7 3.2 2.5 3.6 5.2"/></svg></div>
-          <div><h3>Recrutement ouvert</h3><p>Toutes les classes, tous les niveaux, débutants compris.</p></div></div>
+          <div><h3>Recrutement ouvert</h3><p>Toutes les classes, tous les niveaux, débutants compris.</p><p class="recrute" id="recrute" hidden></p></div></div>
       </div>
     </div>
     <div class="addon reveal">
@@ -626,6 +628,17 @@ function members(){
 }
 
 const PROFS = ["Alchimie","Forge","Couture","Enchantement","Ingénierie","Travail du cuir","Herboristerie","Minage","Dépeçage","Cuisine","Secourisme","Pêche"];
+// Recrutement : classes peu nombreuses et métiers sans personne (calculés depuis la liste de guilde).
+function recrute(){
+  const el = document.getElementById("recrute"); if (!el) return;
+  const r = DATA && DATA.recrutement, cls = (r && r.recherchees) || [], met = (r && r.metiers) || [];
+  if (!cls.length && !met.length) { el.hidden = true; return; }
+  let h = "En ce moment, on cherche surtout :";
+  if (cls.length) h += "<br>" + cls.map(c => `<span class="cl">${esc(c)}</span>`).join("");
+  if (met.length) h += `<br>Métiers : personne en <b>${met.map(esc).join(", ")}</b>.`;
+  el.innerHTML = h; el.hidden = false;
+}
+
 function atelier(){
   const at = DATA?.atelier;
   const sec = document.getElementById("atelier");
@@ -756,7 +769,7 @@ document.querySelectorAll(".reveal").forEach(el => io.observe(el));
 async function load(){
   try { DATA = await (await fetch("data/classement.json?t=" + Date.now(), {cache:"no-store"})).json(); }
   catch (e) { DATA = null; }
-  board(); rest(); goal(); activity(); members(); atelier(); freshness();
+  board(); rest(); goal(); activity(); members(); atelier(); recrute(); freshness();
 }
 const hdr = document.querySelector("header"), mb = document.querySelector(".menu-btn");
 mb?.addEventListener("click", () => { const open = hdr.classList.toggle("open"); mb.setAttribute("aria-expanded", open); });

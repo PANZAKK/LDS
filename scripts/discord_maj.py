@@ -272,9 +272,15 @@ def board(new):
         n = len(at["demandes"])
         fields.append({"name": "Métiers", "inline": False,
                        "value": f"{n} demande{'s' if n > 1 else ''} en cours · /lds metiers en jeu"})
-    manq = (at.get("manquants") or {}).get("aucun") or []
+    rec = new.get("recrutement") or {}
+    manq = rec.get("metiers") or (at.get("manquants") or {}).get("aucun") or []
+    lignes = []
+    if rec.get("recherchees"):
+        lignes.append("Classes : " + ", ".join(rec["recherchees"]) + ".")
     if manq:
-        fields.append({"name": "Métiers à recruter", "inline": False, "value": "Personne dans la guilde en " + ", ".join(manq) + "."})
+        lignes.append("Métiers : personne en " + ", ".join(manq) + ".")
+    if lignes:
+        fields.append({"name": "On recrute", "inline": False, "value": "\n".join(lignes) + "\nAnnonce prête en jeu : /lds recrute"})
     t = ts(new.get("mis_a_jour"))
     return {"title": "🩸 TABLEAU DE LA GUILDE", "color": RED, "url": SITE, "fields": fields,
             "description": f"Mis à jour avec la sauvegarde du jeu du <t:{t}:f>." if t else "",
