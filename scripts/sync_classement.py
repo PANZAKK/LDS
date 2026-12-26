@@ -228,7 +228,8 @@ def honor_and_goal(data, db, when):
 BADGES = [("centurion", "Centurion", "100 victoires PvP en une semaine"), ("marathon", "Marathon", "20 h de jeu en une semaine"),
           ("fusee", "Fusée", "5 niveaux gagnés en une semaine"), ("increvable", "Increvable", "Une semaine entière sans mourir"),
           ("champion", "Champion", "1er du classement Général d'une semaine"), ("pilier", "Pilier", "Sur un podium 4 semaines de suite"),
-          ("fidele", "Fidèle", "4 semaines avec au moins 1 h de jeu"), ("veteran", "Vétéran", "12 semaines avec au moins 1 h de jeu")]
+          ("fidele", "Fidèle", "4 semaines avec au moins 1 h de jeu"), ("veteran", "Vétéran", "12 semaines avec au moins 1 h de jeu"),
+          ("artisan", "Artisan", "10 demandes de l'Atelier livrées"), ("maitreartisan", "Maître artisan", "50 demandes de l'Atelier livrées")]
 
 
 def player_pages(data, db, when, players=None):
@@ -261,6 +262,14 @@ def player_pages(data, db, when, players=None):
             if v["sec"] >= 20 * 3600: give(nom, "marathon", wk)
             if v["lvl"] >= 5: give(nom, "fusee", wk)
             if wk < cur and v["sec"] >= 5 * 3600 and v["deaths"] == 0: give(nom, "increvable", wk)
+    # Atelier : 10 et 50 livraisons
+    done = sorted((d for d in ((db.get("atelier") or {}).get("done") or {}).values() if isinstance(d, dict) and d.get("by") and d.get("kind") != "p"),
+                  key=lambda d: d.get("t") or 0)
+    nb = {}
+    for d in done:
+        nb[d["by"]] = nb.get(d["by"], 0) + 1
+        if nb[d["by"]] == 10: give(d["by"], "artisan", week_of(d.get("t") or 0))
+        if nb[d["by"]] == 50: give(d["by"], "maitreartisan", week_of(d.get("t") or 0))
     podiums, streak = {}, {}
     for w in sorted(data.get("honneur") or [], key=lambda x: x["semaine"]):
         if w.get("en_cours"):
@@ -343,6 +352,61 @@ def members_list(data, db, players, when):
             data["versions"][v] = data["versions"].get(v, 0) + 1
 
 
+KINDS = {"c": "Craft", "r": "Récolte", "p": "Patron recherché"}
+STATES = {"open": "ouverte", "taken": "en cours", "ready": "prête"}
+
+
+def atelier(data, db, when):
+    """Atelier : artisans par métier, demandes en cours, livraisons, artisan de la semaine, recharges."""
+    a = db.get("atelier") or {}
+    roster = {m.get("name"): m for m in ((db.get("roster") or {}).get("members") or []) if isinstance(m, dict)}
+    profs = {}
+    recharges = []
+    for e in (a.get("dir") or {}).values():
+        if not isinstance(e, dict) or not e.get("name") or when - (e.get("t") or 0) > 60 * 86400:
+            continue
+        if roster and e["name"] not in roster:
+            continue                       # ancien membre
+        for prof, p in (e.get("profs") or {}).items():
+            if isinstance(p, dict):
+                profs.setdefault(prof, []).append({"nom": e["name"], "classe": e.get("class") or "", "niveau": p.get("s") or 0,
+                                                   "max": p.get("m") or 0, "recettes": p.get("n") or 0})
+        for c in B.as_list(e.get("cd")):
+            if isinstance(c, dict) and c.get("n") and c.get("r"):
+                recharges.append({"qui": e["name"], "nom": c["n"], "dispo": B.iso(c["r"])})
+    for lst in profs.values():
+        lst.sort(key=lambda x: (-x["niveau"], x["nom"]))
+    demandes = []
+    for r in (a.get("req") or {}).values():
+        if not isinstance(r, dict) or r.get("state") in ("done", "cancel") or when - (r.get("t") or 0) > 14 * 86400:
+            continue
+        demandes.append({"id": r.get("id"), "type": KINDS.get(r.get("kind"), "Craft"), "de": r.get("from") or "?", "pour": r.get("to") or "",
+                         "metier": r.get("prof") or "", "objet": r.get("name") or "?", "quantite": r.get("qty") or 1,
+                         "pourboire": r.get("tip") or 0, "etat": STATES.get(r.get("state"), "ouverte"), "par": r.get("by") or "",
+                         "date": B.iso(r.get("t")), "note": r.get("note") or ""})
+    demandes.sort(key=lambda d: d["date"], reverse=True)
+    livraisons, weeks = [], {}
+    for i, d in (a.get("done") or {}).items():
+        if not isinstance(d, dict):
+            continue
+        t = d.get("t") or 0
+        if d.get("by") and d.get("kind") != "p":
+            wk = week_of(t)
+            weeks.setdefault(wk, {})
+            weeks[wk][d["by"]] = weeks[wk].get(d["by"], 0) + 1
+        if when - t <= 30 * 86400:
+            livraisons.append({"id": i, "par": d.get("by") or "", "pour": d.get("to") or "", "objet": d.get("name") or "?",
+                               "quantite": d.get("qty") or 1, "type": KINDS.get(d.get("kind"), "Craft"), "date": B.iso(t)})
+    livraisons.sort(key=lambda d: d["date"], reverse=True)
+    semaines = []
+    for wk in sorted(weeks, reverse=True)[:6]:
+        best = sorted(weeks[wk].items(), key=lambda x: (-x[1], x[0]))[0]
+        debut, _ = week_dates(wk)
+        semaines.append({"debut": debut, "nom": best[0], "livraisons": best[1], "en_cours": wk == week_of(when)})
+    data["atelier"] = {"artisans": dict(sorted(profs.items())), "demandes": demandes[:30], "livraisons": livraisons[:30],
+                       "artisan_semaine": semaines, "recharges": sorted(recharges, key=lambda c: c["dispo"])[:12]}
+
+
 def discord_messages(data, db, when):
     """Messages écrits en jeu pour Discord (/lds msg ou bouton « + Discord ») des 3 derniers jours."""
     out = []
@@ -405,6 +469,7 @@ def main():
     honor_and_goal(data, db, when)
     player_pages(data, db, when, players)
     members_list(data, db, players, when)
+    atelier(data, db, when)
     discord_messages(data, db, when)
     data["guilde"] = "Lien du Sang"
     data["mis_a_jour"] = datetime.fromtimestamp(mtime, PARIS).isoformat(timespec="seconds")

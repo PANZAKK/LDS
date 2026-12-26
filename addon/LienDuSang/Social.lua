@@ -176,6 +176,8 @@ LDS.BADGES = {
     { id = "pilier",     name = "Pilier",     desc = "Sur un podium 4 semaines de suite" },
     { id = "fidele",     name = "Fidèle",     desc = "4 semaines avec au moins 1 h de jeu" },
     { id = "veteran",    name = "Vétéran",    desc = "12 semaines avec au moins 1 h de jeu" },
+    { id = "artisan",    name = "Artisan",    desc = "10 demandes de l'Atelier livrées" },
+    { id = "maitreartisan", name = "Maître artisan", desc = "50 demandes de l'Atelier livrées" },
 }
 local BADGE = {}
 for _, b in ipairs(LDS.BADGES) do BADGE[b.id] = b end
@@ -193,6 +195,13 @@ local function award(k, full, name, id, wk)
         if GetTime() >= LDS.notesFrom then LDS:Exploit("badge", id, text)
         else LDS.pendingBadges = LDS.pendingBadges or {}; table.insert(LDS.pendingBadges, { id = id, text = text }) end
     end
+end
+
+-- Badge gagné hors du tableau d'honneur (Atelier).
+function LDS:AwardBadge(who, id)
+    if not who or who == "" or not BADGE[id] then return end
+    local full = LDS:IsMe(who) and LDS:Me() or who
+    award(LDS:Key(full), full, LDS.Short(LDS:IsMe(who) and LDS:MyDisplay() or who), id, LDS:WeekId())
 end
 
 function LDS:FlushBadges()

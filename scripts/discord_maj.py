@@ -162,6 +162,10 @@ def podium_of_finished_week(old, new):
     if week.get("recrues"):
         fields.append({"name": "Recrues", "inline": True,
                        "value": "\n".join(f"{MEDALS[i]} **{r['nom']}** · {fmt('pts', r['valeur'])}" for i, r in enumerate(week["recrues"]))})
+    art = next((a for a in (new.get("atelier") or {}).get("artisan_semaine") or [] if a.get("debut") == old_start), None)
+    if art:
+        fields.append({"name": "Artisan de la semaine", "inline": True,
+                       "value": f"🔨 **{art['nom']}** · {art['livraisons']} livraison{'s' if art['livraisons'] > 1 else ''}"})
     desc = f"Semaine du {ddmm(week.get('debut'))} au {ddmm(week.get('fin'))}."
     if week.get("peu_de_joueurs"):
         desc += " Peu de joueurs suivis cette semaine-là."
@@ -209,6 +213,30 @@ def summary(old, new):
             "color": GREY, "url": SITE}
 
 
+def atelier_news(old, new):
+    """Atelier : nouvelles demandes et livraisons depuis la dernière mise à jour (message silencieux)."""
+    oa, na = old.get("atelier") or {}, new.get("atelier") or {}
+    known = {d.get("id") for d in oa.get("demandes") or []} | {d.get("id") for d in oa.get("livraisons") or []}
+    lines = []
+    for d in reversed(na.get("demandes") or []):
+        if d.get("id") in known:
+            continue
+        what = f"le patron « {d.get('objet')} »" if d.get("type") == "Patron recherché" else f"{d.get('quantite', 1)}× {d.get('objet')}"
+        extra = [x for x in (d.get("metier"), f"pour {d['pour']}" if d.get("pour") else "", f"pourboire {d['pourboire']} po" if d.get("pourboire") else "") if x]
+        lines.append(f"🔨 **{d.get('de', '?')}** cherche {what}" + (f" ({', '.join(extra)})" if extra else ""))
+    old_done = {d.get("id") for d in oa.get("livraisons") or []}
+    for d in reversed(na.get("livraisons") or []):
+        if d.get("id") in old_done or not d.get("par"):
+            continue
+        lines.append(f"✅ **{d['par']}** a livré {d.get('quantite', 1)}× {d.get('objet')} à {d.get('pour', '?')}")
+    if not lines:
+        return None
+    if len(lines) > 12:
+        lines = lines[:12] + [f"… et {len(lines) - 12} autres."]
+    return {"title": "ATELIER DE LA GUILDE", "description": "\n".join(lines) + "\n\nPour demander ou répondre : /lds atelier en jeu.",
+            "color": GOLD, "url": SITE + "#atelier"}
+
+
 def board(new):
     """Le tableau de la guilde : un seul message, modifié à chaque mise à jour."""
     week = (new.get("classements") or {}).get("pts", {}).get("semaine") or []
@@ -227,6 +255,10 @@ def board(new):
         t = ts(nxt["date"])
         fields.append({"name": "Prochaine sortie", "inline": False,
                        "value": f"**{nxt.get('titre', '?')}** · <t:{t}:F> (<t:{t}:R>) · {nxt.get('inscrits') or 0} inscrit(s)"})
+    at = new.get("atelier") or {}
+    if at.get("demandes"):
+        fields.append({"name": "Atelier", "inline": False,
+                       "value": f"{len(at['demandes'])} demande(s) en cours · /lds atelier en jeu"})
     t = ts(new.get("mis_a_jour"))
     return {"title": "🩸 TABLEAU DE LA GUILDE", "color": RED, "url": SITE, "fields": fields,
             "description": f"Mis à jour avec la sauvegarde du jeu du <t:{t}:f>." if t else "",
@@ -264,7 +296,7 @@ def main():
     for e in (goal_reached(old, new) if old else None, podium_of_finished_week(old, new) if old else None):
         if e:
             loud.append(e)
-    for e in (new_exploits(old, new, ref) if old else None, summary(old, new) if old else None):
+    for e in (new_exploits(old, new, ref) if old else None, atelier_news(old, new) if old else None, summary(old, new) if old else None):
         if e:
             quiet.append(e)
     role = os.environ.get("ROLE_SORTIES", "").strip()

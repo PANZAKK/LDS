@@ -4,9 +4,9 @@
 local ADDON, LDS = ...
 _G.LDS = LDS
 
-LDS.VERSION  = "1.8.0"
+LDS.VERSION  = "1.9.0"
 LDS.RELEASED = "2026-12-07"   -- date de sortie (mise à jour par la publication automatique)
-LDS.WHATSNEW = "onglet Dispo, duels, ta course, invitations en un clic, parrains"   -- résumé pour l'annonce en guilde
+LDS.WHATSNEW = "Atelier : demandes de craft, de récolte et de patrons, artisans de la guilde"   -- résumé pour l'annonce en guilde
 LDS.PREFIX   = "LDS"
 LDS.DISCORD  = "https://discord.gg/GhUZHfQtsp"
 LDS.SITE     = "https://panzakk.github.io/LDS/"
@@ -298,6 +298,7 @@ local DEFAULTS = {
             quietInstance = true,-- rien d'intrusif en donjon, raid ou champ de bataille
             events = true,       -- annonce des nouvelles sorties
             exploits = true,     -- annonce des exploits de la guilde
+            craft = true,        -- demandes de l'Atelier pour moi ou mon métier
             rankNotes = true,    -- petites notifications du classement (« Zul te dépasse »…)
             welcome = true,      -- maître de guilde : message privé de bienvenue aux nouveaux membres
         },
@@ -343,7 +344,8 @@ end
 -- File d'envoi. Le jeu accepte une dizaine de messages d'un coup, puis un par seconde ; il les bloque
 -- aussi pendant un match PvP, une clé mythique ou un combat de boss. Les messages en trop attendent
 -- leur tour (les alertes passent devant) et sont réessayés quand le jeu le permet.
-local PRIORITY = { ALERT = 1, OMW = 1, DUEL = 2, DUELOK = 2, DUELNO = 2, DUELEND = 2, DISPO = 2, EVT = 2, SIGN = 2 }
+local PRIORITY = { ALERT = 1, OMW = 1, DUEL = 2, DUELOK = 2, DUELNO = 2, DUELEND = 2, DISPO = 2, EVT = 2, SIGN = 2,
+                   CRQ = 2, CRS = 2, CRD = 2, CRC = 2, CRM = 2, REC = 4, RECQ = 4, PROF = 4, PCD = 4 }
 local REPLACE = { ST = true, HELLO = true, STREQ = true, GOAL = true }   -- seul le plus récent compte
 local sendQ, tokens, lastFill, holdUntil, pumpTicker = {}, 8, 0, 0, nil
 
@@ -891,7 +893,7 @@ SlashCmdList.LDS = function(input)
     if cmd == "alerte" or cmd == "sos" then
         LDS:SendAlert(rest)
     elseif cmd == "aide" or cmd == "help" or cmd == "?" or cmd == "commandes" then
-        LDS:Print("/lds — ouvrir · /lds alerte [note] — appeler la guilde à l'aide · /lds msg [texte] — message guilde + Discord · /lds dispo — chercher du monde · /lds classement · /lds honneur · /lds objectif · /lds duel · /lds inviter · /lds fleche · /lds alertes [on|off] · /lds son · /lds transparent · /lds options · /lds discord · /lds site · /lds sync")
+        LDS:Print("/lds — ouvrir · /lds alerte [note] — appeler la guilde à l'aide · /lds msg [texte] — message guilde + Discord · /lds dispo — chercher du monde · /lds atelier [objet] — demandes de craft · /lds classement · /lds honneur · /lds objectif · /lds duel · /lds inviter · /lds fleche · /lds alertes [on|off] · /lds son · /lds transparent · /lds options · /lds discord · /lds site · /lds sync")
         LDS:Print("Aide complète : " .. LDS.SITE .. "aide/")
     elseif cmd == "discord" then
         if LDS.ShowCopy then LDS:ShowCopy("Discord de la guilde", LDS.DISCORD) end
@@ -938,6 +940,8 @@ SlashCmdList.LDS = function(input)
         LDS:DuelCommand(rest)
     elseif cmd == "dispo" then
         if LDS.DispoCommand then LDS:DispoCommand(rest) end
+    elseif cmd == "atelier" or cmd == "craft" then
+        if LDS.AtelierCommand then LDS:AtelierCommand(rest) end
     elseif cmd == "inviter" then
         -- Invite les inscrits de la prochaine sortie qu'on organise.
         local best

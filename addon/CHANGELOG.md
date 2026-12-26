@@ -1,5 +1,19 @@
 # Lien du Sang <LDS>
 
+## 1.9.0
+**EN** — New "Atelier" (workshop) tab: a guild directory of professions and levels (read automatically, or declared by hand), the recipes of every member when they open their profession window, a "who can craft…?" search (by name or shift-click on an item), and requests: craft, gathering (ore, herbs, leather…) or wanted patterns, sent to one crafter or to everyone in the profession. The crafter accepts, marks it ready, the requester confirms receipt; missing reagents are listed and any member can provide them. Profession cooldowns (transmutes, Mooncloth…) are shared. New badges: Artisan (10 deliveries) and Master artisan (50), plus a weekly "Artisan of the week". Website: an Atelier section; Discord: new requests and deliveries (silently) and the artisan of the week on the weekly podium. Crafting gives no points in the overall ranking.
+
+**FR**
+- Nouvel onglet « Atelier » : qui sait fabriquer quoi dans la guilde, et des demandes en quelques clics.
+- Annuaire des métiers : métiers et niveaux de chacun, lus tout seuls (ou déclarés à la main dans « Mes métiers »).
+- Recettes de chacun, partagées quand on ouvre sa fenêtre de métier, et recherche « qui sait faire… ? » par nom ou par Maj+clic sur un objet.
+- Demandes de craft, de récolte (minerai, herbes, cuir…) ou de patron recherché, à un artisan précis ou à tout le métier, avec quantité, composants et pourboire. L'artisan reçoit une fenêtre, prend la demande en charge, la marque « prête », et tu confirmes la réception.
+- Composants : la demande montre ce qui manque, et n'importe quel membre peut cliquer « Je fournis ».
+- Recharges des métiers (transmutations, étoffe lunaire…) visibles par toute la guilde.
+- Nouveaux badges : Artisan (10 livraisons) et Maître artisan (50), et un « Artisan de la semaine ». Les crafts ne rapportent pas de points au classement Général.
+- Site : nouvelle section Atelier (demandes en cours, livraisons, artisans par métier). Discord : nouvelles demandes et livraisons (sans notification) et l'artisan de la semaine avec le podium.
+- Commande : /lds atelier [objet]. Réglage : « Demandes de l'Atelier » dans l'onglet Alertes.
+
 ## 1.8.0
 **EN** — "Who's available?" tab to find people to play with right now; 1v1 duels from a member's card; one-click invite of everyone signed up to an outing; a sponsor (an online member close in level) proposed to each newcomer; your weekly race (players just above and below you) and your share of the weekly challenge on the home page; challenge targets now follow the guild (last week's total + 10%); two new badges (Faithful, Veteran); arrivals and departures tracked; a short summary when you come back after two weeks or more. Fixes: /lds aide now shows help (the alert is /lds alerte), right-click on the minimap button asks for confirmation, messages blocked during a PvP match are sent afterwards (alerts first), badges earned at login are announced, outings are resent by any member who knows them, the goal editor resets its number when the category changes. Website and Discord: every member listed with addon version, full player cards, outing calendar to subscribe to, a live guild board on Discord and quieter notifications.
 

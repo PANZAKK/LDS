@@ -802,6 +802,7 @@ local TABS = {
     { "rank",    "Classement", dark = true },
     { "events",  "Sorties" },
     { "dispo",   "Dispo" },
+    { "atelier", "Atelier" },
     { "alerts",  "Alertes" },
     { "members", "Membres" },
     { "look",    "Apparence" },
@@ -1270,7 +1271,9 @@ local function BuildAlerts(p)
     local e2 = Switch(col, "Exploits de la guilde dans le chat", nil, function() return A().exploits end, function(v) A().exploits = v end); e2:SetPoint("TOPLEFT", 0, y); y = y - 28
     local e3 = Switch(col, "Notifications du classement", "« Zul te dépasse en PvP », objectif de guilde atteint…",
         function() return A().rankNotes ~= false end, function(v) A().rankNotes = v end)
-    e3:SetPoint("TOPLEFT", 0, y)
+    e3:SetPoint("TOPLEFT", 0, y); y = y - 42
+    local e4 = Switch(col, "Demandes de l'Atelier", nil, function() return A().craft ~= false end, function(v) A().craft = v end)
+    e4:SetPoint("TOPLEFT", 0, y)
 end
 
 -- MEMBRES --------------------------------------------------------------
@@ -1324,6 +1327,492 @@ local function BuildDispo(p)
     end
     p.empty = Text(p, "body", 12, "muted"); p.empty:SetPoint("TOPLEFT", 36, -200); p.empty:SetWidth(600)
     p.empty:SetText("Personne ne cherche de groupe pour l'instant. Lance une annonce : donjon, champ de bataille, PvP sauvage, quêtes…")
+end
+
+------------------------------------------------------------------------
+-- Atelier : demandes de craft, de récolte et de patrons ; artisans ; mes métiers.
+------------------------------------------------------------------------
+local AT_ROWS = 4
+local reqCard
+
+-- Fiche d'une demande (par-dessus la fenêtre, comme la fiche joueur).
+local function BuildReqCard()
+    reqCard = CreateFrame("Frame", nil, main); reqCard:SetSize(560, 372); reqCard:SetPoint("CENTER", 0, -14)
+    reqCard:SetFrameLevel(main:GetFrameLevel() + 40); reqCard:EnableMouse(true); reqCard:Hide()
+    local bg = Fill(reqCard, "BACKGROUND", "panel", true); bg:SetAllPoints()
+    Skin(function() local pl = Pal(true); bg:SetVertexColor(pl.panel[1], pl.panel[2], pl.panel[3], .97) end)
+    Border(reqCard, "accent", true)
+    reqCard.close = Button(reqCard, "×", 28, 28, "ghost", true); reqCard.close:SetPoint("TOPRIGHT", -10, -10)
+    reqCard.close:SetScript("OnClick", function() reqCard:Hide() end)
+    reqCard.tag = Text(reqCard, "mono", 9, "accent", true); reqCard.tag:SetPoint("TOPLEFT", 20, -18)
+    reqCard.title = Text(reqCard, "disp", 24, "ink", true); reqCard.title:SetPoint("TOPLEFT", 20, -32); reqCard.title:SetWidth(480); reqCard.title:SetWordWrap(false)
+    reqCard.meta = Text(reqCard, "body", 11, "muted", true); reqCard.meta:SetPoint("TOPLEFT", 20, -66); reqCard.meta:SetWidth(520)
+    reqCard.note = Text(reqCard, "body", 12, "ink", true); reqCard.note:SetPoint("TOPLEFT", 20, -104); reqCard.note:SetWidth(520)
+    reqCard.matsK = Text(reqCard, "mono", 9, "muted", true); reqCard.matsK:SetPoint("TOPLEFT", 20, -136); reqCard.matsK:SetText("COMPOSANTS")
+    reqCard.lines = {}
+    for i = 1, 6 do
+        local l = CreateFrame("Frame", nil, reqCard); l:SetSize(520, 24); l:SetPoint("TOPLEFT", 20, -150 - (i - 1) * 26)
+        l.t = Text(l, "body", 12, "ink", true); l.t:SetPoint("LEFT", 0, 0); l.t:SetWidth(400); l.t:SetWordWrap(false)
+        l.b = Button(l, "Je fournis", 96, 22, "ghost", true); l.b:SetPoint("RIGHT", 0, 0)
+        l:Hide(); reqCard.lines[i] = l
+    end
+    reqCard.none = Text(reqCard, "body", 11, "muted", true); reqCard.none:SetPoint("TOPLEFT", 20, -152); reqCard.none:SetWidth(520)
+    reqCard.acts = {}
+    for i = 1, 4 do
+        local b = Button(reqCard, "", 120, 30, i == 1 and "accent" or "ghost", true)
+        b:SetPoint("BOTTOMLEFT", 20 + (i - 1) * 128, 18); b:Hide(); reqCard.acts[i] = b
+    end
+end
+
+-- Actions possibles sur une demande, selon qui regarde : { { libellé, fonction } }
+local function reqActions(r)
+    local acts, me = {}, LDS:MyDisplay()
+    local mineFrom = LDS:IsMe(r.from) or r.from == me
+    local mineBy = r.by and (LDS:IsMe(r.by) or r.by == me)
+    if r.done or r.state == "done" or r.state == "cancel" then return acts end
+    if mineFrom then
+        if r.state == "ready" or r.state == "taken" then acts[#acts + 1] = { "Reçue, merci !", function() LDS:SetRequestState(r.id, "done") end } end
+        acts[#acts + 1] = { "Annuler", function() LDS:SetRequestState(r.id, "cancel") end }
+        if r.by then acts[#acts + 1] = { "Écrire à " .. (LDS.Short(r.by):match("^(%S+)") or r.by), function() LDS:WhisperTo(r.by) end } end
+    else
+        if r.state == "open" then
+            acts[#acts + 1] = { r.kind == "p" and "Je l'ai / je l'apprends" or "Je m'en occupe", function() LDS:SetRequestState(r.id, "taken") end }
+            if r.to ~= "" and (LDS:IsMe(r.to) or r.to == me) then acts[#acts + 1] = { "Je ne peux pas", function() LDS:SetRequestState(r.id, "refused") end } end
+        elseif r.state == "taken" and mineBy then
+            acts[#acts + 1] = { r.kind == "p" and "C'est appris" or "Prête", function() LDS:SetRequestState(r.id, "ready") end }
+            acts[#acts + 1] = { "Je ne peux plus", function() LDS:SetRequestState(r.id, "refused") end }
+        end
+        acts[#acts + 1] = { "Écrire à " .. (LDS.Short(r.from):match("^(%S+)") or r.from), function() LDS:WhisperTo(r.from) end }
+    end
+    return acts
+end
+
+local function reqTitle(r)
+    local n = r.name or "?"
+    local c = r.tok and LDS:TokenColor(r.tok)
+    if c then n = c .. n .. "|r" end
+    if r.kind == "p" then return "Patron : " .. n end
+    return (r.qty or 1) .. "× " .. n
+end
+
+local function reqStateText(r)
+    if r.done or r.state == "done" then return "REÇUE" .. (r.by and r.by ~= "" and (" · PAR " .. Upper(r.by)) or "") end
+    if r.state == "cancel" then return "ANNULÉE" end
+    if r.state == "taken" then return Upper("en cours · " .. (r.by or "?")) end
+    if r.state == "ready" then return Upper("prête · " .. (r.by or "?")) end
+    return r.to ~= "" and Upper("pour " .. r.to) or Upper("ouverte à tous")
+end
+
+function LDS:ShowRequest(id)
+    if not main then return end
+    if not reqCard then BuildReqCard() end
+    local a = LDS.AtelierDB()
+    local r = a.req[id]
+    if not r and a.done[id] then local d = a.done[id]; r = { id = id, done = true, by = d.by, from = d.to, kind = d.kind, qty = d.qty, name = d.name, t = d.t, state = "done" } end
+    if not r then return end
+    reqCard.id = id
+    reqCard.tag:SetText(Upper((LDS.REQ_KINDS[r.kind] or "Demande") .. (r.prof and r.prof ~= "" and (" · " .. r.prof) or "")) .. "  ·  " .. reqStateText(r))
+    reqCard.title:SetText(reqTitle(r))
+    local bits = { "Demandée par " .. (r.from or "?") .. " " .. LDS.Ago(r.t) }
+    if not r.done then
+        bits[#bits + 1] = (r.to and r.to ~= "") and ("à " .. r.to) or (r.prof ~= "" and ("à tous les artisans en " .. r.prof) or "à toute la guilde")
+        if r.kind == "c" then bits[#bits + 1] = "composants : " .. (LDS.MATS[r.mats] or "?") end
+        if (r.tip or 0) > 0 then bits[#bits + 1] = "pourboire : " .. r.tip .. " po" end
+        if r.refusedBy then bits[#bits + 1] = "refusée par " .. r.refusedBy end
+    end
+    -- Qui sait le faire (pour un craft ou un patron).
+    if r.tok and r.tok ~= "" and r.kind ~= "r" and not r.done then
+        local res = LDS:FindCrafters(nil, r.tok)
+        if res[1] then
+            local names = {}
+            for i, c in ipairs(res[1].crafters) do if i <= 4 then names[#names + 1] = c.name .. (LDS:IsOnline(c.name) and " (en ligne)" or "") end end
+            bits[#bits + 1] = "sait le faire : " .. table.concat(names, ", ")
+        end
+    end
+    reqCard.meta:SetText(table.concat(bits, " · "))
+    reqCard.note:SetText((r.note and r.note ~= "") and ("« " .. r.note .. " »") or "")
+    -- Composants et contributions
+    local needs = r.done and {} or LDS:RequestNeeds(r)
+    reqCard.matsK:SetShown(not r.done)
+    for i, l in ipairs(reqCard.lines) do
+        local x = needs[i]
+        l:SetShown(x ~= nil)
+        if x then
+            local name = LDS:TokenName(x.item) or ("objet n° " .. x.item)
+            local mine = LDS:ItemCount(x.item)
+            l.t:SetText(x.need .. "× " .. name .. (x.missing > 0 and ("  |cffff8040il en manque " .. x.missing .. "|r") or "  |cff7fd383réuni|r")
+                .. (mine > 0 and ("  |cff999999(tu en as " .. mine .. ")|r") or ""))
+            l.b:SetShown(x.missing > 0 and not LDS:IsMe(r.from) and not (r.by and LDS:IsMe(r.by)))
+            l.b:SetScript("OnClick", function() LDS:Contribute(r.id, x.item, math.min(x.missing, mine > 0 and mine or x.missing)); LDS:ShowRequest(r.id) end)
+        end
+    end
+    local noneText = ""
+    if not r.done and #needs == 0 then
+        if r.kind == "c" then noneText = "L'artisan verra la liste des composants quand il prendra la demande en charge."
+        elseif r.kind == "p" then noneText = "Un membre qui a déjà ce patron, ou qui va l'apprendre, peut répondre."
+        else noneText = "Précise la quantité voulue dans la note si besoin." end
+    end
+    reqCard.none:SetText(noneText); reqCard.none:SetShown(noneText ~= "")
+    local acts = reqActions(r)
+    for i, b in ipairs(reqCard.acts) do
+        local act = acts[i]
+        b:SetShown(act ~= nil)
+        if act then
+            b.text:SetText(act[1]); b:SetWidth(math.max(110, b.text:GetStringWidth() + 24))
+            b:SetScript("OnClick", function() act[2](); if reqCard:IsShown() then LDS:ShowRequest(r.id) end end)
+        end
+    end
+    -- Boutons côte à côte
+    local x = 20
+    for _, b in ipairs(reqCard.acts) do if b:IsShown() then b:ClearAllPoints(); b:SetPoint("BOTTOMLEFT", x, 18); x = x + b:GetWidth() + 8 end end
+    reqCard:Show()
+end
+
+local function BuildAtelier(p)
+    Header(p, "L'artisanat de la guilde", "Atelier", -24)
+    p.week = Text(p, "mono", 9, "muted", nil, "RIGHT"); p.week:SetPoint("TOPRIGHT", -36, -30); p.week:SetWidth(380)
+    p.viewBtns = {}
+    local views = { { "requests", "Demandes", 110, "chip" }, { "artisans", "Artisans", 100, "chip" }, { "mine", "Mes métiers", 110, "chip" },
+                    { "new", "+ Nouvelle demande", 160, "accent" } }
+    local prev
+    for _, v in ipairs(views) do
+        local b = Button(p, v[2], v[3], 28, v[4])
+        if v[1] == "new" then b:SetPoint("TOPRIGHT", -36, -96)
+        elseif prev then b:SetPoint("LEFT", prev, "RIGHT", 6, 0) else b:SetPoint("TOPLEFT", 36, -96) end
+        b.view = v[1]
+        b:SetScript("OnClick", function() LDS.atelierView = v[1]; if v[1] == "new" then p.ResetNew() end; LDS:Refresh() end)
+        p.viewBtns[#p.viewBtns + 1] = b
+        if v[1] ~= "new" then prev = b end
+    end
+    local function area() local f = CreateFrame("Frame", nil, p); f:SetSize(W, 350); f:SetPoint("TOPLEFT", 0, -132); return f end
+
+    -- Demandes --------------------------------------------------------
+    local R = area(); p.vRequests = R
+    R.filters = {}
+    local filters = { { "open", "Toutes" }, { "mine", "Pour moi" }, { "own", "Les miennes" }, { "done", "Livrées" } }
+    prev = nil
+    for _, fl in ipairs(filters) do
+        local b = Button(R, fl[2], 96, 24, "chip")
+        if prev then b:SetPoint("LEFT", prev, "RIGHT", 4, 0) else b:SetPoint("TOPLEFT", 36, -4) end
+        b.key = fl[1]
+        b:SetScript("OnClick", function() p.filter = fl[1]; p.page = 1; LDS:Refresh() end)
+        R.filters[#R.filters + 1] = b; prev = b
+    end
+    p.filter, p.page = "open", 1
+    R.rows = {}
+    for i = 1, AT_ROWS do
+        local r = CreateFrame("Button", nil, R); r:SetSize(W - 72, 64); r:SetPoint("TOPLEFT", 36, -38 - (i - 1) * 68)
+        r:EnableMouse(true); r:RegisterForClicks("LeftButtonUp")
+        local ln = Line(r); ln:SetPoint("TOPLEFT"); ln:SetPoint("TOPRIGHT")
+        r.tag = Text(r, "mono", 9, "accent"); r.tag:SetPoint("TOPLEFT", 0, -10); r.tag:SetWidth(300); r.tag:SetWordWrap(false)
+        r.title = Text(r, "body", 14, "ink"); r.title:SetPoint("TOPLEFT", 0, -24); r.title:SetWidth(430); r.title:SetWordWrap(false)
+        r.meta = Text(r, "body", 11, "muted"); r.meta:SetPoint("TOPLEFT", 0, -44); r.meta:SetWidth(470); r.meta:SetWordWrap(false)
+        r.state = Text(r, "mono", 9, "muted", nil, "RIGHT"); r.state:SetPoint("TOPRIGHT", 0, -10); r.state:SetWidth(240); r.state:SetWordWrap(false)
+        r.act = Button(r, "", 130, 28, "accent"); r.act:SetPoint("BOTTOMRIGHT", -84, 6)
+        r.more = Button(r, "Détails", 76, 28, "ghost"); r.more:SetPoint("BOTTOMRIGHT", 0, 6)
+        r:SetScript("OnClick", function(self) if self.id then LDS:ShowRequest(self.id) end end)
+        r.more:SetScript("OnClick", function() if r.id then LDS:ShowRequest(r.id) end end)
+        r:Hide(); R.rows[i] = r
+    end
+    R.empty = Text(R, "body", 12, "muted"); R.empty:SetPoint("TOPLEFT", 36, -52); R.empty:SetWidth(660)
+    R.prev = Button(R, "<", 32, 24, "ghost"); R.prev:SetPoint("TOPLEFT", 36, -318)
+    R.next = Button(R, ">", 32, 24, "ghost"); R.next:SetPoint("LEFT", R.prev, "RIGHT", 4, 0)
+    R.pageT = Text(R, "mono", 9, "muted"); R.pageT:SetPoint("LEFT", R.next, "RIGHT", 10, 0)
+    R.prev:SetScript("OnClick", function() p.page = math.max(1, p.page - 1); LDS:Refresh() end)
+    R.next:SetScript("OnClick", function() p.page = p.page + 1; LDS:Refresh() end)
+
+    -- Nouvelle demande ------------------------------------------------
+    local N = area(); p.vNew = N
+    N.kinds = {}
+    prev = nil
+    for _, k in ipairs({ { "c", "Craft" }, { "r", "Récolte" }, { "p", "Patron recherché" } }) do
+        local b = Button(N, k[2], k[1] == "p" and 140 or 96, 24, "chip")
+        if prev then b:SetPoint("LEFT", prev, "RIGHT", 4, 0) else b:SetPoint("TOPLEFT", 36, -4) end
+        b.key = k[1]
+        b:SetScript("OnClick", function() p.newKind = k[1]; p.newProfI = nil; p.UpdateNew() end)
+        N.kinds[#N.kinds + 1] = b; prev = b
+    end
+    N.obj = Input(N, 420, "Objet : son nom, ou Maj+clic sur l'objet"); N.obj:SetPoint("TOPLEFT", 36, -58); N.obj:SetMaxLetters(40)
+    N.qty = Input(N, 64, "Quantité"); N.qty:SetPoint("LEFT", N.obj, "RIGHT", 10, 0); N.qty:SetNumeric(true); N.qty:SetMaxLetters(3)
+    N.tip = Input(N, 90, "Pourboire (po)"); N.tip:SetPoint("LEFT", N.qty, "RIGHT", 10, 0); N.tip:SetNumeric(true); N.tip:SetMaxLetters(5)
+    N.who = Text(N, "body", 11, "muted"); N.who:SetPoint("TOPLEFT", 36, -92); N.who:SetWidth(700)
+    N.profK = Text(N, "mono", 9, "muted"); N.profK:SetPoint("TOPLEFT", 36, -116); N.profK:SetText("MÉTIER (CLIC POUR CHANGER)")
+    N.prof = Button(N, "", 190, 26, "chip"); N.prof:SetPoint("TOPLEFT", 36, -130)
+    N.destK = Text(N, "mono", 9, "muted"); N.destK:SetPoint("TOPLEFT", 236, -116); N.destK:SetText("POUR (CLIC POUR CHANGER)")
+    N.dest = Button(N, "", 230, 26, "chip"); N.dest:SetPoint("TOPLEFT", 236, -130)
+    N.matsK = Text(N, "mono", 9, "muted"); N.matsK:SetPoint("TOPLEFT", 476, -116); N.matsK:SetText("COMPOSANTS")
+    N.mats = Button(N, "", 230, 26, "chip"); N.mats:SetPoint("TOPLEFT", 476, -130)
+    N.note = Input(N, 708, "Petit mot (facultatif)"); N.note:SetPoint("TOPLEFT", 36, -184); N.note:SetMaxLetters(60)
+    N.send = Button(N, "Envoyer la demande", 180, 30, "accent"); N.send:SetPoint("TOPLEFT", 36, -228)
+    N.cancel = Button(N, "Annuler", 90, 30, "ghost"); N.cancel:SetPoint("LEFT", N.send, "RIGHT", 8, 0)
+    N.hint = Text(N, "body", 11, "muted"); N.hint:SetPoint("TOPLEFT", 36, -272); N.hint:SetWidth(700)
+    N.hint:SetText("L'artisan choisi reçoit une fenêtre ; sinon, tous les artisans du métier voient la demande. L'objet se donne ensuite par échange ou par courrier.")
+    local MATS = { "r", "p", "t" }
+
+    function p.ResetNew(tok, name, prof, to, kind)
+        p.newKind, p.newTok, p.newProf, p.newTo, p.newMats = kind or "c", tok, prof, to, "r"
+        N.obj:SetText(name or ""); N.qty:SetText("1"); N.tip:SetText(""); N.note:SetText("")
+        p.UpdateNew()
+    end
+
+    function p.UpdateNew()
+        for _, b in ipairs(N.kinds) do b.active = b.key == p.newKind; b:Paint() end
+        p.newTo, p.newMats = p.newTo or "", p.newMats or "r"
+        local text = N.obj:GetText()
+        if p.newTok and LDS:TokenName(p.newTok) ~= text then p.newTok = nil end
+        local crafters = {}
+        if p.newKind ~= "r" then
+            local res = LDS:FindCrafters(text, p.newTok)
+            local hit = res[1]
+            for _, x in ipairs(res) do if LDS.NormText(x.name) == LDS.NormText(text) then hit = x end end
+            if hit and (p.newTok or #res == 1 or LDS.NormText(hit.name) == LDS.NormText(text)) then
+                crafters = hit.crafters
+                if not p.newTok then p.newTok = hit.tok end
+                if not p.newProf and crafters[1] then p.newProf = crafters[1].prof end
+            end
+        end
+        -- Métier : liste selon le type (récolte : métiers de récolte seulement)
+        local profs = {}
+        for _, pr in ipairs(LDS.PROFESSIONS) do if p.newKind ~= "r" or LDS.GATHERING[pr] then profs[#profs + 1] = pr end end
+        if not p.newProf or (p.newKind == "r" and not LDS.GATHERING[p.newProf]) then p.newProf = profs[1] end
+        N.prof.text:SetText(p.newProf)
+        N.prof.list = profs
+        -- Destinataire : tous les artisans du métier, ou l'un de ceux qui savent le faire (ou du métier)
+        local dests = { "" }
+        local seen = {}
+        for _, c in ipairs(crafters) do
+            if not LDS:IsMe(c.name) and not seen[c.name] then dests[#dests + 1] = c.name; seen[c.name] = true end
+        end
+        if #crafters == 0 then
+            for _, c in ipairs(LDS:ArtisansOf(p.newProf)) do if not c.me and not seen[c.name] then dests[#dests + 1] = c.name; seen[c.name] = true end end
+        end
+        N.dest.list = dests
+        local ok = false
+        for _, d in ipairs(dests) do if d == (p.newTo or "") then ok = true end end
+        if not ok then p.newTo = "" end
+        N.dest.text:SetText(p.newTo ~= "" and p.newTo .. (LDS:IsOnline(p.newTo) and " (en ligne)" or "") or "Tous les artisans")
+        N.mats.text:SetText(p.newKind == "c" and (LDS.MATS[p.newMats] or "") or "—")
+        N.mats:SetEnabled(p.newKind == "c")
+        -- Qui sait faire
+        if p.newKind == "r" then
+            local list = LDS:ArtisansOf(p.newProf)
+            local names = {}
+            for i, c in ipairs(list) do if i <= 6 then names[#names + 1] = c.name .. " (" .. c.s .. ")" end end
+            N.who:SetText(#names > 0 and ("En " .. p.newProf .. " : " .. table.concat(names, ", ")) or ("Personne n'a encore partagé " .. p.newProf .. "."))
+        elseif #crafters > 0 then
+            local names = {}
+            for i, c in ipairs(crafters) do if i <= 6 then names[#names + 1] = (LDS:IsOnline(c.name) and "|cff7fd383●|r " or "") .. c.name .. " (" .. c.prof .. " " .. c.s .. ")" end end
+            N.who:SetText("Sait le faire : " .. table.concat(names, ", "))
+        elseif strtrim(text) ~= "" then
+            N.who:SetText("Personne n'a cette recette dans les listes partagées : la demande ira à tous les artisans du métier choisi.")
+        else
+            N.who:SetText("")
+        end
+        N.send:SetEnabled(strtrim(text) ~= "")
+    end
+    N.obj:SetScript("OnTextChanged", function(_, user) if user then p.UpdateNew() end end)
+    N.prof:SetScript("OnClick", function()
+        local l = N.prof.list or LDS.PROFESSIONS
+        local i = 1
+        for j, v in ipairs(l) do if v == p.newProf then i = j end end
+        p.newProf = l[i % #l + 1]; p.newTo = ""; p.UpdateNew()
+    end)
+    N.dest:SetScript("OnClick", function()
+        local l = N.dest.list or { "" }
+        local i = 1
+        for j, v in ipairs(l) do if v == (p.newTo or "") then i = j end end
+        p.newTo = l[i % #l + 1]; p.UpdateNew()
+    end)
+    N.mats:SetScript("OnClick", function()
+        local i = 1
+        for j, v in ipairs(MATS) do if v == p.newMats then i = j end end
+        p.newMats = MATS[i % #MATS + 1]; p.UpdateNew()
+    end)
+    N.send:SetScript("OnClick", function()
+        local r = LDS:CreateRequest({ kind = p.newKind, tok = p.newTok, name = N.obj:GetText(), qty = N.qty:GetText(), tip = N.tip:GetText(),
+                                      note = N.note:GetText(), prof = p.newProf, to = p.newTo, mats = p.newKind == "c" and p.newMats or "r" })
+        if r then LDS.atelierView = "requests"; p.filter = "own"; p.page = 1; LDS:Refresh() end
+    end)
+    N.cancel:SetScript("OnClick", function() LDS.atelierView = "requests"; LDS:Refresh() end)
+
+    -- Artisans --------------------------------------------------------
+    local Ar = area(); p.vArtisans = Ar
+    Ar.search = Input(Ar, 420, "Qui sait faire… ? (nom de l'objet, ou Maj+clic)"); Ar.search:SetPoint("TOPLEFT", 36, -20)
+    Ar.search:SetScript("OnTextChanged", function(_, user) if user then LDS.atelierSearch = Ar.search:GetText(); p.searchTok = nil; LDS:Refresh() end end)
+    Ar.info = Text(Ar, "body", 11, "muted"); Ar.info:SetPoint("LEFT", Ar.search, "RIGHT", 12, 0); Ar.info:SetWidth(270)
+    Ar.lines = {}
+    for i = 1, 12 do
+        local l = CreateFrame("Frame", nil, Ar); l:SetSize(W - 72, 22); l:SetPoint("TOPLEFT", 36, -56 - (i - 1) * 22)
+        l.k = Text(l, "mono", 9, "accent"); l.k:SetPoint("LEFT", 0, 0); l.k:SetWidth(120); l.k:SetWordWrap(false)
+        l.v = Text(l, "body", 11, "ink"); l.v:SetPoint("LEFT", 124, 0); l.v:SetWidth(470); l.v:SetWordWrap(false)
+        l.b = Button(l, "Demander", 90, 20, "ghost"); l.b:SetPoint("RIGHT", 0, 0); l.b:Hide()
+        l:Hide(); Ar.lines[i] = l
+    end
+    Ar.cd = Text(Ar, "body", 11, "muted"); Ar.cd:SetPoint("TOPLEFT", 36, -326); Ar.cd:SetWidth(700); Ar.cd:SetWordWrap(false)
+
+    -- Mes métiers -----------------------------------------------------
+    local M = area(); p.vMine = M
+    M.lines = {}
+    for i = 1, 6 do
+        local t = Text(M, "body", 12, "ink"); t:SetPoint("TOPLEFT", 36, -8 - (i - 1) * 22); t:SetWidth(700); t:SetWordWrap(false)
+        M.lines[i] = t
+    end
+    M.hint = Text(M, "body", 11, "muted"); M.hint:SetPoint("TOPLEFT", 36, -146); M.hint:SetWidth(700)
+    M.hint:SetText("Ouvre ta fenêtre de métier pour partager la liste de tes recettes : le jeu ne la montre qu'à ce moment-là. Tes métiers et tes niveaux, eux, sont lus tout seuls.")
+    local mk = Text(M, "mono", 9, "muted"); mk:SetPoint("TOPLEFT", 36, -190); mk:SetText("DÉCLARER UN MÉTIER À LA MAIN (SI LE JEU NE LE MONTRE PAS)")
+    M.prof = Button(M, LDS.PROFESSIONS[1], 170, 26, "chip"); M.prof:SetPoint("TOPLEFT", 36, -204); M.prof.i = 1
+    M.prof:SetScript("OnClick", function() M.prof.i = M.prof.i % #LDS.PROFESSIONS + 1; M.prof.text:SetText(LDS.PROFESSIONS[M.prof.i]) end)
+    M.lvl = Input(M, 70); M.lvl:SetPoint("LEFT", M.prof, "RIGHT", 8, 0); M.lvl:SetNumeric(true); M.lvl:SetMaxLetters(3)
+    local lk = Text(M, "mono", 9, "muted"); lk:SetPoint("BOTTOMLEFT", M.lvl, "TOPLEFT", 0, 4); lk:SetText("NIVEAU")
+    M.save = Button(M, "Enregistrer", 110, 26, "accent"); M.save:SetPoint("LEFT", M.lvl, "RIGHT", 8, 0)
+    M.save:SetScript("OnClick", function() LDS:SetManualProfession(LDS.PROFESSIONS[M.prof.i], M.lvl:GetText()); M.lvl:SetText("") end)
+    M.del = Button(M, "Retirer", 90, 26, "ghost"); M.del:SetPoint("LEFT", M.save, "RIGHT", 8, 0)
+    M.del:SetScript("OnClick", function() LDS:RemoveProfession(LDS.PROFESSIONS[M.prof.i]) end)
+    M.cd = Text(M, "body", 11, "muted"); M.cd:SetPoint("TOPLEFT", 36, -250); M.cd:SetWidth(700)
+    M.stats = Text(M, "body", 11, "muted"); M.stats:SetPoint("TOPLEFT", 36, -290); M.stats:SetWidth(700)
+
+    -- Maj+clic sur un objet : il arrive dans le champ de l'Atelier qui a le focus.
+    local function onLink(link)
+        if not (p:IsVisible() and type(link) == "string") then return end
+        local tok = LDS:TokenFromLink(link)
+        if not tok then return end
+        local name = link:match("%[(.-)%]") or LDS:TokenName(tok)
+        if name then LDS.AtelierDB().names[tok] = LDS.AtelierDB().names[tok] or name end
+        if N.obj:HasFocus() then
+            N.obj:SetText(name or ""); p.newTok = tok; p.newProf = nil; p.UpdateNew()
+        elseif Ar.search:HasFocus() then
+            Ar.search:SetText(name or ""); LDS.atelierSearch = name; p.searchTok = tok; LDS:Refresh()
+        end
+    end
+    if hooksecurefunc then
+        if ChatEdit_InsertLink then pcall(hooksecurefunc, "ChatEdit_InsertLink", onLink) end
+        if ChatFrameUtil and ChatFrameUtil.InsertLink then pcall(hooksecurefunc, ChatFrameUtil, "InsertLink", onLink) end
+    end
+    p.ResetNew()
+end
+
+function LDS:RefreshAtelier(p)
+    local view = LDS.atelierView or "requests"
+    for _, b in ipairs(p.viewBtns) do if b.view ~= "new" then b.active = b.view == view; b:Paint() end end
+    p.vRequests:SetShown(view == "requests"); p.vNew:SetShown(view == "new")
+    p.vArtisans:SetShown(view == "artisans"); p.vMine:SetShown(view == "mine")
+    local best, n = LDS:ArtisanOfWeek()
+    p.week:SetText(best and Upper("Artisan de la semaine : " .. best .. " · " .. n .. " livraison" .. (n > 1 and "s" or "")) or Upper("Aucune livraison cette semaine pour l'instant"))
+    -- Compteur « pour moi » sur le bouton Demandes
+    local forMe = #LDS:Requests("mine")
+    p.viewBtns[1].text:SetText(forMe > 0 and ("Demandes (" .. forMe .. ")") or "Demandes")
+
+    if view == "requests" then
+        local R = p.vRequests
+        for _, b in ipairs(R.filters) do b.active = b.key == p.filter; b:Paint() end
+        local list = LDS:Requests(p.filter)
+        local pages = math.max(1, math.ceil(#list / AT_ROWS))
+        p.page = math.min(p.page or 1, pages)
+        for i, row in ipairs(R.rows) do
+            local r = list[(p.page - 1) * AT_ROWS + i]
+            row:SetShown(r ~= nil); row.id = r and r.id
+            if r then
+                row.tag:SetText(Upper((LDS.REQ_KINDS[r.kind] or "Demande") .. ((r.prof and r.prof ~= "") and (" · " .. r.prof) or "")))
+                row.title:SetText(reqTitle(r))
+                local bits = { (r.done and ("pour " .. (r.from or "?")) or ("de " .. (r.from or "?"))) .. " · " .. LDS.Ago(r.t) }
+                if not r.done then
+                    if r.kind == "c" then bits[#bits + 1] = LDS.MATS[r.mats] or "" end
+                    if (r.tip or 0) > 0 then bits[#bits + 1] = "pourboire " .. r.tip .. " po" end
+                    local needs = LDS:RequestNeeds(r)
+                    local miss = 0
+                    for _, x in ipairs(needs) do if x.missing > 0 then miss = miss + 1 end end
+                    if miss > 0 then bits[#bits + 1] = "|cffff8040" .. miss .. " composant" .. (miss > 1 and "s" or "") .. " à trouver|r" end
+                    if r.note and r.note ~= "" then bits[#bits + 1] = "« " .. r.note .. " »" end
+                end
+                row.meta:SetText(table.concat(bits, " · "))
+                row.state:SetText(reqStateText(r))
+                local acts = reqActions(r)
+                local first = acts[1]
+                if first and not first[1]:find("^Écrire") then
+                    row.act:Show(); row.act.text:SetText(first[1]); row.act:SetScript("OnClick", function() first[2]() end)
+                else row.act:Hide() end
+            end
+        end
+        local empty = {
+            open = "Aucune demande en cours. Besoin d'un objet ? « + Nouvelle demande » : les artisans de la guilde la verront.",
+            mine = "Rien pour toi pour l'instant. Les demandes adressées à toi ou à ton métier s'affichent ici.",
+            own = "Tu n'as pas de demande en cours.",
+            done = "Aucune livraison pour l'instant.",
+        }
+        R.empty:SetText(#list == 0 and (empty[p.filter] or "") or ""); R.empty:SetShown(#list == 0)
+        R.prev:SetShown(pages > 1); R.next:SetShown(pages > 1); R.pageT:SetShown(pages > 1)
+        R.pageT:SetText(p.page .. " / " .. pages)
+    elseif view == "new" then
+        p.UpdateNew()
+    elseif view == "artisans" then
+        local Ar = p.vArtisans
+        local q = LDS.atelierSearch or ""
+        if not Ar.search:HasFocus() and Ar.search:GetText() ~= q then Ar.search:SetText(q) end
+        local asked = LDS:FetchMissingRecipes()
+        for _, l in ipairs(Ar.lines) do l:Hide(); l.b:Hide() end
+        if strtrim(q) ~= "" then
+            local res, unknown = LDS:FindCrafters(q, p.searchTok)
+            LDS.atelierNeedsNames = unknown > 0
+            Ar.info:SetText(#res == 0 and (unknown > 0 and "Chargement des noms d'objets…" or "Aucune recette trouvée.")
+                or (#res .. " résultat" .. (#res > 1 and "s" or "") .. (#res > 12 and " (les 12 premiers)" or "")))
+            for i, l in ipairs(Ar.lines) do
+                local x = res[i]
+                if x then
+                    local c = LDS:TokenColor(x.tok)
+                    l.k:SetText(""); l.v:ClearAllPoints(); l.v:SetPoint("LEFT", 0, 0); l.v:SetWidth(580)
+                    local names = {}
+                    for j, cr in ipairs(x.crafters) do if j <= 4 then names[#names + 1] = (LDS:IsOnline(cr.name) and "|cff7fd383●|r " or "") .. cr.name end end
+                    l.v:SetText((c and (c .. x.name .. "|r") or x.name) .. "  |cff999999—|r  " .. table.concat(names, ", ") .. (#x.crafters > 4 and (" +" .. (#x.crafters - 4)) or ""))
+                    l.b:Show()
+                    l.b:SetScript("OnClick", function()
+                        local to = ""
+                        for _, cr in ipairs(x.crafters) do if not LDS:IsMe(cr.name) and to == "" then to = cr.name end end
+                        LDS.atelierView = "new"; p.ResetNew(x.tok, x.name, x.crafters[1] and x.crafters[1].prof, to, "c"); LDS:Refresh()
+                    end)
+                    l:Show()
+                end
+            end
+        else
+            LDS.atelierNeedsNames = false
+            local total = 0
+            for i, prof in ipairs(LDS.PROFESSIONS) do
+                local l = Ar.lines[i]
+                local list = LDS:ArtisansOf(prof)
+                total = total + #list
+                l.k:SetText(Upper(prof)); l.v:ClearAllPoints(); l.v:SetPoint("LEFT", 124, 0); l.v:SetWidth(580)
+                local names = {}
+                for j, c in ipairs(list) do if j <= 6 then names[#names + 1] = (c.online and "|cff7fd383●|r " or "") .. c.name .. " |cff999999" .. c.s .. "|r" end end
+                l.v:SetText(#names > 0 and (table.concat(names, "  ·  ") .. (#list > 6 and ("  +" .. (#list - 6)) or "")) or "|cff999999personne pour l'instant|r")
+                l:Show()
+            end
+            Ar.info:SetText(asked > 0 and "Récupération des listes de recettes…" or "● = connecté · le nombre = niveau du métier")
+        end
+        local cds, bits = LDS:GuildCooldowns(), {}
+        for i, c in ipairs(cds) do if i <= 5 then bits[#bits + 1] = c.name .. " (" .. c.who .. ") " .. LDS:Until(c.ready) end end
+        Ar.cd:SetText(#bits > 0 and ("Recharges : " .. table.concat(bits, " · ")) or "")
+    elseif view == "mine" then
+        local M = p.vMine
+        local a = LDS.AtelierDB()
+        local names = {}
+        for name in pairs(a.me) do names[#names + 1] = name end
+        table.sort(names)
+        for i, t in ipairs(M.lines) do
+            local name = names[i]
+            if name then
+                local e, r = a.me[name], a.myRecipes[name]
+                t:SetText("|c" .. LDS:AccentHex() .. name .. "|r  ·  niveau " .. (e.s or 0) .. ((e.m or 0) > 0 and ("/" .. e.m) or "")
+                    .. "  ·  " .. (r and (#r.list .. " recettes partagées") or "recettes pas encore partagées")
+                    .. (e.manual and "  ·  déclaré à la main" or ("  ·  lu " .. LDS.Ago(e.t))))
+            else
+                t:SetText(i == 1 and "Aucun métier pour l'instant." or "")
+            end
+        end
+        local bits = {}
+        for _, c in pairs(a.myCd) do bits[#bits + 1] = c.name .. " : " .. LDS:Until(c.ready) end
+        M.cd:SetText(#bits > 0 and ("Tes recharges : " .. table.concat(bits, " · ")) or "")
+        local count = LDS:CraftCounts()[LDS:MyDisplay()] or 0
+        M.stats:SetText("Tes livraisons : " .. count .. (count < 10 and (" (badge Artisan à 10)") or (count < 50 and " (badge Maître artisan à 50)" or " · Maître artisan !")))
+    end
 end
 
 local function BuildMembers(p)
@@ -1666,6 +2155,9 @@ RefreshNow = function()
                 or (i == 1 and "Aucune alerte pour l'instant." or ""))
         end
 
+    elseif current == "atelier" then
+        LDS:RefreshAtelier(pages.atelier)
+
     elseif current == "dispo" then
         local p = pages.dispo
         local mine = LDS:MyDispo()
@@ -1927,7 +2419,7 @@ function LDS:BuildUI()
     Border(frameBorder, "ink")
     local runner = AnimatedBorder(main)
 
-    local builders = { home = BuildHome, rank = BuildRank, events = BuildEvents, dispo = BuildDispo, alerts = BuildAlerts, members = BuildMembers, look = BuildLook }
+    local builders = { home = BuildHome, rank = BuildRank, events = BuildEvents, dispo = BuildDispo, atelier = BuildAtelier, alerts = BuildAlerts, members = BuildMembers, look = BuildLook }
     for _, t in ipairs(TABS) do builders[t[1]](NewPage(t[1], t.dark)) end
     BuildGate(NewPage("gate"))
 
