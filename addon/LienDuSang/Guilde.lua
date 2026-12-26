@@ -127,7 +127,7 @@ end
 
 function LDS:PostDispo(kind, note, minutes)
     kind = kind or "Autre"
-    note = strtrim(note or ""):sub(1, 40)
+    note = LDS.Utf8Sub(strtrim(note or ""), 40)
     local s = LDS.CurrentStats and LDS:CurrentStats() or {}
     local _, class = UnitClass and UnitClass("player")
     myDispo = { id = LDS:MyDisplay() .. "-" .. now(), who = LDS:MyDisplay(), kind = kind, note = note,
@@ -149,12 +149,12 @@ function LDS:CancelDispo()
 end
 
 H.DISPO = function(sender, id, kind, note, level, class, ends, who)
-    if not id or LDS:IsMe(sender) then return end
-    ends = tonumber(ends) or 0
+    if not id or id == "" or LDS:IsMe(sender) then return end
+    ends = LDS.Num(ends) or 0
     if ends <= now() or ends > now() + 3 * 3600 then return end
     local isNew = not LDS.dispos[id]
-    LDS.dispos[id] = { id = id, who = (who and who ~= "" and who) or LDS.Short(sender), full = sender, kind = kind or "Autre", note = note or "",
-                       level = tonumber(level) or 0, class = class or "", t = LDS.dispos[id] and LDS.dispos[id].t or now(), ends = ends }
+    LDS.dispos[id] = { id = id, who = (who and who ~= "" and who) or LDS.Short(sender), full = sender, kind = (kind and kind ~= "") and kind or "Autre", note = note or "",
+                       level = LDS.Num(level, 0, 200) or 0, class = class or "", t = LDS.dispos[id] and LDS.dispos[id].t or now(), ends = ends }
     if isNew and LDS_DB.settings.alerts.events ~= false then
         local d = LDS.dispos[id]
         LDS:Print(gold(d.who .. " cherche du monde : " .. d.kind .. (d.note ~= "" and (" — " .. d.note) or "")) .. " (/lds dispo pour répondre)")
@@ -174,8 +174,9 @@ end
 
 function LDS:WhisperTo(name)
     local target = (LDS.CharName and LDS:CharName(name)) or name
-    if ChatFrame_OpenChat then pcall(ChatFrame_OpenChat, "/w " .. target .. " ")
-    else LDS:Print("Écris-lui : /w " .. target) end
+    -- ChatFrame_OpenChat est devenu ChatFrameUtil.OpenChat dans les clients récents.
+    local open = ChatFrame_OpenChat or (ChatFrameUtil and ChatFrameUtil.OpenChat)
+    if not (open and pcall(open, "/w " .. target .. " ")) then LDS:Print("Écris-lui : /w " .. target) end
 end
 
 function LDS:InviteName(name)

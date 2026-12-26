@@ -98,6 +98,13 @@ def new_exploits(old, new, ref):
     return {"title": "EXPLOITS DE LA GUILDE", "description": "\n".join(lines), "color": RED, "url": SITE}
 
 
+def inscrits(n, places=None):
+    """« 1 inscrit », « 4 inscrits », « 3 inscrits sur 5 places »."""
+    n = int(n or 0)
+    txt = f"{n} inscrit" + ("s" if n > 1 else "")
+    return txt + (f" sur {places} places" if places else "")
+
+
 def new_sorties(old, new, ref):
     known = {s.get("id") for s in old.get("sorties") or [] if s.get("id")} | {(s.get("date"), s.get("titre")) for s in old.get("sorties") or []}
     out = []
@@ -105,9 +112,8 @@ def new_sorties(old, new, ref):
         t = ts(s.get("date"))
         if t is None or t < ref or (s.get("id") and s["id"] in known) or (s.get("date"), s.get("titre")) in known:
             continue
-        places = f"/{s['places']} places" if s.get("places") else ""
         desc = (f"📅 **<t:{t}:F>** (<t:{t}:R>)\n📍 {s.get('lieu') or 'lieu à préciser'} · {s.get('type') or 'PvP'}\n"
-                f"Proposée par {s.get('organisateur') or '?'} · {s.get('inscrits') or 0}{places} inscrit(s) pour l'instant.\n"
+                f"Proposée par {s.get('organisateur') or '?'} · {inscrits(s.get('inscrits'), s.get('places'))} pour l'instant.\n"
                 f"Pour t'inscrire : /lds en jeu, onglet Sorties. [Ajouter à ton agenda]({SITE}#sorties)")
         out.append({"title": f"NOUVELLE SORTIE : {s.get('titre') or '?'}", "description": desc, "color": RED, "url": SITE + "#sorties"})
     return out
@@ -254,7 +260,7 @@ def board(new):
     if nxt and ts(nxt.get("date")):
         t = ts(nxt["date"])
         fields.append({"name": "Prochaine sortie", "inline": False,
-                       "value": f"**{nxt.get('titre', '?')}** · <t:{t}:F> (<t:{t}:R>) · {nxt.get('inscrits') or 0} inscrit(s)"})
+                       "value": f"**{nxt.get('titre', '?')}** · <t:{t}:F> (<t:{t}:R>) · {inscrits(nxt.get('inscrits'), nxt.get('places'))}"})
     at = new.get("atelier") or {}
     if at.get("demandes"):
         fields.append({"name": "Atelier", "inline": False,

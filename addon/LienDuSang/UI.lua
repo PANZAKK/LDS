@@ -250,7 +250,8 @@ local function SetFont(fs, kind, size)
 end
 
 -- string.upper ne gère pas les accents UTF-8 : « réglages » → « RÉGLAGES ».
-local UP = { ["à"]="À",["â"]="Â",["ä"]="Ä",["ç"]="Ç",["é"]="É",["è"]="È",["ê"]="Ê",["ë"]="Ë",["î"]="Î",["ï"]="Ï",["ô"]="Ô",["ö"]="Ö",["ù"]="Ù",["û"]="Û",["ü"]="Ü",["œ"]="Œ" }
+local UP = { ["à"]="À",["â"]="Â",["ä"]="Ä",["ç"]="Ç",["é"]="É",["è"]="È",["ê"]="Ê",["ë"]="Ë",["î"]="Î",["ï"]="Ï",["ô"]="Ô",["ö"]="Ö",["ù"]="Ù",["û"]="Û",["ü"]="Ü",["œ"]="Œ",
+             ["æ"]="Æ",["ø"]="Ø",["å"]="Å",["ñ"]="Ñ",["á"]="Á",["í"]="Í",["ó"]="Ó",["ú"]="Ú",["ã"]="Ã",["õ"]="Õ",["ý"]="Ý",["ì"]="Ì",["ò"]="Ò" }
 local function Upper(s)
     s = tostring(s or ""):upper()
     for k, v in pairs(UP) do s = s:gsub(k, v) end
@@ -1200,6 +1201,7 @@ local function BuildRank(p)
     p.desc = Text(p, "body", 11, "muted", true); p.desc:SetPoint("TOPLEFT", 36, -136); p.desc:SetWidth(560)
 
     local help = Button(p, "Barème", 70, 24, "ghost", true); help:SetPoint("TOPRIGHT", -36, -99)
+    p.help = help
     help:SetScript("OnEnter", function(self)
         self.hover = true; self:Paint()
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
@@ -1445,7 +1447,7 @@ local function BuildAlerts(p)
 end
 
 -- MEMBRES --------------------------------------------------------------
-local MEMBER_ROWS = 13
+local MEMBER_ROWS = 12
 local function MemberSettings() return LDS_DB.settings.members end
 
 -- « il y a 3 j » à partir d'un nombre d'heures.
@@ -1832,6 +1834,7 @@ local function BuildAtelier(p)
         l.k = Text(l, "mono", 9, "accent"); l.k:SetPoint("LEFT", 0, 0); l.k:SetWidth(120); l.k:SetWordWrap(false)
         l.v = Text(l, "body", 11, "ink"); l.v:SetPoint("LEFT", 124, 0); l.v:SetWidth(470); l.v:SetWordWrap(false)
         l.b = Button(l, "Demander", 90, 20, "ghost"); l.b:SetPoint("RIGHT", 0, 0); l.b:Hide()
+        l.b:SetTip("Demander", "Prépare une demande pour cet objet, adressée à ceux qui savent le faire.")
         l:Hide(); Ar.lines[i] = l
     end
     Ar.cd = Text(Ar, "body", 11, "muted"); Ar.cd:SetPoint("TOPLEFT", 36, -326); Ar.cd:SetWidth(700); Ar.cd:SetWordWrap(false)
@@ -1854,7 +1857,9 @@ local function BuildAtelier(p)
     local lk = Text(M, "mono", 10, "muted"); lk:SetPoint("BOTTOMLEFT", M.lvl, "TOPLEFT", 0, 4); lk:SetText("NIVEAU")
     M.save = Button(M, "Enregistrer", 110, 26, "accent"); M.save:SetPoint("LEFT", M.lvl, "RIGHT", 8, 0)
     M.save:SetScript("OnClick", function() LDS:SetManualProfession(LDS.PROFESSIONS[M.prof.i], M.lvl:GetText()); M.lvl:SetText("") end)
+    M.save:SetTip("Enregistrer", "Ajoute ce métier à ta liste (ou change son niveau). La guilde le voit tout de suite.")
     M.del = Button(M, "Retirer", 90, 26, "ghost"); M.del:SetPoint("LEFT", M.save, "RIGHT", 8, 0)
+    M.del:SetTip("Retirer", "Retire de ta liste le métier choisi à gauche.")
     M.del:SetScript("OnClick", function() LDS:RemoveProfession(LDS.PROFESSIONS[M.prof.i]) end)
     M.cd = Text(M, "body", 11, "muted"); M.cd:SetPoint("TOPLEFT", 36, -246); M.cd:SetWidth(700)
     M.stats = Text(M, "body", 11, "muted"); M.stats:SetPoint("TOPLEFT", 36, -268); M.stats:SetWidth(700)
@@ -2000,7 +2005,7 @@ function LDS:RefreshAtelier(p)
                     .. "  ·  " .. (r and (#r.list .. " recettes partagées") or "recettes pas encore partagées")
                     .. (e.manual and "  ·  déclaré à la main" or ("  ·  lu " .. LDS.Ago(e.t))))
             else
-                t:SetText(i == 1 and "Aucun métier pour l'instant." or "")
+                t:SetText(i == 1 and "Aucun métier pour l'instant : ouvre ta fenêtre de métier, ou déclare-le ci-dessous." or "")
             end
         end
         local bits = {}
@@ -2097,12 +2102,22 @@ local function BuildLook(p)
     end
 
     local reset = Button(right, "Réglages par défaut", 180, 32, "ghost"); reset:SetPoint("TOPLEFT", 0, -300)
-    reset:SetScript("OnClick", function()
+    local function doReset()
         LDS_DB.settings.look = CopyTable(LDS.DEFAULTS.settings.look)
         local l = L()
         p.scale.slider:SetValue(l.scale); p.alpha.slider:SetValue(l.transAlpha)
         LDS:Repaint()
+    end
+    reset:SetScript("OnClick", function()
+        if not (StaticPopupDialogs and StaticPopup_Show) then return doReset() end
+        StaticPopupDialogs["LDS_RESET_LOOK"] = StaticPopupDialogs["LDS_RESET_LOOK"] or {
+            text = "Remettre l'apparence de la fenêtre comme au début ?\n(thème, couleur, police, taille, transparence, animations)",
+            button1 = "Remettre", button2 = "Annuler", OnAccept = function() doReset() end,
+            timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+        }
+        StaticPopup_Show("LDS_RESET_LOOK")
     end)
+    reset:SetTip("Réglages par défaut", "Remet l'apparence comme au début (une confirmation est demandée). Les alertes ne changent pas.")
     local where = Text(right, "body", 10, "muted"); where:SetPoint("TOPLEFT", 0, -342); where:SetWidth(320)
     where:SetText("Réglages enregistrés pour tout ton compte. Les alertes se règlent dans Sorties › Alertes. Raccourci : /lds options.")
 end
@@ -2113,7 +2128,8 @@ end
 local DAYS = { "dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam." }
 -- « aujourd'hui à 21h », « demain à 21h », « sam. 27 à 21h »
 local function WhenText(t)
-    t = tonumber(t) or 0
+    t = LDS.Num(t, 0, 4e9)
+    if not t then return "date inconnue" end
     local h = date("%Hh%M", t):gsub("h00$", "h")
     local today = date("%Y%m%d")
     if date("%Y%m%d", t) == today then return "aujourd'hui à " .. h end
@@ -2140,7 +2156,7 @@ function LDS:RefreshHomeNext(p)
         set(1, "Prochaine sortie · " .. WhenText(nextE.time), (nextE.title or "?") .. "  |cff999999" .. n .. (places and ("/" .. places) or "") .. " inscrit" .. (n > 1 and "s" or "") .. "|r",
             "events", nextE.title, ((nextE.place or "") ~= "" and (nextE.place .. " · ") or "") .. "Clique pour voir les sorties et t'inscrire.")
     else
-        set(1, "Sorties", "Aucune sortie prévue : propose la première", "events", "Sorties prévues", "Clique pour proposer une sortie.")
+        set(1, "Sorties", "Rien de prévu : propose une sortie", "events", "Sorties prévues", "Clique pour proposer une sortie.")
     end
     -- 2. Métiers
     local forMe = LDS.Requests and #LDS:Requests("mine") or 0
@@ -2159,7 +2175,7 @@ function LDS:RefreshHomeNext(p)
     local dl = LDS.Dispos and LDS:Dispos() or {}
     local dn = 0
     for _, x in ipairs(dl) do if not LDS:IsMe(x.who) then dn = dn + 1 end end
-    set(2, "Qui est dispo ?", dn > 0 and (dn .. " membre" .. (dn > 1 and "s cherchent" or " cherche") .. " du monde") or "Personne pour l'instant : lance une annonce",
+    set(2, "Qui est dispo ?", dn > 0 and (dn .. " membre" .. (dn > 1 and "s cherchent" or " cherche") .. " du monde") or "Personne : lance une annonce",
         "dispo", "Qui est dispo ?", "Clique pour voir les annonces, ou dire que tu cherches du monde.")
     -- 4. En ligne
     local names, on = {}, 0
@@ -2243,6 +2259,7 @@ RefreshNow = function()
         local p = pages.rank
         p.segW.active, p.segT.active, p.segH.active = false, false, true; p.segW:Paint(); p.segT:Paint(); p.segH:Paint()
         for _, cb in pairs(p.cats) do cb:Hide() end
+        p.help:Hide()   -- le barème chevauchait l'en-tête « Morts » du tableau d'honneur
         for _, c in ipairs(p.pods) do c:Hide() end
         for _, row in ipairs(p.rows) do row:Hide() end
         p.kicker:SetText("LES VAINQUEURS DE CHAQUE SEMAINE")
@@ -2295,6 +2312,7 @@ RefreshNow = function()
     elseif current == "rank" then
         local p = pages.rank
         p.hon:Hide()
+        p.help:Show()
         for _, cb in pairs(p.cats) do cb:Show() end
         p.segW.active, p.segT.active, p.segH.active = p.period == "W", p.period == "T", false
         p.segW:Paint(); p.segT:Paint(); p.segH:Paint()
@@ -2496,7 +2514,7 @@ RefreshNow = function()
                     row:SetAlpha(m.online and 1 or .6)
                     local tb = { (m.rank or "") .. " · niv. " .. (m.level or "?") .. " · " .. (m.class or "") }
                     tb[#tb + 1] = m.online and ("En ligne · " .. (m.zone or "")) or Away(m.away)
-                    local jd = LDS.JoinedDays and LDS:JoinedDays(m.full or m.name)
+                    local jd = LDS.JoinedDays and (LDS:JoinedDays(m.name) or LDS:JoinedDays(m.full or ""))
                     if jd then tb[#tb + 1] = jd == 0 and "Arrivé(e) aujourd'hui" or ("Dans la guilde depuis " .. jd .. " j") end
                     tb[#tb + 1] = m.hasAddon and ("Addon " .. (m.version or "installé")) or "|cff999999Pas d'addon détecté|r"
                     row.tipT, row.tipB = m.name, tb
@@ -2844,7 +2862,7 @@ function LDS:BuildSettingsPanel()
     d:SetText("Les réglages de l'addon (alertes et apparence) sont dans sa propre fenêtre.")
     local b1 = CreateFrame("Button", nil, f, "UIPanelButtonTemplate"); b1:SetSize(200, 26); b1:SetPoint("TOPLEFT", 16, -76); b1:SetText("Réglages des alertes")
     b1:SetScript("OnClick", function() if SettingsPanel then HideUIPanel(SettingsPanel) end; LDS:OpenTab("alerts") end)
-    local b2 = CreateFrame("Button", nil, f, "UIPanelButtonTemplate"); b2:SetSize(200, 26); b2:SetPoint("LEFT", b1, "RIGHT", 10, 0); b2:SetText("Apparence")
+    local b2 = CreateFrame("Button", nil, f, "UIPanelButtonTemplate"); b2:SetSize(200, 26); b2:SetPoint("LEFT", b1, "RIGHT", 10, 0); b2:SetText("Apparence de la fenêtre")
     b2:SetScript("OnClick", function() if SettingsPanel then HideUIPanel(SettingsPanel) end; LDS:OpenTab("look") end)
     local cat = Settings.RegisterCanvasLayoutCategory(f, "Lien du Sang")
     Settings.RegisterAddOnCategory(cat)

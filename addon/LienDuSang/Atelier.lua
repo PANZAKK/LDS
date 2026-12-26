@@ -60,7 +60,8 @@ function LDS:TokenName(tok)
         local id = tonumber(tok)
         if id then
             if C_Item and C_Item.GetItemNameByID then local ok, v = pcall(C_Item.GetItemNameByID, id); if ok then n = v end end
-            if not n and GetItemInfo then local ok, v = pcall(GetItemInfo, id); if ok then n = v end end
+            local getInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+            if not n and getInfo then local ok, v = pcall(getInfo, id); if ok then n = v end end
             if not n and C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, id) end
         end
     end
@@ -71,8 +72,16 @@ end
 -- Couleur de qualité d'un objet (|cffxxxxxx), si le jeu la connaît.
 function LDS:TokenColor(tok)
     local id = tonumber(tok or "")
-    if not id or not GetItemInfo then return nil end
-    local ok, _, _, q = pcall(GetItemInfo, id)
+    if not id then return nil end
+    -- Clients récents : C_Item (GetItemInfo global peut ne plus exister).
+    local ok, q
+    if C_Item and C_Item.GetItemQualityByID then ok, q = pcall(C_Item.GetItemQualityByID, id) end
+    if not (ok and q) then
+        local getInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+        if not getInfo then return nil end
+        local ok2, _, _, q2 = pcall(getInfo, id)
+        ok, q = ok2, q2
+    end
     if ok and q and not secret(q) and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q] and ITEM_QUALITY_COLORS[q].hex then
         return ITEM_QUALITY_COLORS[q].hex
     end
@@ -324,8 +333,10 @@ end
 
 function LDS:ShareCooldowns()
     local a, parts = A(), {}
+    -- Ma propre fiche de l'annuaire reste à jour (le site lit l'annuaire de la sauvegarde).
+    a.dir[LDS:Key(me())] = LDS:MyDirectoryEntry()
     for _, c in pairs(a.myCd) do
-        if c.ready > now() - 7 * 86400 then parts[#parts + 1] = (c.name or "?"):gsub("[|;~]", " "):sub(1, 30) .. "|" .. c.ready end
+        if (tonumber(c.ready) or 0) > now() - 7 * 86400 then parts[#parts + 1] = LDS.Utf8Sub((c.name or "?"):gsub("[|;=~]", " "), 30) .. "=" .. math.floor(c.ready) end
     end
     if #parts > 0 then LDS:Send("PCD", me(), table.concat(parts, ";")) end
 end
@@ -334,7 +345,7 @@ local function decodeProfs(s)
     local profs = {}
     for part in tostring(s or ""):gmatch("[^;]+") do
         local name, sk, mx, n, h = part:match("^(.-):(%d+):(%d+):(%d+):(%w+)$")
-        if name and name ~= "" then profs[name] = { s = tonumber(sk), m = tonumber(mx), n = tonumber(n), h = h } end
+        if name and name ~= "" then profs[name] = { s = math.min(tonumber(sk) or 0, 999), m = math.min(tonumber(mx) or 0, 999), n = math.min(tonumber(n) or 0, 5000), h = h } end
     end
     return profs
 end
@@ -346,7 +357,7 @@ H.PROF = function(sender, owner, class, t, enc)
     if isMe(owner) then return end
     local a, k = A(), LDS:Key(owner)
     heardDir[k] = GetTime()
-    t = tonumber(t) or now()
+    t = LDS.Num(t, 0, now() + 300) or now()
     local old = a.dir[k]
     if old and (old.t or 0) > t then return end
     a.dir[k] = { name = owner, class = (class ~= "" and class) or (old and old.class) or nil, t = t, profs = decodeProfs(enc), cd = old and old.cd or {} }
@@ -359,8 +370,9 @@ H.PCD = function(sender, owner, enc)
     a.dir[k] = a.dir[k] or { name = owner, t = 0, profs = {} }
     local cd = {}
     for part in tostring(enc or ""):gmatch("[^;]+") do
-        local n, r = part:match("^(.-)|(%d+)$")
-        if n then cd[#cd + 1] = { n = n, r = tonumber(r) } end
+        local n, r = part:match("^(.-)=(%d+)$")
+        r = LDS.Num(r, now() - 30 * 86400, now() + 60 * 86400)
+        if n and n ~= "" and r then cd[#cd + 1] = { n = n, r = r } end
     end
     a.dir[k].cd = cd
 end
@@ -389,10 +401,11 @@ function LDS:SendRecipes(owner, prof)
 end
 
 H.REC = function(sender, owner, prof, h, part, total, toks)
-    if not owner or not prof or isMe(owner) then return end
+    if not owner or owner == "" or not prof or prof == "" or not h or h == "" or isMe(owner) then return end
     local a, k = A(), LDS:Key(owner)
-    part, total = tonumber(part), tonumber(total)
-    if not part or not total or total < 1 or total > 40 then return end
+    total = LDS.Num(total, 1, 40)
+    part = total and LDS.Num(part, 1, total)
+    if not part or part ~= math.floor(part) or total ~= math.floor(total) then return end
     heardRec[k .. "|" .. prof .. "|" .. h] = GetTime()
     a.recipes[k] = a.recipes[k] or {}
     local r = a.recipes[k][prof]
@@ -523,7 +536,7 @@ end
 ------------------------------------------------------------------------
 -- 3 à 6. Demandes : craft, récolte, patron recherché ; composants et contributions.
 ------------------------------------------------------------------------
-local function clip(s, n) s = tostring(s or ""):gsub("[~|]", " "); return strtrim(s):sub(1, n) end
+local function clip(s, n) s = tostring(s or ""):gsub("[~|]", " "); return LDS.Utf8Sub(strtrim(s), n) end
 
 local function reqVisible(r)
     if r.state == "done" or r.state == "cancel" then return false end
@@ -577,14 +590,15 @@ local function notifyNew(r)
 end
 
 H.CRQ = function(sender, id, kind, from, to, prof, tok, qty, mats, tip, t, name, note)
-    if not id or not from or not LDS.REQ_KINDS[kind or ""] then return end
+    if not id or id == "" or not from or from == "" or not LDS.REQ_KINDS[kind or ""] then return end
     heardReq[id] = GetTime()
     local a = A()
     if a.req[id] or a.done[id] then return end
-    t = tonumber(t) or now()
-    if now() - t > REQ_LIFE then return end
-    local r = { id = id, kind = kind, from = from, to = to or "", prof = prof or "", tok = tok or "", qty = tonumber(qty) or 1,
-                mats = mats or "r", tip = tonumber(tip) or 0, t = t, u = t, name = name or "?", note = note or "",
+    t = LDS.Num(t, now() - REQ_LIFE, now() + 300)
+    if not t then return end
+    local r = { id = id, kind = kind, from = from, to = to or "", prof = prof or "", tok = (tok and tok:match("^s?%d+$")) and tok or "",
+                qty = math.floor(LDS.Num(qty, 1, 999) or 1), mats = LDS.MATS[mats or ""] and mats or "r", tip = math.floor(LDS.Num(tip, 0, 99999) or 0),
+                t = t, u = t, name = (name and name ~= "") and name or "?", note = note or "",
                 state = "open", contrib = {}, need = {} }
     if r.kind == "r" and r.tok ~= "" and tonumber(r.tok) then r.need[r.tok] = r.qty end
     a.req[id] = r
@@ -617,7 +631,9 @@ function LDS:SetRequestState(id, state)
 end
 
 function LDS:ApplyState(r, state, actor, u)
-    u = tonumber(u) or now()
+    -- Heure du changement : jamais dans le futur (sinon la demande serait bloquée pour toujours).
+    u = LDS.Num(u, 0, now() + 300) or now()
+    if not actor or actor == "" then return false end
     if u < (r.u or 0) then return false end
     if state == "done" or state == "cancel" then
         if actor ~= r.from and LDS:Key(actor) ~= LDS:Key(r.from) then return false end
@@ -669,11 +685,12 @@ function LDS:RecordDone(r, u)
 end
 
 H.CRD = function(sender, id, by, to, kind, qty, u, name)
-    if not id then return end
+    if not id or id == "" then return end
     heardReq[id .. "|done"] = GetTime()
     local a = A()
     if a.done[id] then return end
-    local r = a.req[id] or { id = id, from = to, kind = kind, qty = tonumber(qty) or 1, name = name or "?" }
+    u = LDS.Num(u, 0, now() + 300) or now()
+    local r = a.req[id] or { id = id, from = to or "?", kind = LDS.REQ_KINDS[kind or ""] and kind or "c", qty = math.floor(LDS.Num(qty, 1, 999) or 1), name = (name and name ~= "") and name or "?" }
     r.by = (by ~= "" and by) or r.by
     if a.req[id] then a.req[id].state, a.req[id].u = "done", tonumber(u) or now() end
     LDS:RecordDone(r, u)
@@ -704,7 +721,7 @@ H.CRM = function(sender, id, enc)
     r.need, r.have = {}, {}
     for part in tostring(enc or ""):gmatch("[^,]+") do
         local item, n, h = part:match("^(%d+):(%d+):(%d+)$")
-        if item then r.need[item] = tonumber(n); r.have[item] = tonumber(h) end
+        if item and #item <= 9 then r.need[item] = math.min(tonumber(n) or 0, 99999); r.have[item] = math.min(tonumber(h) or 0, 99999) end
     end
     if LDS.Refresh then LDS:Refresh() end
 end
@@ -734,8 +751,9 @@ end
 
 H.CRC = function(sender, id, who, item, n)
     local r = id and A().req[id]
-    if not r or not who or not item then return end
-    r.contrib[who .. "|" .. item] = { who = who, item = item, n = tonumber(n) or 1 }
+    if not r or not who or who == "" or not item or not item:match("^%d+$") then return end
+    n = math.floor(LDS.Num(n, 1, 99999) or 1)
+    r.contrib[who .. "|" .. item] = { who = who, item = item, n = n }
     if isMe(r.from) or isMe(r.by) then LDS:Print(who .. " fournit " .. (n or 1) .. "× " .. (LDS:TokenName(item) or "composant") .. " pour « " .. r.name .. " ».") end
     if LDS.Refresh then LDS:Refresh() end
 end

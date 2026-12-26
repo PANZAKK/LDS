@@ -362,7 +362,20 @@ def atelier(data, db, when):
     roster = {m.get("name"): m for m in ((db.get("roster") or {}).get("members") or []) if isinstance(m, dict)}
     profs = {}
     recharges = []
-    for e in (a.get("dir") or {}).values():
+    entries = [e for e in (a.get("dir") or {}).values() if isinstance(e, dict)]
+    # Le propriétaire de la sauvegarde : ses métiers sont dans « me » (au cas où sa fiche manque à l'annuaire).
+    owner = next(iter((db.get("selfName") or {}).values()), None)
+    if owner and a.get("me") and not any(e.get("name") == owner for e in entries):
+        mine = {}
+        for prof, p in (a.get("me") or {}).items():
+            if isinstance(p, dict):
+                r = (a.get("myRecipes") or {}).get(prof) or {}
+                mine[prof] = {"s": p.get("s") or 0, "m": p.get("m") or 0, "n": len(B.as_list(r.get("list")))}
+        cds = [{"n": c.get("name"), "r": c.get("ready")} for c in (a.get("myCd") or {}).values() if isinstance(c, dict)]
+        cls = next((b.get("class") for b in (db.get("board") or {}).values()
+                    if isinstance(b, dict) and owner in (b.get("name"), b.get("full")) and b.get("class")), "")
+        entries.append({"name": owner, "class": cls, "t": when, "profs": mine, "cd": cds})
+    for e in entries:
         if not isinstance(e, dict) or not e.get("name") or when - (e.get("t") or 0) > 60 * 86400:
             continue
         if roster and e["name"] not in roster:
