@@ -360,6 +360,18 @@ local function ShowTip(owner, title, body, anchor)
     end
     GameTooltip:Show()
 end
+
+-- Fiche d'un objet (jeton = numéro d'objet) ou d'un sort (« s » + numéro, enchantements), plus une ligne d'aide.
+local function ItemTip(owner, tok, hint)
+    GameTooltip:SetOwner(owner, "ANCHOR_TOPLEFT")
+    local id, sid = tonumber(tok), tostring(tok or ""):match("^s(%d+)$")
+    local ok = false
+    if id and GameTooltip.SetItemByID then ok = pcall(GameTooltip.SetItemByID, GameTooltip, id)
+    elseif sid and GameTooltip.SetSpellByID then ok = pcall(GameTooltip.SetSpellByID, GameTooltip, tonumber(sid)) end
+    if not ok then GameTooltip:ClearLines(); GameTooltip:AddLine((LDS.TokenName and LDS:TokenName(tok)) or "?", 1, 1, 1) end
+    if hint then GameTooltip:AddLine(hint, .5, .85, .5) end
+    GameTooltip:Show()
+end
 LDS.ShowTip = ShowTip
 
 -- Bulle sur n'importe quel cadre (sans écraser ses scripts de survol).
@@ -850,6 +862,7 @@ end
 ------------------------------------------------------------------------
 local W, H, HEAD = 780, 540, 58
 local main, nav, pages = nil, {}, {}
+LDS.UIPages = pages   -- pour les tests et le diagnostic
 
 -- Plusieurs messages arrivent souvent à la suite (stats de toute la guilde) : on regroupe
 -- les demandes de rafraîchissement en un seul, et rien n'est calculé fenêtre fermée.
@@ -911,7 +924,8 @@ local HELP = {
     alerts = { "Alertes", { "« Prévenir la guilde » envoie ta zone et ta position aux membres connectés.",
         "À droite, choisis ce que tu reçois : fenêtre, son, message, silence en combat…" } },
     atelier = { "Métiers", { "Demandes : les crafts, récoltes et recettes à apprendre demandés dans la guilde.",
-        "Artisans : qui sait faire quoi ; clique sur un métier pour voir toutes ses recettes dans la guilde (les rares sont signalées).",
+        "Artisans : qui sait faire quoi. Clique sur un métier pour voir ses recettes, puis sur un artisan pour ne voir que les siennes.",
+        "Clique sur une recette : la demande se prépare, adressée à cet artisan. Survole-la pour voir l'objet.",
         "Mes métiers : ce que tu partages, ton objet de camp et tes prochains paliers.",
         "« + Nouvelle demande » pour demander un objet (Maj+clic sur un objet remplit son nom)." } },
     members = { "Membres", { "Les membres de la guilde avec leur niveau, leur classe et leur zone.",
@@ -1858,10 +1872,17 @@ local function BuildAtelier(p)
         l:EnableMouse(true); l:RegisterForClicks("LeftButtonUp")
         l.hl = Fill(l, "BACKGROUND", "panel"); l.hl:SetAllPoints(); l.hl:Hide()
         l:SetScript("OnEnter", function(self)
-            if self.prof then self.hl:Show(); ShowTip(self, self.prof, "Clique pour voir toutes les recettes de ce métier connues dans la guilde.", "ANCHOR_TOPLEFT") end
+            if self.prof then
+                self.hl:Show(); ShowTip(self, self.prof, "Clique pour voir ses recettes dans la guilde, puis choisis un artisan pour ne voir que les siennes.", "ANCHOR_TOPLEFT")
+            elseif self.tok then
+                self.hl:Show(); ItemTip(self, self.tok, self.pick and "Clic : préparer la demande" or nil)
+            end
         end)
         l:SetScript("OnLeave", function(self) self.hl:Hide(); GameTooltip:Hide() end)
-        l:SetScript("OnClick", function(self) if self.prof then p.catProf, p.catPage = self.prof, 1; LDS:Refresh() end end)
+        l:SetScript("OnClick", function(self)
+            if self.prof then p.catProf, p.catPage, p.catWho, p.whoPage = self.prof, 1, nil, nil; LDS:Refresh()
+            elseif self.pick then self.pick() end
+        end)
         l.k = Text(l, "mono", 9, "accent"); l.k:SetPoint("LEFT", 0, 0); l.k:SetWidth(120); l.k:SetWordWrap(false)
         l.v = Text(l, "body", 11, "ink"); l.v:SetPoint("LEFT", 124, 0); l.v:SetWidth(470); l.v:SetWordWrap(false)
         l.b = Button(l, "Demander", 90, 20, "ghost"); l.b:SetPoint("RIGHT", 0, 0); l.b:Hide()
@@ -1869,9 +1890,19 @@ local function BuildAtelier(p)
         l:Hide(); Ar.lines[i] = l
     end
     Ar.cd = Text(Ar, "body", 11, "muted"); Ar.cd:SetPoint("TOPLEFT", 36, -326); Ar.cd:SetWidth(560); Ar.cd:SetWordWrap(false)
-    -- Catalogue d'un métier : retour et pages
+    -- Catalogue d'un métier : choisir un artisan pour ne voir que ses recettes
+    Ar.who = {}
+    for i = 1, 8 do
+        local b = Button(Ar, "", 80, 22, "chip"); b:Hide()
+        b:SetScript("OnClick", function(self) p.catWho, p.catPage = self.who, 1; LDS:Refresh() end)
+        Ar.who[i] = b
+    end
+    Ar.whoMore = Button(Ar, "›", 28, 22, "chip"); Ar.whoMore:Hide()
+    Ar.whoMore:SetScript("OnClick", function() p.whoPage = (p.whoPageShown or 1) + 1; LDS:Refresh() end)
+    Ar.whoMore:SetTip("Autres artisans", "Voir les artisans suivants de ce métier.")
+    -- Retour et pages
     Ar.back = Button(Ar, "Tous les métiers", 130, 22, "ghost"); Ar.back:SetPoint("TOPRIGHT", -36, -322); Ar.back:Hide()
-    Ar.back:SetScript("OnClick", function() p.catProf = nil; LDS:Refresh() end)
+    Ar.back:SetScript("OnClick", function() p.catProf, p.catWho, p.whoPage = nil, nil, nil; LDS:Refresh() end)
     Ar.back:SetTip("Retour", "Revenir à la liste des métiers et de leurs artisans.")
     Ar:EnableMouseWheel(true)
     Ar:SetScript("OnMouseWheel", function(_, delta)
@@ -1979,41 +2010,119 @@ function LDS:RefreshAtelier(p)
         local q = LDS.atelierSearch or ""
         if not Ar.search:HasFocus() and Ar.search:GetText() ~= q then Ar.search:SetText(q) end
         local asked = LDS:FetchMissingRecipes()
-        for _, l in ipairs(Ar.lines) do l:Hide(); l.b:Hide(); l.prof = nil end
-        Ar.back:SetShown(p.catProf ~= nil and strtrim(q) == "")
-        if strtrim(q) == "" and p.catProf then
-            -- Catalogue d'un métier
-            local list, unknown = LDS:Catalogue(p.catProf)
+        local catalog = strtrim(q) == "" and p.catProf ~= nil
+        for i, l in ipairs(Ar.lines) do
+            l:Hide(); l.b:Hide(); l.prof, l.tok, l.pick = nil, nil, nil
+            -- En catalogue, la rangée d'artisans prend la place de la première ligne.
+            l:ClearAllPoints(); l:SetPoint("TOPLEFT", 36, (catalog and -78 or -56) - (i - 1) * 22)
+        end
+        for _, b in ipairs(Ar.who) do b:Hide() end
+        Ar.whoMore:Hide()
+        Ar.back:SetShown(catalog)
+        if catalog then
+            -- Catalogue d'un métier : tous ses artisans, ou un seul (ses recettes à lui).
+            local prof, who = p.catProf, p.catWho
+            local arts = LDS:ArtisansOf(prof)
+            local whoArt
+            for _, c in ipairs(arts) do if who and LDS:Key(c.name) == LDS:Key(who) then whoArt = c end end
+            -- Rangée « Tous · artisan 1 · artisan 2… » découpée en pages selon la largeur
+            local chips = {}
+            for _, c in ipairs(arts) do
+                chips[#chips + 1] = { who = c.name, label = (c.online and "|cff7fd383•|r " or "") .. LDS.Short(c.name) .. "  " .. (c.s or 0) }
+            end
+            local wpages, cur, used = {}, {}, 0
+            local ruler = Ar.who[#Ar.who].text   -- mesure la largeur réelle de chaque puce
+            ruler:SetText("Tous")
+            local maxW = W - 72 - (ruler:GetStringWidth() + 28) - 40   -- place pour « Tous » et « › »
+            for _, ch in ipairs(chips) do
+                ruler:SetText(ch.label)
+                local w = math.floor(ruler:GetStringWidth() + 22)
+                if #cur > 0 and (used + w > maxW or #cur >= #Ar.who - 1) then wpages[#wpages + 1] = cur; cur, used = {}, 0 end
+                cur[#cur + 1] = ch; used = used + w + 6
+            end
+            if #cur > 0 then wpages[#wpages + 1] = cur end
+            local wp = p.whoPage
+            if not wp then
+                wp = 1
+                for pi, pg in ipairs(wpages) do for _, ch in ipairs(pg) do if who and LDS:Key(ch.who) == LDS:Key(who) then wp = pi end end end
+            end
+            if wp > #wpages then wp = 1 end
+            p.whoPageShown = wp
+            local row = { { who = nil, label = "Tous" } }
+            for _, ch in ipairs(wpages[wp] or {}) do row[#row + 1] = ch end
+            local prev
+            for i, ch in ipairs(row) do
+                local b = Ar.who[i]
+                b.who = ch.who
+                b.text:SetText(ch.label)
+                b:SetWidth(math.floor((b.text:GetStringWidth() or 40) + 22))
+                b:ClearAllPoints()
+                if prev then b:SetPoint("LEFT", prev, "RIGHT", 6, 0) else b:SetPoint("TOPLEFT", 36, -52) end
+                b.active = (ch.who == nil and who == nil) or (ch.who ~= nil and who ~= nil and LDS:Key(ch.who) == LDS:Key(who))
+                b:SetTip(ch.who and LDS.Short(ch.who) or "Tous les artisans",
+                    ch.who and "Ne voir que les recettes de ce membre, et lui adresser la demande." or "Toutes les recettes de ce métier connues dans la guilde.")
+                b:Paint(); b:Show(); prev = b
+            end
+            if #wpages > 1 and prev then Ar.whoMore:ClearAllPoints(); Ar.whoMore:SetPoint("LEFT", prev, "RIGHT", 6, 0); Ar.whoMore:Show() end
+
+            local list, unknown = LDS:Catalogue(prof, who)
             LDS.atelierNeedsNames = unknown > 0
-            local per = #Ar.lines
+            local per = #Ar.lines - 1
             local pages = math.max(1, math.ceil(#list / per))
             p.catPage = math.min(p.catPage or 1, pages)
-            local rares = 0
-            for _, x in ipairs(list) do if x.rare then rares = rares + 1 end end
-            Ar.info:SetText(p.catProf .. " : " .. (#list == 0 and "aucune recette partagée" or (#list .. " recette" .. (#list > 1 and "s" or ""))) .. (rares > 0 and (" · " .. rares .. " connue" .. (rares > 1 and "s" or "") .. " d'un seul membre") or "")
-                .. (unknown > 0 and (" · " .. unknown .. " en chargement") or ""))
+            local mine = who and LDS:IsMe(who)
+            local nRec = #list == 0 and "aucune recette partagée" or (#list .. " recette" .. (#list > 1 and "s" or ""))
+            if who then
+                Ar.info:SetText((mine and "Tes recettes" or LDS.Short(who)) .. " · " .. prof .. (whoArt and (" " .. (whoArt.s or 0)) or "") .. " : " .. nRec
+                    .. (unknown > 0 and (" · " .. unknown .. " en chargement") or ""))
+            else
+                local rares = 0
+                for _, x in ipairs(list) do if x.rare then rares = rares + 1 end end
+                Ar.info:SetText(prof .. " : " .. nRec .. (rares > 0 and (" · " .. rares .. " connue" .. (rares > 1 and "s" or "") .. " d'un seul membre") or "")
+                    .. (unknown > 0 and (" · " .. unknown .. " en chargement") or ""))
+            end
             for i, l in ipairs(Ar.lines) do
-                local x = list[(p.catPage - 1) * per + i]
+                local x = i <= per and list[(p.catPage - 1) * per + i]
                 if x then
                     local c = LDS:TokenColor(x.tok)
                     l.k:SetText(""); l.v:ClearAllPoints(); l.v:SetPoint("LEFT", 0, 0); l.v:SetWidth(580)
-                    local names = {}
-                    for j, cr in ipairs(x.crafters) do if j <= 4 then names[#names + 1] = (LDS:IsOnline(cr.name) and "|cff7fd383•|r " or "") .. cr.name end end
-                    l.v:SetText((c and (c .. x.name .. "|r") or x.name) .. "  |cff999999—|r  " .. table.concat(names, ", ") .. (#x.crafters > 4 and (" +" .. (#x.crafters - 4)) or "")
-                        .. (x.rare and "  |cffff8040· rare|r" or ""))
-                    l.b:Show()
-                    l.b:SetScript("OnClick", function()
-                        local to = ""
-                        for _, cr in ipairs(x.crafters) do if not LDS:IsMe(cr.name) and to == "" then to = cr.name end end
-                        LDS.atelierView = "new"; p.ResetNew(x.tok, x.name, p.catProf, to, "c"); LDS:Refresh()
-                    end)
+                    local item = c and (c .. x.name .. "|r") or x.name
+                    if who then
+                        -- Ses recettes : qui d'autre sait le faire ?
+                        local others = {}
+                        for _, cr in ipairs(x.crafters) do
+                            if LDS:Key(cr.name) ~= LDS:Key(who) and #others < 3 then others[#others + 1] = LDS.Short(cr.name) end
+                        end
+                        local more = #x.crafters - 1 - #others
+                        l.v:SetText(item .. (#others == 0 and "  |cffff8040· personne d'autre ne sait le faire|r"
+                            or ("  |cff999999— aussi : " .. table.concat(others, ", ") .. (more > 0 and (" +" .. more) or "") .. "|r")))
+                    else
+                        local names = {}
+                        for j, cr in ipairs(x.crafters) do if j <= 4 then names[#names + 1] = (LDS:IsOnline(cr.name) and "|cff7fd383•|r " or "") .. cr.name end end
+                        l.v:SetText(item .. "  |cff999999—|r  " .. table.concat(names, ", ") .. (#x.crafters > 4 and (" +" .. (#x.crafters - 4)) or "")
+                            .. (x.rare and "  |cffff8040· rare|r" or ""))
+                    end
+                    l.tok = x.tok
+                    if not mine then
+                        -- Demande adressée à cet artisan (ou au premier qui sait le faire).
+                        l.pick = function()
+                            local to = (who and not mine) and who or ""
+                            if to == "" then for _, cr in ipairs(x.crafters) do if not LDS:IsMe(cr.name) and to == "" then to = cr.name end end end
+                            LDS.atelierView = "new"; p.ResetNew(x.tok, x.name, prof, to, "c"); LDS:Refresh()
+                        end
+                        l.b:Show(); l.b:SetScript("OnClick", l.pick)
+                        l.b:SetTip("Demander", who and ("Prépare une demande pour cet objet, adressée à " .. LDS.Short(who) .. ".")
+                            or "Prépare une demande pour cet objet, adressée à ceux qui savent le faire.")
+                    end
                     l:Show()
                 end
             end
             if #list == 0 then
-                Ar.lines[1].k:SetText(""); Ar.lines[1].v:ClearAllPoints(); Ar.lines[1].v:SetPoint("LEFT", 0, 0); Ar.lines[1].v:SetWidth(580)
-                Ar.lines[1].v:SetText("|cff999999Aucune recette partagée pour l'instant : les artisans doivent ouvrir une fois leur fenêtre de métier.|r")
-                Ar.lines[1]:Show()
+                local l1 = Ar.lines[1]
+                l1.k:SetText(""); l1.v:ClearAllPoints(); l1.v:SetPoint("LEFT", 0, 0); l1.v:SetWidth(580)
+                l1.v:SetText("|cff999999" .. (who and (LDS.Short(who) .. " n'a pas encore partagé ses recettes de " .. prof .. " : il faut ouvrir une fois sa fenêtre de métier, avec l'addon 1.9 ou plus.")
+                    or "Aucune recette partagée pour l'instant : les artisans doivent ouvrir une fois leur fenêtre de métier.") .. "|r")
+                l1:Show()
             end
             Ar.cd:SetText(pages > 1 and ("Page " .. p.catPage .. " sur " .. pages .. " · molette pour la suite") or "")
         elseif strtrim(q) ~= "" then
@@ -2055,9 +2164,9 @@ function LDS:RefreshAtelier(p)
                         or "|cffff8040personne dans la guilde : à recruter|r"))
                 l:Show()
             end
-            Ar.info:SetText(asked > 0 and "Récupération des listes de recettes…" or "|cff7fd383•|r = connecté · niveau · clic : ses recettes")
+            Ar.info:SetText(asked > 0 and "Récupération des listes de recettes…" or "|cff7fd383•|r = connecté · niveau · clic : les recettes")
         end
-        if not (strtrim(q) == "" and p.catProf) then
+        if not catalog then
             local cds, bits = LDS:GuildCooldowns(), {}
             for i, c in ipairs(cds) do if i <= 5 then bits[#bits + 1] = c.name .. " (" .. c.who .. ") " .. LDS:Until(c.ready) end end
             Ar.cd:SetText(#bits > 0 and ("Recharges : " .. table.concat(bits, " · ")) or "")
@@ -2882,11 +2991,25 @@ function LDS:ShowCard(full)
         if not craftProf and not (LDS.GATHERING and LDS.GATHERING[x[1]]) then craftProf = x[1] end
     end
     card.profs:SetText(#ptxt > 0 and ("|cff999999Métiers :|r " .. table.concat(ptxt, " · ")) or "|cff999999Métiers pas encore partagés.|r")
-    card.ask:SetShown(not mine and craftProf ~= nil)
+    -- S'il a partagé ses recettes : on ouvre sa liste (on choisit l'objet) ; sinon, une demande vide pour lui.
+    local rp = LDS.RecipeProfsOf and LDS:RecipeProfsOf(who) or {}
+    local recProf = rp[1] and rp[1].prof
+    for _, x in ipairs(rp) do if x.prof == craftProf then recProf = craftProf end end
+    card.ask.text:SetText(recProf and "Voir ses recettes" or "Lui demander un craft")
+    card.ask:SetTip(recProf and "Voir ses recettes" or "Lui demander un craft",
+        recProf and "Ouvre la liste de ce qu'il sait fabriquer : choisis l'objet, la demande se prépare pour lui."
+        or "Prépare une demande de craft adressée à ce membre (il n'a pas encore partagé ses recettes).")
+    card.ask:SetShown(not mine and (craftProf ~= nil or recProf ~= nil))
     card.ask:SetScript("OnClick", function()
         card:Hide()
-        LDS.atelierView = "new"
-        if pages.atelier and pages.atelier.ResetNew then pages.atelier.ResetNew(nil, "", craftProf, who, "c") end
+        local pa = pages.atelier
+        if recProf and pa then
+            LDS.atelierView, LDS.atelierSearch = "artisans", ""
+            pa.catProf, pa.catWho, pa.catPage, pa.whoPage = recProf, who, 1, nil
+        else
+            LDS.atelierView = "new"
+            if pa and pa.ResetNew then pa.ResetNew(nil, "", craftProf, who, "c") end
+        end
         LDS:OpenTab("atelier")
     end)
     card:Show()

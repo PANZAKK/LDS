@@ -638,12 +638,19 @@ end
 
 -- Catalogue d'un métier : toutes les recettes connues dans la guilde, avec ceux qui savent les faire.
 -- Renvoie { { tok, name, crafters, rare } } par ordre alphabétique, et le nombre dont le nom n'est pas encore connu.
-function LDS:Catalogue(prof)
+-- only (facultatif) : les recettes d'un seul membre (nom), les autres artisans restent dans crafters.
+function LDS:Catalogue(prof, only)
     local out, unknown = {}, 0
+    local onlyKey = only and only ~= "" and LDS:Key(only)
     for tok, list in pairs(LDS:RecipeIndex()) do
-        local who = {}
-        for _, c in ipairs(list) do if c.prof == prof then who[#who + 1] = c end end
-        if #who > 0 then
+        local who, has = {}, not onlyKey
+        for _, c in ipairs(list) do
+            if c.prof == prof then
+                who[#who + 1] = c
+                if onlyKey and LDS:Key(c.name) == onlyKey then has = true end
+            end
+        end
+        if #who > 0 and has then
             local n = LDS:TokenName(tok)
             if n then out[#out + 1] = { tok = tok, name = n, crafters = who, rare = #who == 1 }
             else unknown = unknown + 1 end
@@ -651,6 +658,20 @@ function LDS:Catalogue(prof)
     end
     table.sort(out, function(x, y) return LDS.NormText(x.name) < LDS.NormText(y.name) end)
     return out, unknown
+end
+
+-- Métiers dont ce membre a partagé ses recettes : { { prof, n } } (le plus de recettes d'abord).
+function LDS:RecipeProfsOf(who)
+    local key, count = LDS:Key(who), {}
+    for _, list in pairs(LDS:RecipeIndex()) do
+        for _, c in ipairs(list) do
+            if LDS:Key(c.name) == key then count[c.prof] = (count[c.prof] or 0) + 1 end
+        end
+    end
+    local out = {}
+    for prof, n in pairs(count) do out[#out + 1] = { prof = prof, n = n } end
+    table.sort(out, function(x, y) if x.n ~= y.n then return x.n > y.n end return x.prof < y.prof end)
+    return out
 end
 
 ------------------------------------------------------------------------
